@@ -1,0 +1,24 @@
+<!-- The Firewall menu (legacy/public/index.html #view-firewall): the server bar (added by code), then a tab per
+     firewall tool the server has, its controls, the note line and the rules. -->
+<VBox Spacing="10">
+    <VBox Name="fw.barhost"/>
+    <Border Name="fw.offline" Class="card" Padding="18" Visibility="Collapsed"/>
+    <Border Name="fw.main" Class="panel" Padding="12" Slot.Fill="1">
+        <VBox Name="fw.listsec" Spacing="8">
+            <WrapBox Name="fw.tabs" Spacing="4"/>
+            <WrapBox Spacing="8">
+                <TextInput Name="fw.search" Placeholder="Search rules..." Width="220" Tooltip="Search (Ctrl+F)"/>
+                <HBox Name="fw.sortbox" Slot.VAlign="Center"/>
+                <Checkbox Name="fw.safety" Text="Undo if I get locked out" Checked="true" OnChanged="fw.safety" Tooltip="Before each change the old rules are saved on the server. If a new SSH login fails after the change, they come back (at the latest after 45 s)."/>
+                <Button Name="fw.refreshbtn" Text="&#xf021;" Tooltip="Read the rules again (F5)" OnClicked="fw.refresh"/>
+                <Button Name="fw.new" Text="+ Add rule" Style="Primary" Tooltip="Add a rule (Ctrl+N)" OnClicked="fw.new"/>
+            </WrapBox>
+            <WrapBox Name="fw.controls" Spacing="8"/>
+            <Label Name="fw.note" Class="dim" Wrap="true" Text="" Visibility="Collapsed"/>
+            <VBox Name="fw.bulk" Visibility="Collapsed"/>
+            <ScrollBox Slot.Fill="1">
+                <VBox Name="fw.table" Spacing="6"/>
+            </ScrollBox>
+        </VBox>
+    </Border>
+</VBox>

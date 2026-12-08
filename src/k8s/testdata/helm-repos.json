@@ -1,0 +1,10 @@
+[
+ {
+  "name": "bitnami",
+  "url": "https://charts.bitnami.com/bitnami"
+ },
+ {
+  "name": "jetstack",
+  "url": "https://charts.jetstack.io"
+ }
+]

@@ -1,0 +1,13 @@
+Name:             web-7d4b9c8f6-x2k4p
+Namespace:        shop
+Node:             kind-worker/172.18.0.3
+Status:           Running
+IP:               10.244.1.5
+Containers:
+  web:
+    Image:          ghcr.io/acme/web:1.4
+    Port:           8080/TCP
+    State:          Running
+    Ready:          True
+    Restart Count:  0
+Events:           <none>

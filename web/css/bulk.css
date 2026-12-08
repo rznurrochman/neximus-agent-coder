@@ -1,0 +1,56 @@
+/* Bulk selection and bulk actions (web/js/bulk.js): the row checkbox, the "Select all" + action bar, the
+   confirm / progress / summary dialog. Colours are theme tokens or light-dark(). */
+
+/* the row checkbox: a 32 px target on every screen */
+.bulk-check { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; margin: -6px 0; cursor: pointer; }
+.bulk-check input, .bulk-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.dtable th.bulk-cell, .dtable td.bulk-cell { width: 1%; padding-left: 4px; padding-right: 0; max-width: none; }
+.dtable tr.bulk-selected td { background: light-dark(#e6efff, #0f2147); border-color: var(--edge-strong); }
+.dtable tr.bulk-selected:hover td { background: light-dark(#dbe7ff, #12285a); }
+.dtable tr.bulk-noselect td.bulk-cell { opacity: 0.35; }
+
+/* the list takes the focus for Ctrl+A / Esc / Delete without an outline of its own */
+.bulk-list-host:focus { outline: none; }
+
+/* the bar above a list: "Select all (12)", or "3 selected · Start (1) · Delete (3) · ✕" */
+.bulk-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 32px; padding: 6px 10px 0; }
+.bulk-bar:empty { display: none; }
+.bulk-all { margin: 0; min-height: 32px; padding-right: 4px; font-size: 13px; cursor: pointer; user-select: none; }
+.bulk-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.bulk-bar .bulk-clear { min-width: 32px; }
+.bulk-hidden { font-size: 12px; }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--hover); }
+
+/* the dialog */
+.bulk-dialog { width: min(620px, 94vw); max-height: 92vh; display: none; flex-direction: column; }
+.bulk-dialog[open] { display: flex; }
+.bulk-dialog h3 { margin-bottom: 6px; line-height: 1.4; }
+.bulk-dialog h4 { margin: 10px 0 4px; }
+.bulk-sub { margin: 0 0 8px; font-size: 13px; }
+.bulk-sub[hidden], .bulk-opts[hidden], .bulk-word[hidden] { display: none; }
+.bulk-opts { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.bulk-opts .check { margin: 0; min-height: 30px; color: var(--text); font-size: 13px; }
+.bulk-opts .check span { white-space: normal; }
+.bulk-body { overflow-y: auto; min-height: 40px; max-height: 46vh; padding-right: 4px; }
+.bulk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.bulk-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 4px 8px; border-radius: var(--r-sm); background: var(--panel-2); }
+.bulk-list .bulk-name { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; color: var(--text); }
+.bulk-list.skipped li { background: transparent; color: var(--muted); padding: 2px 8px; }
+.bulk-list .muted { font-size: 12px; }
+.bulk-warn { font-size: 12px; color: light-dark(#92400e, var(--warn)); }
+.bulk-list.result li.ok b { color: light-dark(#047857, var(--good)); }
+.bulk-list.result li.bad { background: light-dark(#fff0f2, #2a0d14); }
+.bulk-list.result li.bad b, .bulk-error { color: light-dark(#be123c, var(--bad)); }
+.bulk-error { font-size: 12px; overflow-wrap: anywhere; }
+.bulk-progress { width: 100%; height: 10px; margin: 8px 0 4px; accent-color: var(--accent); }
+.bulk-word { margin: 10px 0 0; }
+.bulk-word input { font-family: var(--mono); }
+.bulk-actions { flex-wrap: wrap; }
+
+/* the free space cards of System prune's dialog are the list; on phones the dialog fills the width */
+@media (max-width: 600px) {
+  .bulk-dialog { width: 100vw; max-width: 100vw; max-height: 96vh; margin: auto 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .bulk-bar { padding: 6px 8px 0; }
+  .bulk-acts .btn { min-height: 32px; }
+}

@@ -1,0 +1,155 @@
+<!-- Neximus for Android (Flutter, docs/flutter-app.md). The same package as the 0.4.x app (id.neximus.agentcoder),
+     signed with the same key by scripts/build-flutter.sh, so it updates it in place. The Kotlin side (kotlin/id/neximus/
+     agentcoder): MainActivity (the "neximus/native" channel), the notification service (/ws/notify of the paired
+     server), the boot receiver and the Vault actions of the notifications; the launcher's ways in: the agents widget
+     (AgentsWidget), the Quick Settings tile (StatusTile) and the app icon's shortcuts (ShortcutActivity). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- the update: the APK downloaded from GitHub (and checked) is handed to Android's installer -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:label="Neximus"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- the theme behind Flutter once it draws (see res/values/styles.xml) -->
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <!-- links are read by app_links (lib/main.dart), not as Flutter routes -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- the app icon's long-press shortcuts: Konsole, Vault, Downloads (+ the last agent, set from Dart) -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- the pairing link of the QR: neximus://pair?u=<server>&c=<code> (read by app_links in lib/main.dart) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="neximus" android:host="pair" />
+            </intent-filter>
+            <!-- share target: text, links, photos and any file, to an agent or a note -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- holds the WebSocket to the user's own Neximus server (/ws/notify): no Google push service is used.
+             specialUse, as the 0.4.x app: a dataSync service is stopped by Android 15+ after 6 hours a day. -->
+        <service
+            android:name=".NotifyService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the connection to the user's self-hosted Neximus server open to show agent notifications without a push service." />
+        </service>
+        <receiver android:name=".VaultActionReceiver" android:exported="false" />
+
+        <!-- the launcher shortcuts' trampoline: a task of its own (a static shortcut clears the task it starts), no
+             window; hands the target to MainActivity and finishes -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="id.neximus.agentcoder.shortcut"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <!-- the home-screen widget: the agents and the Vault requests waiting -->
+        <receiver
+            android:name=".AgentsWidget"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/agents_widget_info" />
+        </receiver>
+        <service
+            android:name=".AgentsWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <!-- the Quick Settings tile "Neximus" -->
+        <service
+            android:name=".StatusTile"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_neximus"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- the update's APK (<cache>/updates, lib/core/update.dart) given to the package installer as a content:// uri -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
+
+        <!-- Don't delete the meta-data below: the Flutter tool uses it to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text (io.flutter.plugin.text.ProcessTextPlugin), and the
+         browser / installer the app hands a link to (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+    </queries>
+</manifest>

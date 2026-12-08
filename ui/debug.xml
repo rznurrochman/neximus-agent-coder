@@ -1,0 +1,108 @@
+<!-- The Debug menu: a debugger (Debug Adapter Protocol: gdb, lldb-dap, debugpy, delve, js-debug) with launch
+     configurations from .vscode/launch.json, and a combined log viewer (files, journal, Docker, agents' output).
+     src/views/debug.rs and src/debug/view/ fill it. -->
+<Border Class="panel" Padding="10" Name="debug.root">
+    <VBox Spacing="6">
+    <!-- below 700 px the tabs do not fit: dropdowns pick them (src/views/responsive.rs) -->
+    <ComboBox Name="debug.main.pick" Visibility="Collapsed"/>
+    <TabView Name="debug.main" Slot.Fill="1">
+
+        <!-- 1. the debugger -->
+        <VBox Slot.Title="Debugger" Spacing="6" Slot.Padding="0,6,0,0">
+            <WrapBox Spacing="6">
+                <ComboBox Name="debug.project" Width="230" Tooltip="The project: the folders of the agents, or one you chose"/>
+                <Button Text="&#xf07c;" Style="Flat" Tooltip="Choose another folder" OnClicked="debug.folder"/>
+                <ComboBox Name="debug.config" Width="250" Tooltip="Launch configuration (.vscode/launch.json of the project)"/>
+                <Button Text="&#xf013;" Style="Flat" Tooltip="Configurations: new, edit, reload launch.json" OnClicked="debug.cfg.menu"/>
+                <HBox Name="debug.cfg.sort" Slot.VAlign="Center"/>
+                <Button Name="debug.start" Text="&#xf04b;  Start" Style="Primary" Tooltip="Start the configuration (F5 in the source)" OnClicked="debug.start"/>
+                <Button Text="&#xf0c1;  Attach…" Tooltip="Attach to a running process or a debug server" OnClicked="debug.attach"/>
+            </WrapBox>
+            <WrapBox Spacing="4">
+                <Button Name="debug.b.cont" Text="&#xf04b;" Tooltip="Continue (F5)" OnClicked="debug.continue"/>
+                <Button Name="debug.b.pause" Text="&#xf04c;" Tooltip="Pause (F6)" OnClicked="debug.pause"/>
+                <Button Name="debug.b.over" Text="&#xf064; Over" Tooltip="Step over (F10)" OnClicked="debug.next"/>
+                <Button Name="debug.b.into" Text="&#xf063; Into" Tooltip="Step into (F11)" OnClicked="debug.stepin"/>
+                <Button Name="debug.b.out" Text="&#xf062; Out" Tooltip="Step out (Shift+F11)" OnClicked="debug.stepout"/>
+                <Button Name="debug.b.restart" Text="&#xf021;" Tooltip="Restart" OnClicked="debug.restart"/>
+                <Button Name="debug.b.stop" Text="&#xf04d;" Class="danger" Tooltip="Stop" OnClicked="debug.stop"/>
+                <Label Name="debug.status" Class="dim" Text="Not running" Slot.VAlign="Center"/>
+                <Button Name="debug.b.ask" Text="&#xf086;  Ask agent" Tooltip="Send the exception, the call stack and the variables (or the console) to an agent" OnClicked="debug.ask"/>
+            </WrapBox>
+            <VBox Name="debug.hint" Spacing="4" Visibility="Collapsed"/>
+            <Splitter Name="debug.vsplit" Orientation="Vertical" MinPaneSize="70" Slot.Fill="1">
+                <Splitter Name="debug.hsplit" Orientation="Horizontal" MinPaneSize="150" Slot.Fill="0.68">
+                    <VBox Slot.Fill="0.6" Spacing="4" Slot.Padding="0,0,4,0">
+                        <HBox Spacing="6">
+                            <Label Name="debug.file" Class="dim" Text="No file open" Slot.VAlign="Center" Slot.Fill="1"/>
+                            <TextInput Name="debug.goto" Placeholder="Go to file…" Width="170"/>
+                        </HBox>
+                        <Border Class="card" Padding="0" Slot.Fill="1"><Custom Name="debug.src" Clip="true"/></Border>
+                        <Label Class="muted" TextSize="11" Wrap="true" Text="Click a line number to set or clear a breakpoint · right click for a condition"/>
+                    </VBox>
+                    <VBox Slot.Fill="0.4" Spacing="4" Slot.Padding="4,0,0,0">
+                        <ComboBox Name="debug.side.pick" Visibility="Collapsed"/>
+                        <TabView Name="debug.side" Slot.Fill="1">
+                            <VBox Slot.Title="Variables" Spacing="4" Slot.Padding="0,4,0,0">
+                                <Custom Name="debug.vars" Clip="true" Slot.Fill="1"/>
+                                <Label Class="muted" TextSize="11" Wrap="true" Text="Click ▸ to expand · double click a value to change it"/>
+                            </VBox>
+                            <VBox Slot.Title="Watch" Spacing="4" Slot.Padding="0,4,0,0">
+                                <HBox Spacing="4">
+                                    <TextInput Name="debug.watch.in" Placeholder="Add an expression…" Slot.Fill="1"/>
+                                    <Button Text="&#xf067;" Tooltip="Add the watch" OnClicked="debug.watch.add"/>
+                                </HBox>
+                                <Custom Name="debug.watch" Clip="true" Slot.Fill="1"/>
+                            </VBox>
+                            <VBox Slot.Title="Stack" Spacing="4" Slot.Padding="0,4,0,0">
+                                <ComboBox Name="debug.threads" Tooltip="Thread"/>
+                                <Custom Name="debug.stack" Clip="true" Slot.Fill="1"/>
+                            </VBox>
+                            <VBox Slot.Title="Breakpoints" Spacing="4" Slot.Padding="0,4,0,0">
+                                <WrapBox Spacing="4">
+                                    <Button Text="Enable all" Style="Flat" OnClicked="debug.bp.all:on"/>
+                                    <Button Text="Disable all" Style="Flat" OnClicked="debug.bp.all:off"/>
+                                    <Button Text="Remove all" Style="Flat" Class="danger" OnClicked="debug.bp.all:remove"/>
+                                </WrapBox>
+                                <Custom Name="debug.bps" Clip="true" Slot.Fill="1"/>
+                            </VBox>
+                        </TabView>
+                    </VBox>
+                </Splitter>
+                <VBox Slot.Fill="0.32" Spacing="4" Slot.Padding="0,4,0,0">
+                    <HBox Spacing="6">
+                        <Label Text="Console" Slot.VAlign="Center"/>
+                        <Label Class="muted" TextSize="11" Text="program output and evaluations" Slot.VAlign="Center" Slot.Fill="1"/>
+                        <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy the console" OnClicked="debug.console.copy"/>
+                        <Button Text="&#xf1f8;" Style="Flat" Tooltip="Clear the console" OnClicked="debug.console.clear"/>
+                    </HBox>
+                    <Border Class="card" Padding="0" Slot.Fill="1"><Custom Name="debug.console" Clip="true"/></Border>
+                    <TextInput Name="debug.repl" Placeholder="Evaluate an expression in the selected frame (Enter)…"/>
+                </VBox>
+            </Splitter>
+        </VBox>
+
+        <!-- 2. the combined log viewer -->
+        <VBox Slot.Title="Logs" Spacing="6" Slot.Padding="0,6,0,0">
+            <WrapBox Spacing="6">
+                <Button Text="&#xf067;  Source" Style="Primary" Tooltip="Follow a file, the journal, a container, an agent or a command" OnClicked="debug.log.add"/>
+                <Checkbox Name="debug.log.l0" Text="Error" Checked="true"/>
+                <Checkbox Name="debug.log.l1" Text="Warn" Checked="true"/>
+                <Checkbox Name="debug.log.l2" Text="Info" Checked="true"/>
+                <Checkbox Name="debug.log.l3" Text="Debug" Checked="true"/>
+                <TextInput Name="debug.log.q" Placeholder="Filter…" Width="200"/>
+                <Checkbox Name="debug.log.re" Text="Regex"/>
+                <Checkbox Name="debug.log.follow" Text="Follow" Style="Switch" Checked="true" Tooltip="Scroll to the newest line as lines come"/>
+                <Button Name="debug.log.pause" Text="&#xf04c;  Pause" Tooltip="Freeze the view (lines are still collected)" OnClicked="debug.log.pause"/>
+                <Button Text="&#xf1f8;" Tooltip="Clear the lines" OnClicked="debug.log.clear"/>
+                <Button Text="&#xf0c7;" Tooltip="Save the lines shown to a file" OnClicked="debug.log.save"/>
+                <Button Text="&#xf086;  Ask agent" Tooltip="Send the selected lines to an agent" OnClicked="debug.log.ask"/>
+            </WrapBox>
+            <WrapBox Name="debug.log.sources" Spacing="6"/>
+            <VBox Name="debug.log.hint" Spacing="4" Visibility="Collapsed"/>
+            <Border Class="card" Padding="0" Slot.Fill="1"><Custom Name="debug.log.view" Clip="true"/></Border>
+            <Label Name="debug.log.status" Class="muted" TextSize="11" Text="No source yet. Add one with + Source."/>
+        </VBox>
+    </TabView>
+    </VBox>
+</Border>

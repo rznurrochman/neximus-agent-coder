@@ -1,0 +1,62 @@
+<!-- New VM (src/views/vms.rs, wizard()): what the VM is, its install ISO, CPU, memory, disk, firmware, TPM,
+     network. A disk image the user already has can be given instead of a new disk. -->
+<Border Class="dialog panel" Padding="18" Width="560" Name="vms.w.root">
+  <ScrollBox Name="vms.w.scroll" Height="560">
+    <VBox Spacing="9" Slot.Padding="0,0,8,0">
+      <Label Name="vms.w.title" Text="New virtual machine" TextSize="17"/>
+      <Label Name="vms.w.where" Class="dim" Wrap="true" Text=""/>
+      <WrapBox Spacing="6">
+        <Button Text="Linux" Style="Flat" OnClicked="vms.w.preset:linux"/>
+        <Button Text="Windows 11" Style="Flat" Tooltip="UEFI with Secure Boot, TPM 2.0, 4 vCPU, 8 GiB, 80 GiB SATA disk, e1000e network" OnClicked="vms.w.preset:win11"/>
+        <Button Text="Windows 10" Style="Flat" OnClicked="vms.w.preset:win10"/>
+        <Button Text="Other" Style="Flat" OnClicked="vms.w.preset:other"/>
+      </WrapBox>
+      <Label Text="Name" Class="dim"/>
+      <TextInput Name="vms.w.name" Placeholder="e.g. ubuntu-dev"/>
+      <Label Text="Install ISO (optional)" Class="dim"/>
+      <HBox Spacing="6">
+        <TextInput Name="vms.w.iso" Placeholder="/path/to/installer.iso" Slot.Fill="1"/>
+        <Button Name="vms.w.browse" Text="&#xf07c;" Tooltip="Choose the ISO" OnClicked="vms.w.browse:iso"/>
+      </HBox>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="Operating system" Class="dim"/><ComboBox Name="vms.w.os" Items="Linux|Windows|Other" Selected="0" Width="150"/></VBox>
+        <VBox Spacing="4"><Label Text="vCPUs" Class="dim"/><TextInput Name="vms.w.cpus" Text="2" Width="80"/></VBox>
+        <VBox Spacing="4"><Label Text="Memory (MiB)" Class="dim"/><TextInput Name="vms.w.mem" Text="2048" Width="110"/></VBox>
+      </WrapBox>
+      <Label Name="vms.w.hostinfo" Class="muted" Wrap="true" Text=""/>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="New disk (GiB)" Class="dim"/><TextInput Name="vms.w.disk" Text="32" Width="110"/></VBox>
+        <VBox Spacing="4"><Label Text="Format" Class="dim"/><ComboBox Name="vms.w.fmt" Items="qcow2 (snapshots, grows as used)|raw (fastest)" Selected="0" Width="230"/></VBox>
+        <VBox Spacing="4"><Label Text="Bus" Class="dim"/><ComboBox Name="vms.w.bus" Items="virtio|sata|nvme" Selected="0" Width="100"/></VBox>
+      </WrapBox>
+      <Label Text="…or an existing disk image (instead of a new disk)" Class="dim"/>
+      <HBox Spacing="6">
+        <TextInput Name="vms.w.existing" Placeholder="/path/to/disk.qcow2" Slot.Fill="1"/>
+        <Button Name="vms.w.browse2" Text="&#xf07c;" Tooltip="Choose the disk image" OnClicked="vms.w.browse:disk"/>
+      </HBox>
+      <Separator/>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="Firmware" Class="dim"/><ComboBox Name="vms.w.fw" Items="BIOS (SeaBIOS)|UEFI (OVMF)" Selected="0" Width="170"/></VBox>
+        <Checkbox Name="vms.w.secure" Text="Secure Boot" Slot.VAlign="Bottom"/>
+        <Checkbox Name="vms.w.tpm" Text="TPM 2.0 (swtpm)" Slot.VAlign="Bottom"/>
+      </WrapBox>
+      <Label Name="vms.w.fwinfo" Class="muted" Wrap="true" Text=""/>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="Network" Class="dim"/><ComboBox Name="vms.w.net" Items="NAT (user mode, port forwards)|Bridge|None" Selected="0" Width="240"/></VBox>
+        <VBox Spacing="4"><Label Text="Bridge" Class="dim"/><TextInput Name="vms.w.bridge" Text="br0" Width="90"/></VBox>
+        <VBox Spacing="4"><Label Text="Display" Class="dim"/><ComboBox Name="vms.w.display" Items="Standard VGA|virtio-gpu|QXL|None (serial only)" Selected="0" Width="170"/></VBox>
+      </WrapBox>
+      <WrapBox Spacing="12">
+        <Checkbox Name="vms.w.ssh" Text="Forward SSH: host port" Checked="true" Slot.VAlign="Center"/>
+        <TextInput Name="vms.w.sshport" Text="2222" Width="80"/>
+        <Label Text="→ guest 22" Class="dim" Slot.VAlign="Center"/>
+      </WrapBox>
+      <WrapBox Spacing="12">
+        <Checkbox Name="vms.w.autostart" Text="Start with Neximus"/>
+        <Checkbox Name="vms.w.start" Text="Start it now" Checked="true"/>
+      </WrapBox>
+      <Label Name="vms.w.error" Class="bad" Wrap="true" Text="" Visibility="Collapsed"/>
+      <HBox Spacing="8"><Spacer Slot.Fill="1"/><Button Text="Cancel" OnClicked="dialog.cancel"/><Button Text="Create" Style="Primary" OnClicked="vms.w.create"/></HBox>
+    </VBox>
+  </ScrollBox>
+</Border>

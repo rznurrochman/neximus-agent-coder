@@ -1,0 +1,30 @@
+<!-- The Background tasks menu (src/views/tasks.rs fills it): the totals (what runs, CPU and RAM of everything listed),
+     a search, which sections to show, the notification switch and Clear finished; then the sections: Long jobs,
+     Services, AI agents (with their process trees), Scheduled and History (24 h). One column at every width: below
+     700 px a row's buttons go under it. -->
+<Border Name="tasks.root" Class="panel" Padding="0">
+    <VBox Spacing="0">
+        <Border Padding="14,12,14,8">
+            <VBox Spacing="10">
+                <WrapBox Spacing="10">
+                    <Label Text="&#xf0ae;" TextSize="18" Class="title" Slot.VAlign="Center"/>
+                    <Label Text="Background tasks" TextSize="17" Slot.VAlign="Center"/>
+                    <Label Name="tasks.updated" Class="muted" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <WrapBox Name="tasks.totals" Spacing="6"/>
+                <WrapBox Spacing="8">
+                    <TextInput Name="tasks.q" Placeholder="&#xf002;  Search name, host, state…" Width="260"/>
+                    <ComboBox Name="tasks.show" Items="Everything|Long jobs|Services|AI agents|Scheduled|History" Selected="0" Width="150" Tooltip="Which sections to show" OnChanged="tasks.show"/>
+                    <Checkbox Name="tasks.notify" Text="Notify when a long job ends" Tooltip="A desktop notification (and on the phones) when a job that ran 5 s or more finishes or fails" Slot.VAlign="Center"/>
+                    <Button Text="&#xf1f8;  Clear finished" Style="Flat" Tooltip="Empty the history and forget the finished jobs the menus keep" OnClicked="tasks.clear"/>
+                    <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh" OnClicked="tasks.refresh"/>
+                </WrapBox>
+                <!-- the bar of the shared bulk selection (src/views/bulk.rs): Select all, Retry / Cancel / Stop the ticked items -->
+                <VBox Name="tasks.bulkbar"/>
+            </VBox>
+        </Border>
+        <ScrollBox Name="tasks.scroll" Slot.Fill="1">
+            <VBox Name="tasks.body" Spacing="10" Slot.Padding="14,2,14,16"/>
+        </ScrollBox>
+    </VBox>
+</Border>

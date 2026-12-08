@@ -1,0 +1,157 @@
+<!-- The Docker menu (legacy/public/index.html #view-docker). The Podman menu is the same file with every "docker."
+     name and action turned into "podman."; src/containers/menu.rs builds and fills both. -->
+<VBox Spacing="0" Name="docker.root">
+    <Border Class="panel" Padding="10" Slot.Padding="10,10,10,6">
+        <WrapBox Spacing="8">
+            <Label Name="docker.dot" Text="●" TextSize="16"/>
+            <ComboBox Name="docker.host" Width="300" Tooltip="Where Docker runs: this machine or a saved SSH server"/>
+            <Label Name="docker.status" Class="muted" Text="not connected"/>
+            <Label Name="docker.info" Class="mono" Text=""/>
+            <Button Name="docker.connect" Text="Connect" Style="Primary" OnClicked="docker.connect"/>
+            <Button Name="docker.prune" Text="System prune" Visibility="Collapsed" Tooltip="Free space: stopped containers, unused images, volumes, networks and build cache, with the space each frees" OnClicked="docker.prune"/>
+        </WrapBox>
+    </Border>
+    <!-- below 700 px the tabs do not fit in a row: this dropdown picks them (src/views/responsive.rs) -->
+    <ComboBox Name="docker.tabpick" Visibility="Collapsed" Slot.Padding="10,0,10,6"/>
+    <TabView Name="docker.tabs" Slot.Fill="1" Slot.Padding="10,0,10,10">
+
+        <VBox Name="docker.tab0" Slot.Title="Containers" Spacing="8" Slot.Padding="10">
+            <ScrollBox Name="docker.off0" Visibility="Collapsed" Slot.Fill="1"><VBox Name="docker.offbox0" Spacing="8" Slot.Padding="12"/></ScrollBox>
+            <VBox Name="docker.sec0" Spacing="8" Slot.Fill="1">
+                <WrapBox Spacing="6">
+                    <TextInput Name="docker.c-search" Placeholder="Search name, image, port, stack..." Width="300"/>
+                    <Button Name="docker.cf-all" Text="All" OnClicked="docker.c-filter:all"/>
+                    <Button Name="docker.cf-running" Text="Running" OnClicked="docker.c-filter:running"/>
+                    <Button Name="docker.cf-stopped" Text="Stopped" OnClicked="docker.c-filter:stopped"/>
+                    <Button Text="&#xf021;" Tooltip="Refresh" OnClicked="docker.refresh"/>
+                    <Button Text="Delete unused" Tooltip="Delete every stopped container" OnClicked="docker.unused:c"/>
+                    <Button Text="Delete all" Class="danger" Tooltip="Delete every container (type the engine's name to confirm)" OnClicked="docker.all:c"/>
+                    <Button Text="+ Run container" Style="Primary" OnClicked="docker.run"/>
+                </WrapBox>
+                <VBox Name="docker.c-bulk"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="docker.c-list" Spacing="6" Slot.Padding="0,0,8,0"/></ScrollBox>
+            </VBox>
+        </VBox>
+
+        <VBox Name="docker.tab1" Slot.Title="Images" Spacing="8" Slot.Padding="10">
+            <ScrollBox Name="docker.off1" Visibility="Collapsed" Slot.Fill="1"><VBox Name="docker.offbox1" Spacing="8" Slot.Padding="12"/></ScrollBox>
+            <VBox Name="docker.sec1" Spacing="8" Slot.Fill="1">
+                <WrapBox Spacing="6">
+                    <TextInput Name="docker.i-search" Placeholder="Search tag or id..." Width="240"/>
+                    <TextInput Name="docker.i-pull" Placeholder="Pull an image, e.g. nginx:alpine" Width="260"/>
+                    <Button Name="docker.pull-btn" Text="Pull" Style="Primary" Tooltip="Pull the image (Enter in the field)" OnClicked="docker.pull"/>
+                    <Button Text="&#xf021;" Tooltip="Refresh" OnClicked="docker.refresh"/>
+                    <Button Text="Delete unused" Tooltip="Delete the images no container uses (or only the dangling, untagged ones)" OnClicked="docker.unused:i"/>
+                    <Button Text="Delete all" Class="danger" Tooltip="Delete every image (type the engine's name to confirm)" OnClicked="docker.all:i"/>
+                </WrapBox>
+                <VBox Name="docker.pulls" Spacing="4" Visibility="Collapsed"/>
+                <VBox Name="docker.i-bulk"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="docker.i-list" Spacing="6" Slot.Padding="0,0,8,0"/></ScrollBox>
+            </VBox>
+        </VBox>
+
+        <VBox Name="docker.tab2" Slot.Title="Volumes" Spacing="8" Slot.Padding="10">
+            <ScrollBox Name="docker.off2" Visibility="Collapsed" Slot.Fill="1"><VBox Name="docker.offbox2" Spacing="8" Slot.Padding="12"/></ScrollBox>
+            <VBox Name="docker.sec2" Spacing="8" Slot.Fill="1">
+                <WrapBox Spacing="6">
+                    <TextInput Name="docker.v-search" Placeholder="Search name, type, container..." Width="260"/>
+                    <Button Name="docker.vf-all" Text="All" OnClicked="docker.v-filter:all"/>
+                    <Button Name="docker.vf-used" Text="In use" OnClicked="docker.v-filter:used"/>
+                    <Button Name="docker.vf-unused" Text="Unused" OnClicked="docker.v-filter:unused"/>
+                    <Button Text="&#xf021;" Tooltip="Refresh the list and measure sizes again" OnClicked="docker.refresh-volumes"/>
+                    <Button Text="Delete unused" Tooltip="Delete every volume no container uses" OnClicked="docker.unused:v"/>
+                    <Button Text="Delete all" Class="danger" Tooltip="Delete every volume (those in use are skipped; type the engine's name to confirm)" OnClicked="docker.all:v"/>
+                    <Button Text="+ Create volume" Style="Primary" OnClicked="docker.create-volume"/>
+                </WrapBox>
+                <WrapBox Name="docker.usage" Spacing="6"/>
+                <VBox Name="docker.v-bulk"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="docker.v-list" Spacing="6" Slot.Padding="0,0,8,0"/></ScrollBox>
+            </VBox>
+        </VBox>
+
+        <VBox Name="docker.tab3" Slot.Title="Networks" Spacing="8" Slot.Padding="10">
+            <ScrollBox Name="docker.off3" Visibility="Collapsed" Slot.Fill="1"><VBox Name="docker.offbox3" Spacing="8" Slot.Padding="12"/></ScrollBox>
+            <VBox Name="docker.sec3" Spacing="8" Slot.Fill="1">
+                <WrapBox Spacing="6">
+                    <TextInput Name="docker.n-search" Placeholder="Search name, driver, container..." Width="260"/>
+                    <Button Text="&#xf021;" Tooltip="Refresh" OnClicked="docker.refresh"/>
+                    <Button Text="Delete unused" Tooltip="Delete every network no container is attached to (the built-in ones stay)" OnClicked="docker.unused:n"/>
+                    <Button Text="Delete all" Class="danger" Tooltip="Delete every network but the built-in ones (type the engine's name to confirm)" OnClicked="docker.all:n"/>
+                </WrapBox>
+                <VBox Name="docker.n-bulk"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="docker.n-list" Spacing="6" Slot.Padding="0,0,8,0"/></ScrollBox>
+            </VBox>
+        </VBox>
+
+        <VBox Name="docker.tab4" Slot.Title="Terminal" Spacing="6" Slot.Padding="10">
+            <WrapBox Name="docker.t-form" Spacing="6">
+                <ComboBox Name="docker.t-container" Width="240" Tooltip="Running container"/>
+                <TextInput Name="docker.t-command" Placeholder="Command (default: bash, else sh)" Width="240"/>
+                <TextInput Name="docker.t-user" Placeholder="User (optional)" Width="150"/>
+                <Button Name="docker.t-open" Text="Open terminal" Style="Primary" OnClicked="docker.t-open"/>
+                <Button Name="docker.t-logs" Text="Logs" OnClicked="docker.t-logs"/>
+            </WrapBox>
+            <Border Name="docker.t-head" Class="card" Padding="8" Visibility="Collapsed">
+                <WrapBox Spacing="8">
+                    <Label Name="docker.t-dot" Text="●"/>
+                    <Label Name="docker.t-title" Text="" TextSize="14"/>
+                    <Label Name="docker.t-status" Text=""/>
+                    <Label Name="docker.t-cmd" Class="mono" Text=""/>
+                    <Button Name="docker.t-toggle" Text="Stop" OnClicked="docker.t-toggle"/>
+                    <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy the selection" OnClicked="docker.t-copy"/>
+                    <Button Text="&#xf0ea;" Style="Flat" Tooltip="Paste the clipboard into the terminal" OnClicked="docker.t-paste"/>
+                    <Button Text="&#xf065;" Style="Flat" Tooltip="Maximize / restore" OnClicked="docker.t-max"/>
+                </WrapBox>
+            </Border>
+            <Overlay Slot.Fill="1">
+                <TabView Name="docker.t-tabs"/>
+                <VBox Name="docker.t-empty" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="460">
+                    <Label Text="No terminal open" TextSize="16"/>
+                    <Label Class="dim" Wrap="true" Text="Pick a running container above and click Open terminal, or use Terminal / Logs on a container."/>
+                    <Label Class="muted" Wrap="true" Text="Sessions keep running when you switch menus. Closing a tab ends its session."/>
+                </VBox>
+            </Overlay>
+        </VBox>
+
+        <VBox Name="docker.tab5" Slot.Title="Files" Spacing="6" Slot.Padding="10">
+            <ScrollBox Name="docker.off5" Visibility="Collapsed" Slot.Fill="1"><VBox Name="docker.offbox5" Spacing="8" Slot.Padding="12"/></ScrollBox>
+            <VBox Name="docker.sec5" Spacing="6" Slot.Fill="1">
+                <WrapBox Spacing="6">
+                    <ComboBox Name="docker.f-target" Width="320" Tooltip="Container or volume"/>
+                    <Label Name="docker.f-note" Class="dim" Wrap="true" MaxWidth="640" Text=""/>
+                </WrapBox>
+                <HBox Spacing="4">
+                    <Button Name="docker.f-upbtn" Text="↑" Tooltip="Up one folder (Backspace)" OnClicked="docker.f:up"/>
+                    <Button Text="/" Tooltip="Root folder" OnClicked="docker.f:root"/>
+                    <TextInput Name="docker.f-path" Slot.Fill="1" Tooltip="Type a path and press Enter"/>
+                    <Button Text="&#xf021;" Tooltip="Refresh (F5)" OnClicked="docker.f:refresh"/>
+                </HBox>
+                <WrapBox Spacing="4">
+                    <Button Name="docker.fb-newfile" Text="+ File" Tooltip="New empty file" OnClicked="docker.f:newfile"/>
+                    <Button Name="docker.fb-mkdir" Text="+ Folder" Tooltip="New folder" OnClicked="docker.f:mkdir"/>
+                    <Button Name="docker.fb-upload" Text="Upload" Tooltip="Upload files from this machine (or drop them on the list)" OnClicked="docker.f:upload"/>
+                    <Button Name="docker.fb-edit" Text="Edit" Tooltip="Edit the selected file (Enter)" OnClicked="docker.f:edit"/>
+                    <Button Name="docker.fb-download" Text="Download" Tooltip="Download (a folder comes as .tar)" OnClicked="docker.f:download"/>
+                    <Button Name="docker.fb-rename" Text="Rename" Tooltip="Rename (F2)" OnClicked="docker.f:rename"/>
+                    <Button Name="docker.fb-chmod" Text="Chmod" Tooltip="Change permissions" OnClicked="docker.f:chmod"/>
+                    <Button Name="docker.fb-delete" Text="Delete" Class="danger" Tooltip="Delete (Del)" OnClicked="docker.f:delete"/>
+                    <Button Name="docker.fb-all" Text="Select all" Style="Flat" Tooltip="Select every item (Ctrl+A); Ctrl / Shift + click select several" OnClicked="docker.f:selectall"/>
+                </WrapBox>
+                <Overlay Slot.Fill="1">
+                    <Table Name="docker.f-table" Striped="true" ShowHeader="true">
+                        <Column Header="Name" Width="150" Fill="1" Sortable="false"/>
+                        <Column Header="Size" Width="80" Sortable="false"/>
+                        <Column Header="Modified" Width="125" Sortable="false"/>
+                        <Column Header="Perms" Width="92" Sortable="false"/>
+                        <Column Header="Owner" Width="100" Sortable="false"/>
+                    </Table>
+                    <VBox Name="docker.f-empty" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="460" Visibility="Collapsed">
+                        <Label Name="docker.f-empty-text" Class="dim" Wrap="true" Text=""/>
+                        <Button Name="docker.f-empty-btn" Text="Open /" OnClicked="docker.f:root" Visibility="Collapsed"/>
+                    </VBox>
+                </Overlay>
+                <Label Name="docker.f-sel" Class="muted" Text=""/>
+            </VBox>
+        </VBox>
+    </TabView>
+</VBox>

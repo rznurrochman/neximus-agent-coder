@@ -1,0 +1,175 @@
+<!-- The Monitor menu (#view-monitor of legacy/public/index.html): the overview of every machine (cards, firing
+     alerts, recent alerts) and the detail of one (graphs, cores, memory, network, disks, GPU, Docker, processes). -->
+<VBox Spacing="10">
+    <Border Class="panel" Padding="10,6">
+        <WrapBox Spacing="8">
+            <!-- the tabs: the machines, and the resource guard of this one (ui/monitor-guard.xml) -->
+            <Button Name="mon.tab.machines" Text="&#xf108;  Machines" Style="Primary" Tooltip="This machine and the saved SSH servers"/>
+            <Button Name="mon.tab.guard" Text="&#xf132;  Guard" Style="Flat" Tooltip="The resource guard: keeps the desktop alive while agents build"/>
+            <Button Name="mon.back" Text="&#x2190; All" Tooltip="All machines" Visibility="Collapsed"/>
+            <Label Name="mon.title" Text="All machines" TextSize="15" Slot.VAlign="Center"/>
+            <HBox Name="mon.sortbox" Slot.VAlign="Center"/>
+            <WrapBox Name="mon.ranges" Spacing="4" Visibility="Collapsed">
+                <Button Name="mon.r.live" Text="Live" Style="Primary" Tooltip="The last few minutes, every 1.5 s"/>
+                <Button Name="mon.r.1h" Text="1h" Style="Flat" Tooltip="History of the last hour (monitoring on)"/>
+                <Button Name="mon.r.6h" Text="6h" Style="Flat" Tooltip="History of the last 6 hours (monitoring on)"/>
+                <Button Name="mon.r.24h" Text="24h" Style="Flat" Tooltip="History of the last 24 hours (monitoring on)"/>
+                <Button Name="mon.r.7d" Text="7d" Style="Flat" Tooltip="History of the last 7 days (monitoring on)"/>
+            </WrapBox>
+            <Button Name="mon.sudo" Text="sudo" Visibility="Collapsed" Tooltip="Type the sudo password (kept in memory until you disconnect)"/>
+            <Checkbox Name="mon.monitor" Text="Monitoring" Style="Switch" Visibility="Collapsed" Tooltip="Monitoring on: history and alerts, also while this menu is closed" Slot.VAlign="Center"/>
+            <Button Name="mon.alerts" Text="Alerts..." Tooltip="Alert rules and history"/>
+        </WrapBox>
+    </Border>
+
+    <Switcher Name="mon.pages" Index="0" Slot.Fill="1">
+        <!-- the overview -->
+        <ScrollBox>
+            <VBox Spacing="10" Slot.Padding="0,0,10,0">
+                <WrapBox Name="mon.firing" Spacing="6"/>
+                <Label Name="mon.empty" Class="dim" Text="" Wrap="true" Visibility="Collapsed"/>
+                <WrapBox Name="mon.cards" Spacing="10"/>
+                <Border Name="mon.events.box" Class="panel" Padding="12" Visibility="Collapsed">
+                    <VBox Spacing="6">
+                        <HBox Spacing="8">
+                            <Label Text="Recent alerts" TextSize="14" Slot.Fill="1" Slot.VAlign="Center"/>
+                            <Button Name="mon.events.clear" Text="Clear"/>
+                        </HBox>
+                        <VBox Name="mon.events" Spacing="4"/>
+                    </VBox>
+                </Border>
+            </VBox>
+        </ScrollBox>
+
+        <!-- the detail of one machine -->
+        <ScrollBox>
+            <VBox Spacing="10" Slot.Padding="0,0,10,0">
+                <Border Class="panel" Padding="10">
+                    <VBox Spacing="6">
+                        <WrapBox Name="md.status" Spacing="14">
+                            <Label Name="md.st.host" Text="" Slot.VAlign="Center"/>
+                            <Label Name="md.st.up" Class="dim" Text="" Slot.VAlign="Center"/>
+                            <Label Name="md.st.tasks" Class="dim" Text="" Slot.VAlign="Center"/>
+                            <Label Name="md.st.mon" Class="muted" Text="" Slot.VAlign="Center"/>
+                            <Label Name="md.st.hist" Class="muted" Text="" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <WrapBox Name="md.problem" Spacing="10" Visibility="Collapsed">
+                            <Label Name="md.problem.title" Text="" Slot.VAlign="Center"/>
+                            <Label Name="md.problem.text" Class="bad" Text="" Wrap="true" Slot.VAlign="Center"/>
+                            <Button Name="md.connect" Text="Try again" Style="Primary"/>
+                        </WrapBox>
+                    </VBox>
+                </Border>
+
+                <Border Class="panel" Padding="12">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="10">
+                            <Label Text="CPU" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="md.cpu.model" Class="muted" Text="" Slot.VAlign="Center"/>
+                            <Label Name="md.cpu.pct" TextSize="18" Text="" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <Plot Name="md.g.cpu" Height="170"/>
+                        <WrapBox Name="md.cores" Spacing="6"/>
+                        <WrapBox Name="md.cpu.kv" Spacing="14">
+                            <Label Name="md.cpu.load" Class="dim" Text=""/>
+                            <Label Name="md.cpu.temp" Class="dim" Text=""/>
+                            <Label Name="md.cpu.temps" Class="muted" Text="" Wrap="true"/>
+                        </WrapBox>
+                    </VBox>
+                </Border>
+
+                <Border Class="panel" Padding="12">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="10">
+                            <Label Text="Memory" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="md.mem.pct" TextSize="18" Text="" Slot.VAlign="Center"/>
+                            <Label Class="muted" Text="● memory  ● swap" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <Plot Name="md.g.mem" Height="130"/>
+                        <VBox Name="md.mem" Spacing="4"/>
+                    </VBox>
+                </Border>
+
+                <Border Class="panel" Padding="12">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="10">
+                            <Label Text="Network" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="md.net.now" Class="dim" Text="" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <Plot Name="md.g.net" Height="130"/>
+                        <Table Name="md.net" Height="150" Striped="true">
+                            <Column Header="Interface" Width="140" Fill="1"/>
+                            <Column Header="In" Width="100" Align="Right"/>
+                            <Column Header="Out" Width="100" Align="Right"/>
+                            <Column Header="Total in" Width="100" Align="Right"/>
+                            <Column Header="Total out" Width="100" Align="Right"/>
+                        </Table>
+                    </VBox>
+                </Border>
+
+                <Border Class="panel" Padding="12">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="10">
+                            <Label Text="Disks" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="md.disk.now" Class="dim" Text="" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <Plot Name="md.g.disk" Height="130"/>
+                        <VBox Name="md.disk" Spacing="4"/>
+                        <Label Name="md.devs" Class="mono" Text="" Wrap="true"/>
+                    </VBox>
+                </Border>
+
+                <Border Name="md.gpu.panel" Class="panel" Padding="12" Visibility="Collapsed">
+                    <VBox Spacing="8">
+                        <Label Text="GPU" TextSize="14"/>
+                        <VBox Name="md.gpu" Spacing="4"/>
+                    </VBox>
+                </Border>
+
+                <Border Name="md.docker.panel" Class="panel" Padding="12" Visibility="Collapsed">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="10">
+                            <Label Text="Docker containers" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="md.docker.note" Class="muted" Text="" Wrap="true" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <Table Name="md.docker" Height="180" Striped="true">
+                            <Column Header="Name" Width="180" Fill="1"/>
+                            <Column Header="CPU" Width="70" Align="Right"/>
+                            <Column Header="Memory" Width="170" Align="Right"/>
+                            <Column Header="Net in / out" Width="150" Align="Right"/>
+                            <Column Header="Block read / write" Width="160" Align="Right"/>
+                            <Column Header="PIDs" Width="60" Align="Right"/>
+                        </Table>
+                    </VBox>
+                </Border>
+
+                <Border Class="panel" Padding="12">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="10">
+                            <Label Text="Processes" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="md.proc.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                            <TextInput Name="md.proc.filter" Placeholder="Filter name, command, user, pid..." Width="260"/>
+                            <Checkbox Name="md.proc.tree" Text="Tree" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <VBox Name="md.proc.bulk"/>
+                        <Table Name="md.procs" Height="440" Striped="true">
+                            <Column Header="PID" Width="70" Align="Right"/>
+                            <Column Header="User" Width="90"/>
+                            <Column Header="Command" Width="260" Fill="1"/>
+                            <Column Header="CPU%" Width="60" Align="Right"/>
+                            <Column Header="MEM%" Width="60" Align="Right"/>
+                            <Column Header="RSS" Width="80" Align="Right"/>
+                            <Column Header="Thr" Width="45" Align="Right"/>
+                            <Column Header="NI" Width="40" Align="Right"/>
+                            <Column Header="S" Width="30"/>
+                        </Table>
+                        <Label Class="muted" Text="Double-click a process to send it a signal (terminate, kill, hang up, pause / continue) or change its priority." Wrap="true"/>
+                    </VBox>
+                </Border>
+            </VBox>
+        </ScrollBox>
+
+        <!-- the Guard tab, built by src/guard/view.rs -->
+        <Border Name="mon.guard" Padding="0"/>
+    </Switcher>
+</VBox>

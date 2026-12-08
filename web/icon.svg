@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="38%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#1b3a78"/>
+      <stop offset="0.55" stop-color="#07101f"/>
+      <stop offset="1" stop-color="#01030a"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="52%" r="50%">
+      <stop offset="0" stop-color="#2f6bff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#2f6bff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bg)"/>
+  <rect x="9.5" y="9.5" width="493" height="493" rx="110.5" fill="none" stroke="#60a5fa" stroke-opacity="0.45" stroke-width="3"/>
+  <circle cx="256" cy="262" r="210" fill="url(#halo)"/>
+  <!-- HUD ring -->
+  <circle cx="256" cy="262" r="180" fill="none" stroke="#2f6bff" stroke-opacity="0.55" stroke-width="6"/>
+  <circle cx="256" cy="262" r="204" fill="none" stroke="#6ea2ff" stroke-opacity="0.3" stroke-width="4" stroke-dasharray="10 18"/>
+  <circle cx="256" cy="58" r="14" fill="#01030a" stroke="#6ea2ff" stroke-width="5"/>
+  <circle cx="256" cy="58" r="5" fill="#e6edfa"/>
+  <!-- HUD corner brackets -->
+  <g fill="none" stroke="#6ea2ff" stroke-width="10" stroke-linecap="square" stroke-opacity="0.85">
+    <path d="M56 120 V56 H120"/><path d="M392 56 H456 V120"/><path d="M456 392 V456 H392"/><path d="M120 456 H56 V392"/>
+  </g>
+  <!-- the pixel person (10 x 12 grid, 24 px cells) -->
+  <g filter="url(#glow)"><g transform="translate(136 118) scale(24)" shape-rendering="crispEdges">
+    <rect x="2" y="0" width="6" height="1" fill="#6ea2ff"/>
+    <rect x="1" y="1" width="8" height="2" fill="#6ea2ff"/>
+    <rect x="1" y="3" width="8" height="3" fill="#e6edfa"/>
+    <rect x="3" y="4" width="1" height="1" fill="#2f6bff"/>
+    <rect x="6" y="4" width="1" height="1" fill="#2f6bff"/>
+    <rect x="2" y="6" width="6" height="1" fill="#e6edfa"/>
+    <rect x="1" y="7" width="8" height="4" fill="#2f6bff"/>
+    <rect x="4" y="8" width="2" height="1" fill="#e6edfa"/>
+    <rect x="2" y="11" width="6" height="1" fill="#1c2f52"/>
+  </g></g>
+</svg>

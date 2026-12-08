@@ -1,0 +1,250 @@
+<!-- The Settings menu (legacy/public/index.html #settings-dialog, as a page): appearance, shell, terminal, prompt,
+     agent CLIs, backup and restore, sudo, about (tab General, src/views/settings.rs fills it), and Sync between
+     machines (tab Sync, src/sync/ui.rs), the phone app (tab Phone, src/views/phone.rs). -->
+<Border Class="panel" Padding="0">
+  <TabView Name="set.tabs">
+    <ScrollBox Slot.Title="General" Name="set.scroll">
+        <VBox Spacing="12" Slot.Padding="16" MaxWidth="980">
+
+            <Border Class="card" Padding="14">
+                <VBox Spacing="8">
+                    <Label Text="Appearance" TextSize="15"/>
+                    <WrapBox Spacing="6">
+                        <Button Name="set.theme-light" Text="&#xf185;  Light" OnClicked="set.theme:light"/>
+                        <Button Name="set.theme-dark" Text="&#xf186;  Dark" OnClicked="set.theme:dark"/>
+                        <Button Name="set.theme-system" Text="&#xf108;  System" OnClicked="set.theme:system"/>
+                    </WrapBox>
+                    <Label Name="set.theme-note" Class="muted" Wrap="true" Text="Applies right away. System follows the light / dark setting of this desktop."/>
+                    <Label Class="dim" Text="Motion"/>
+                    <WrapBox Spacing="6">
+                        <Button Name="set.motion-full" Text="&#xf0e7;  Full" OnClicked="set.motion:full" Tooltip="Transitions, cards that rise under the pointer, glows that breathe"/>
+                        <Button Name="set.motion-reduced" Text="&#xf04e;  Reduced" OnClicked="set.motion:reduced" Tooltip="Quicker transitions, nothing that moves on its own"/>
+                        <Button Name="set.motion-off" Text="&#xf04c;  Off" OnClicked="set.motion:off" Tooltip="Every change at once, no animation"/>
+                    </WrapBox>
+                    <Label Class="dim" Text="Keyboard"/>
+                    <Checkbox Name="set.ctrl-hints" Style="Switch" Checked="true" OnChanged="set.ctrl-hints" Text="Shortcut hints when Ctrl is held" Tooltip="Hold Ctrl for a moment: a card lists the shortcuts of the menu you are in, and the ones of every menu"/>
+                </VBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <VBox Spacing="8">
+                    <Label Text="Text editor" TextSize="15"/>
+                    <Label Class="dim" Text="Line numbers (every editor of the app)"/>
+                    <WrapBox Spacing="6">
+                        <Button Name="set.ln-on" Text="&#xf0cb;  On" OnClicked="set.ln:on" Tooltip="Numbers in the margin of every text editor"/>
+                        <Button Name="set.ln-relative" Text="&#xf0dc;  Relative" OnClicked="set.ln:relative" Tooltip="Distance from the caret line, as in Vim; the caret line keeps its number"/>
+                        <Button Name="set.ln-off" Text="&#xf05e;  Off" OnClicked="set.ln:off" Tooltip="No margin"/>
+                    </WrapBox>
+                    <Checkbox Name="set.ln-pos" Style="Switch" Text="Show Ln / Col in the editor" Tooltip="&quot;Ln 12, Col 5&quot; in the lower right corner of the focused text editor" OnChanged="set.ln-pos"/>
+                    <Label Class="dim" Text="Keyboard shortcuts of the text editors"/>
+                    <VBox Name="set.ed-keys" Spacing="3"/>
+                    <HBox Spacing="8">
+                        <Label Class="muted" Wrap="true" Slot.Fill="1" Slot.VAlign="Center" Text="Ctrl+Shift+L switches the numbers of the focused editor alone, until Neximus restarts."/>
+                        <Button Text="&#xf11c;  All shortcuts" OnClicked="editor.shortcuts" Tooltip="Help: every keyboard shortcut of Neximus"/>
+                    </HBox>
+                    <Label Class="dim" Text="AI suggestions (only when asked: Alt+\ or right-click › Suggest with AI)"/>
+                    <Grid Columns="auto,1" Spacing="8">
+                        <Label Text="Provider" Slot.VAlign="Center"/>
+                        <ComboBox Name="set.ai-provider" Tooltip="Where the suggestion comes from; Off: the menu item is greyed out"/>
+                        <Label Name="set.ai-model-label" Text="Model" Slot.VAlign="Center"/>
+                        <TextInput Name="set.ai-model" Placeholder="claude-haiku-5-5"/>
+                        <Label Name="set.ai-key-label" Text="API key" Slot.VAlign="Center"/>
+                        <TextInput Name="set.ai-key" Password="true" Placeholder="sk-ant-…  (kept encrypted on this computer)"/>
+                        <Label Name="set.ai-url-label" Text="Ollama URL" Slot.VAlign="Center"/>
+                        <TextInput Name="set.ai-url" Placeholder="http://127.0.0.1:11434"/>
+                    </Grid>
+                    <HBox Spacing="8">
+                        <Label Name="set.ai-note" Class="muted" Wrap="true" Slot.Fill="1" Slot.VAlign="Center" Text=""/>
+                        <Button Text="Test" OnClicked="set.ai-test" Tooltip="Asks the provider to complete a line of code"/>
+                        <Button Text="Save" Style="Primary" OnClicked="set.ai-save"/>
+                    </HBox>
+                </VBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <VBox Spacing="8">
+                    <Label Text="Shell" TextSize="15"/>
+                    <Label Class="muted" Wrap="true" Text="Default shell used to host agent CLIs and Konsole programs. Each agent can override it."/>
+                    <VBox Name="set.shells" Spacing="6"/>
+                </VBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <VBox Spacing="10">
+                    <Label Text="Terminal" TextSize="15"/>
+                    <VBox Spacing="10">
+                        <VBox Spacing="4">
+                            <Label Class="dim" Text="Colour theme"/>
+                            <ComboBox Name="set.term-theme"/>
+                        </VBox>
+                        <VBox Spacing="4">
+                            <Label Class="dim" Text="Preview"/>
+                            <Border Name="set.preview" Padding="0"/>
+                        </VBox>
+                    </VBox>
+                    <VBox Spacing="10">
+                        <VBox Spacing="4">
+                            <Label Class="dim" Text="Font"/>
+                            <ComboBox Name="set.font"/>
+                        </VBox>
+                        <VBox Spacing="4">
+                            <Label Class="dim" Text="Font size"/>
+                            <ComboBox Name="set.font-size"/>
+                        </VBox>
+                    </VBox>
+                    <VBox Name="set.font-custom-row" Spacing="4" Visibility="Collapsed">
+                        <Label Class="dim" Text="Font name (as installed on this machine)"/>
+                        <TextInput Name="set.font-custom" MaxLength="80" Placeholder="e.g. Iosevka Term"/>
+                    </VBox>
+                    <Label Name="set.font-note" Class="muted" Wrap="true" Text=""/>
+                    <VBox Spacing="4">
+                        <Label Class="dim" Text="Open terminal uses (the Terminal button of an agent)"/>
+                        <ComboBox Name="set.desktop-term"/>
+                    </VBox>
+                    <VBox Spacing="4">
+                        <Label Class="dim" Text="Prompt style (applies to agents started after saving)"/>
+                        <VBox Name="set.prompts" Spacing="6"/>
+                    </VBox>
+                    <VBox Name="set.omp-row" Spacing="4">
+                        <Label Class="dim" Text="Oh My Posh theme (optional: theme file path or URL)"/>
+                        <TextInput Name="set.omp" MaxLength="500" Placeholder="e.g. ~/themes/atomic.omp.json"/>
+                    </VBox>
+                    <Label Name="set.error" Class="bad" Wrap="true" Text=""/>
+                    <HBox Spacing="8">
+                        <Spacer Slot.Fill="1"/>
+                        <Button Text="Cancel" Tooltip="Put back what is saved" OnClicked="set.revert"/>
+                        <Button Name="set.savebtn" Text="Save" Style="Primary" Tooltip="Save the terminal settings (Ctrl+S)" OnClicked="set.save"/>
+                    </HBox>
+                </VBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <VBox Spacing="8">
+                    <HBox Spacing="8">
+                        <Label Text="Agent CLIs" TextSize="15" Slot.VAlign="Center"/>
+                        <Button Name="set.cli-refresh" Text="Check again" Tooltip="Look for installed CLIs again" OnClicked="set.cli-refresh" Slot.VAlign="Center"/>
+                    </HBox>
+                    <Label Class="muted" Wrap="true" Text="Install or update the AI CLIs your agents run. The installer runs in a terminal below; it may ask for input there."/>
+                    <VBox Name="set.clis" Spacing="6"/>
+                    <Border Name="set.cli-term" Class="card" Padding="0" Visibility="Collapsed">
+                        <VBox Spacing="0">
+                            <HBox Spacing="8" Slot.Padding="10,6">
+                                <Label Name="set.cli-term-title" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+                                <Button Text="Close" OnClicked="set.cli-term-close"/>
+                            </HBox>
+                            <Custom Name="set.cli-term-view" Clip="true" Height="320"/>
+                        </VBox>
+                    </Border>
+                </VBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <VBox Spacing="8">
+                    <Label Text="Backup &amp; restore" TextSize="15"/>
+                    <Label Class="muted" Wrap="true" Text="One file with your agents, servers, flows, SQL connections, notes and settings, to keep safe or to move to another machine. The same .nxbackup file as the Electron app: backups go both ways."/>
+                    <Label Text="Back up" Class="dim"/>
+                    <Label Name="set.bk-summary" Class="muted" Wrap="true" Text="Reading what is saved..."/>
+                    <VBox Spacing="10">
+                        <VBox Spacing="4">
+                            <Label Class="dim" Text="Passphrase (to include saved passwords and locked notes)"/>
+                            <TextInput Name="set.bk-pass" Password="true" Placeholder="Empty = without passwords"/>
+                        </VBox>
+                        <VBox Spacing="4">
+                            <Label Class="dim" Text="Repeat passphrase"/>
+                            <TextInput Name="set.bk-pass2" Password="true"/>
+                        </VBox>
+                    </VBox>
+                    <Checkbox Name="set.bk-history" Checked="true" Text="Include the history"/>
+                    <Label Class="muted" Wrap="true" Slot.Padding="28,0,0,0" Text="The run history of flows and the SQL menu's scripts and history."/>
+                    <Label Class="muted" Wrap="true" Text="Saved passwords and the text of locked notes are encrypted for your account on this machine. With a passphrase they are encrypted with it instead, so the backup also restores on another PC. Without one they are left out. Notes, their attachments and their history are always included."/>
+                    <Label Name="set.bk-error" Class="bad" Wrap="true" Text=""/>
+                    <HBox Spacing="8"><Spacer Slot.Fill="1"/><Button Name="set.bk-save" Text="Save backup…" Style="Primary" OnClicked="set.bk-save"/></HBox>
+                    <Separator/>
+                    <Label Text="Restore" Class="dim"/>
+                    <HBox Spacing="8">
+                        <Button Text="Choose a backup file…" OnClicked="set.bk-pick"/>
+                        <Label Name="set.bk-file" Class="mono" Text="(.nxbackup)" Slot.Fill="1" Slot.VAlign="Center"/>
+                    </HBox>
+                    <VBox Name="set.bk-restore" Spacing="8" Visibility="Collapsed">
+                        <Label Name="set.bk-info" Wrap="true" Text=""/>
+                        <VBox Name="set.bk-pass-row" Spacing="4">
+                            <Label Class="dim" Text="Passphrase of the backup"/>
+                            <TextInput Name="set.bk-rpass" Password="true" Placeholder="Empty = restore without passwords"/>
+                        </VBox>
+                        <VBox Spacing="6">
+                            <Checkbox Name="set.bk-merge" Style="Radio" Checked="true" Text="Merge"/>
+                            <Label Class="muted" Wrap="true" Slot.Padding="28,0,0,2" Text="Adds what is in the backup. Items that exist here with the same id are replaced by the backup's; everything else stays."/>
+                            <Checkbox Name="set.bk-replace" Style="Radio" Text="Replace everything"/>
+                            <Label Class="muted" Wrap="true" Slot.Padding="28,0,0,2" Text="Agents, servers, flows, SQL connections and settings become exactly what the backup holds. Agents that are not in it are stopped and removed."/>
+                        </VBox>
+                    </VBox>
+                    <Label Name="set.bk-rerror" Class="bad" Wrap="true" Text=""/>
+                    <HBox Spacing="8"><Spacer Slot.Fill="1"/><Button Name="set.bk-do-restore" Text="Restore" Style="Primary" Enabled="false" OnClicked="set.bk-restore"/></HBox>
+                </VBox>
+            </Border>
+
+            <Border Name="set.sudo-box" Class="card" Padding="14">
+                <HBox Spacing="12">
+                    <VBox Spacing="4" Slot.Fill="1">
+                        <Label Text="sudo" TextSize="15"/>
+                        <Label Name="set.sudo-text" Class="muted" Wrap="true" Text=""/>
+                    </VBox>
+                    <Button Name="set.sudo-btn" Text="Type it now" OnClicked="set.sudo" Slot.VAlign="Center"/>
+                </HBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <HBox Spacing="12">
+                    <VBox Spacing="4" Slot.Fill="1">
+                        <Label Text="Quit" TextSize="15"/>
+                        <Label Name="set.quit-text" Class="muted" Wrap="true" Text=""/>
+                        <Checkbox Name="set.keep" Style="Switch" Text="Keep agents running when Neximus quits" OnChanged="set.keep" Tooltip="On: agents and their terminal tabs run on in the background terminal daemon after you quit, and come back when Neximus opens again. Off: quitting stops them."/>
+                    </VBox>
+                    <Button Text="Quit Neximus" Class="danger" OnClicked="set.quit" Slot.VAlign="Center"/>
+                </HBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <HBox Spacing="12">
+                    <VBox Spacing="4" Slot.Fill="1">
+                        <Label Text="Window layout" TextSize="15"/>
+                        <Label Class="muted" Wrap="true" Text="Neximus remembers the size of its window and the agents you popped out into their own windows, and restores them when it opens."/>
+                    </VBox>
+                    <Button Text="Reset layout" OnClicked="set.layout-reset" Slot.VAlign="Center"/>
+                </HBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+              <VBox Spacing="0">
+                <HBox Spacing="12">
+                    <VBox Spacing="6" Slot.Fill="1">
+                        <Label Text="Version" TextSize="15"/>
+                        <VBox Name="set.version" Spacing="2"/>
+                    </VBox>
+                    <VBox Spacing="6" Slot.VAlign="Center">
+                        <Button Name="set.update-check" Text="&#xf021; Check for updates" Tooltip="Ask GitHub for the newest release (only when you click)" OnClicked="set.update-check"/>
+                        <Button Text="&#xf0c5; Copy" Tooltip="Copy the version details (for a bug report)" OnClicked="set.version-copy"/>
+                    </VBox>
+                </HBox>
+                <!-- the answer of Check for updates: the new version, its notes, Update now and the progress -->
+                <VBox Name="set.update" Spacing="8" Slot.Padding="0,10,0,0" Visibility="Collapsed"/>
+              </VBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <HBox Spacing="12">
+                    <VBox Spacing="4" Slot.Fill="1">
+                        <Label Text="About" TextSize="15"/>
+                        <Label Name="set.about" Class="muted" Wrap="true" Text=""/>
+                    </VBox>
+                    <Button Text="GitHub profile" OnClicked="open:https://github.com/rznurrochman" Slot.VAlign="Center"/>
+                </HBox>
+            </Border>
+        </VBox>
+    </ScrollBox>
+    <!-- Sync between machines: ui/sync.xml, src/sync/ui.rs -->
+    <ScrollBox Slot.Title="Sync" Name="sync.scroll"><VBox Name="sync.root"/></ScrollBox>
+    <!-- the Neximus Android app paired with this desktop: ui/phone.xml, src/views/phone.rs -->
+    <ScrollBox Slot.Title="Phone" Name="phone.scroll"><VBox Name="phone.root"/></ScrollBox>
+  </TabView>
+</Border>

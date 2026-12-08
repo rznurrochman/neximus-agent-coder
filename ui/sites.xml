@@ -1,0 +1,22 @@
+<!-- The Sites menu (legacy/public/index.html #view-sites): the server bar (added by code), the tabs (sites, log,
+     setup), the tools, a note and the body. -->
+<VBox Spacing="10">
+    <VBox Name="st.barhost"/>
+    <Border Name="st.offline" Class="card" Padding="18" Visibility="Collapsed"/>
+    <Border Name="st.main" Class="panel" Padding="12" Slot.Fill="1">
+        <VBox Spacing="8">
+            <WrapBox Name="st.tabs" Spacing="4"/>
+            <WrapBox Spacing="8">
+                <TextInput Name="st.search" Placeholder="Search sites..." Width="220" Tooltip="Search (Ctrl+F)"/>
+                <HBox Name="st.sortbox" Slot.VAlign="Center"/>
+                <Button Name="st.refreshbtn" Text="&#xf021;" Tooltip="Read the sites again (F5)" OnClicked="st.refresh"/>
+                <Button Name="st.new" Text="+ Site" Style="Primary" Tooltip="New site (Ctrl+N)" OnClicked="st.new"/>
+            </WrapBox>
+            <Label Name="st.note" Class="dim" Wrap="true" Text="" Visibility="Collapsed"/>
+            <WrapBox Name="st.jobs" Spacing="6"/>
+            <ScrollBox Slot.Fill="1">
+                <VBox Name="st.body" Spacing="6"/>
+            </ScrollBox>
+        </VBox>
+    </Border>
+</VBox>

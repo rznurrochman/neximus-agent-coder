@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the widget in dark mode (lib/core/theme.dart Nx.dark) -->
+<resources>
+    <color name="widget_bg">#FF07101F</color>
+    <color name="widget_line">#FF1C2F52</color>
+    <color name="widget_text">#FFE6EDFA</color>
+    <color name="widget_text2">#FFA3B2CC</color>
+    <color name="widget_accent">#FF6EA2FF</color>
+    <color name="widget_vault_bg">#FF2A1F05</color>
+    <color name="widget_vault_text">#FFFBBF24</color>
+    <color name="widget_dot_waiting">#FFFBBF24</color>
+    <color name="widget_dot_working">#FF34D399</color>
+    <color name="widget_dot_idle">#FF6EA2FF</color>
+    <color name="widget_dot_crashed">#FFFF5470</color>
+    <color name="widget_dot_off">#FF64748F</color>
+</resources>

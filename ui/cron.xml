@@ -1,0 +1,43 @@
+<!-- The Cron Jobs menu (#view-cron of legacy/public/index.html): the server bar (shared with Services), the panel
+     shown while not connected, and the jobs of the picked crontab or of the system files. -->
+<VBox Spacing="10">
+    <Border Class="panel" Padding="10,6">
+        <WrapBox Spacing="8">
+            <Label Name="cron.dot" Text="●" Slot.VAlign="Center"/>
+            <ComboBox Name="cron.host" MinWidth="220" Tooltip="A saved SSH server running Linux, or this machine"/>
+            <Label Name="cron.status" Text="not connected" Slot.VAlign="Center"/>
+            <Label Name="cron.info" Class="mono" Text="" Slot.VAlign="Center"/>
+            <Button Name="cron.sudo" Text="sudo" Tooltip="Type the sudo password for changes that need root (kept in memory until you disconnect)"/>
+            <Button Name="cron.connect" Text="Connect" Style="Primary"/>
+        </WrapBox>
+    </Border>
+
+    <Border Name="cron.offline" Class="panel" Padding="24" Visibility="Collapsed" Slot.Fill="1">
+        <VBox Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="560">
+            <Label Name="cron.off.title" TextSize="16" Text="" Wrap="true"/>
+            <Label Name="cron.off.text" Class="dim" Text="" Wrap="true"/>
+            <WrapBox Spacing="8"><Button Name="cron.off.connect" Text="Connect" Style="Primary"/><Button Name="cron.off.ssh" Text="Open the SSH menu"/></WrapBox>
+            <Label Name="cron.off.error" Class="bad" Text="" Wrap="true"/>
+            <Label Name="cron.off.note" Class="muted" Text="" Wrap="true"/>
+        </VBox>
+    </Border>
+
+    <Border Name="cron.main" Class="panel" Padding="12" Slot.Fill="1">
+        <VBox Spacing="8">
+            <WrapBox Spacing="8">
+                <ComboBox Name="cron.source" MinWidth="240" Tooltip="Whose cron jobs"/>
+                <TextInput Name="cron.search" Placeholder="Search name, command, schedule..." Width="260" Tooltip="Search (Ctrl+F)"/>
+                <HBox Name="cron.sortbox" Slot.VAlign="Center"/>
+                <Button Name="cron.log" Text="Cron log" Tooltip="What cron logged lately (Ctrl+L)"/>
+                <Button Name="cron.refresh" Text="&#xf021;" Tooltip="Refresh (F5)"/>
+                <Button Name="cron.new" Text="+ New job" Style="Primary" Tooltip="New job (Ctrl+N)"/>
+            </WrapBox>
+            <Label Name="cron.note" Class="muted" Text="" Wrap="true"/>
+            <VBox Name="cron.bulk"/>
+            <Label Name="cron.empty" Class="dim" Text="" Wrap="true" Visibility="Collapsed"/>
+            <ScrollBox Slot.Fill="1">
+                <VBox Name="cron.list" Spacing="8" Slot.Padding="0,0,10,0"/>
+            </ScrollBox>
+        </VBox>
+    </Border>
+</VBox>

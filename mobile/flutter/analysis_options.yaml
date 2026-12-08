@@ -1,0 +1,12 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+  language:
+    strict-casts: false
+linter:
+  rules:
+    - prefer_const_constructors
+    - avoid_print

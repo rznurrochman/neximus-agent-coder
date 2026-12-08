@@ -1,0 +1,254 @@
+/* =====================================================================
+   Responsive layout: loaded after every other stylesheet.
+   Breakpoints, the same everywhere:
+     <= 1200px  small laptops: narrower side panels
+     <=  900px  tablets: side panels stack under / over the main area, the Publish inspector floats
+     <=  640px  phones: the menu rail becomes a drawer opened from the top bar (responsive.js)
+     <=  640px or max-height 520px: views scroll vertically, panels keep a usable height,
+                toolbars wrap, dialogs take the whole width
+     max-height 820px  short screens (landscape phones, 768px-high laptops): the rail scrolls, docks shrink
+   Nothing here applies at 1280px and wider.
+   ===================================================================== */
+
+/* ---------- the menu button and backdrop (phones only) ---------- */
+.nav-toggle { display: none; }
+.nav-backdrop { display: none; }
+
+/* ---------- the rail: its menus scroll (there are more than fit on any screen), Settings stays at the bottom ---------- */
+@media (min-width: 641px) {
+  .rail { overflow: hidden; }
+  .rail .views { flex: 1 1 auto; flex-wrap: nowrap; min-height: 0; width: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; padding: 2px 0; }
+  .rail .views::-webkit-scrollbar { width: 4px; }
+  .rail .views::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+  .rail .views::-webkit-scrollbar-track { background: transparent; }
+  .rail .views .view-tab { flex: none; }
+  /* a fade at the edge that has more menus behind it (responsive.js sets the classes) */
+  .rail .views.more-below { mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); }
+  .rail .views.more-above { mask-image: linear-gradient(0deg, #000 calc(100% - 36px), transparent); }
+  .rail .views.more-above.more-below { mask-image: linear-gradient(180deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+  .rail-foot { flex: none; }
+  /* the CSS tooltips would be clipped by the scrolling list: responsive.js shows them floating instead */
+  .rail .views .view-tab[data-title]::after { display: none; }
+}
+.rail-tip {
+  position: fixed; z-index: 1000; pointer-events: none; padding: 6px 11px; font: 600 12px/1 var(--ui); letter-spacing: 0.01em; white-space: nowrap;
+  color: light-dark(#2d333f, #e6edfa); background: light-dark(#d9e3f7, #0b1630); border: 1px solid var(--edge-strong); border-radius: 6px;
+  box-shadow: 0 8px 24px -8px light-dark(rgba(22, 38, 74, 0.252), rgba(0, 0, 0, 0.9)), 0 0 16px -6px var(--glow);
+  transform: translateY(-50%);
+}
+.rail-tip[hidden] { display: none; }
+
+/* ---------- short screens: smaller rail buttons, docks shrink ---------- */
+@media (max-height: 1000px) and (min-width: 641px) {
+  .rail { gap: 2px; padding: 8px 0; }
+  .rail .views { gap: 2px; }
+  .rail .view-tab { width: 40px; height: 38px; flex: none; }
+  .rail-sep { margin: 3px 0; }
+  .brand { padding-bottom: 6px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .rail-foot { padding-top: 6px; }
+  .topbar { min-height: 60px; }
+  .tlink { height: 120px; }
+  .dock { height: min(300px, 38vh); }
+}
+
+/* ---------- small laptops ---------- */
+@media (max-width: 1200px) {
+  .flows-sidebar { width: 240px; }
+  .inspector { width: 320px; }
+  .notes-side { flex-basis: 260px; }
+}
+
+/* ---------- tablets ---------- */
+@media (max-width: 900px) {
+  /* app.css moves .views after the buttons for its old top-bar layout; in the rail it stays above Settings */
+  .rail > .views { order: 0; flex: 0 1 auto; flex-wrap: nowrap; }
+  /* side lists stack under the main area and keep a usable height */
+  .sidebar { width: auto; min-height: 200px; }
+  /* Publish: the flow list on top, the studio below, the node inspector floating over the canvas */
+  #view-publish { flex-direction: column; }
+  #view-publish .flows-sidebar { width: auto; height: auto; max-height: 30%; min-height: 120px; border-right: none; border-bottom: 1px solid var(--line); }
+  .studio-body { position: relative; }
+  .inspector { position: absolute; z-index: 6; top: 0; right: 0; bottom: 0; width: min(360px, 100%); background: light-dark(#e2e8f5, #070e1d); box-shadow: -20px 0 40px -20px light-dark(rgba(22, 38, 74, 0.252), rgba(0, 0, 0, 0.9)); }
+  .run-row { grid-template-columns: 90px 140px minmax(0, 1fr); }
+  .run-row > :nth-child(n + 4):not(:last-child) { display: none; }
+  /* Notes: list over the editor */
+  #view-notes { flex-direction: column; }
+  .notes-side { flex: 0 0 auto; max-height: 38%; }
+  /* the agent window covers the stage */
+  .agent-window { top: 8px !important; left: 8px !important; right: 8px; bottom: 8px; width: auto !important; height: auto !important; }
+  .aw-head { cursor: default; }
+  /* toolbars wrap instead of pushing their last items out */
+  .files-bar, .docker-bar, .keys-bar, .linux-bar, .studio-bar, .sql-bar, .sql-foot, .dtools { flex-wrap: wrap; row-gap: 6px; }
+  .files-bar select, .docker-bar select { min-width: 0; max-width: 100%; flex: 1 1 200px; }
+  .files-bar code.ellipsis { flex: 1 1 100%; order: 10; }
+  /* tab strips scroll sideways rather than overflow */
+  .docker-tabs, .aw-tabs, .sql-tabs { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .docker-tabs::-webkit-scrollbar, .aw-tabs::-webkit-scrollbar { display: none; }
+  .docker-tabs > *, .aw-tabs > * { flex: none; }
+  /* wide tables get their own horizontal scroll */
+  .dtable-wrap, .kvs { overflow-x: auto; }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  body.app { flex-direction: column; }
+  .frame { margin: 0; border-radius: 0; border-left: none; border-right: none; flex-direction: column; }
+  .frame::before { inset: 0; }
+
+  /* the rail is a drawer from the left, with the menu names written out */
+  .nav-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    color: var(--text);
+    background: light-dark(rgba(218, 227, 246, 0.85), rgba(12, 22, 46, 0.85));
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .nav-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .rail {
+    position: fixed;
+    z-index: 80;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(270px, 84vw);
+    height: auto;
+    margin: 0;
+    padding: 14px 10px calc(14px + env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-radius: 0 16px 16px 0;
+    background: linear-gradient(180deg, light-dark(#dce4f5, #0a1428), light-dark(#e5ecf7, #040916));
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    visibility: hidden;
+  }
+  body.nav-open .rail { transform: none; visibility: visible; }
+  .rail::after { display: none; }
+  .brand { width: auto; display: flex; align-items: center; gap: 10px; padding: 0 4px 12px; margin: 0 0 6px; border-bottom: 1px solid var(--line); }
+  .brand-text { display: flex; flex-direction: column; font: 600 14px var(--display); letter-spacing: 0.08em; color: light-dark(#262626, #fff); }
+  .brand-text small { font: 500 9.5px var(--mono); letter-spacing: 0.2em; color: var(--muted); }
+  .views, .rail .views { flex-direction: column; align-items: stretch; gap: 2px; overflow: visible; }
+  .rail-sep { width: auto; height: 1px; margin: 6px 4px; }
+  .rail .view-tab, .view-tab { width: auto; height: 42px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 12px; }
+  .view-tab > span { display: inline; font: 500 14px var(--ui); letter-spacing: 0; text-transform: none; color: inherit; }
+  .view-tab b, .view-tab b[id] { position: static; margin-left: auto; }
+  .view-tab.active::before { left: 0; top: 10px; bottom: 10px; right: auto; width: 2px; height: auto; }
+  .view-tab[data-title]::after { display: none; }
+  .rail-foot { width: auto; margin: auto 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); border-left: none; display: block; order: 9; }
+  .rail > .brand { order: -1; }
+  .rail > .views { order: 0; }
+  .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 79; background: light-dark(rgba(15, 26, 51, 0.32), rgba(2, 4, 9, 0.6)); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  body.nav-open .nav-backdrop { opacity: 1; pointer-events: auto; }
+}
+
+/* ---------- phones, and short screens (a phone held sideways): compact top bar, views scroll ---------- */
+@media (max-width: 640px), (max-height: 520px) {
+  /* top bar: menu button + connection light, the view's name, its buttons */
+  .topbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 0; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .top-left { flex: none; gap: 8px; }
+  .hud-title { display: block; flex: 1 1 auto; min-width: 0; width: auto; height: auto; padding: 0; }
+  .hud-orn { display: none; }
+  .hud-title .crumb-view { transform: none; margin: 0; font-size: 18px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conn { flex: none; }
+  .actions { flex: none; display: flex; gap: 6px; }
+  .actions .btn { padding: 7px 10px; font-size: 12.5px; }
+
+  /* views: panels stack and the view scrolls when they need more height than the screen has */
+  .layout { flex-direction: column; padding: 0 6px 6px; gap: 6px; overflow-y: auto; }
+  .layout > section, .layout > aside, .layout > div:not(.dialog) { min-height: 0; }
+  .sidebar { width: auto; height: auto; min-height: 0; max-height: none; }
+
+  /* Agents: the network on top, the list under it */
+  #view-agents .stage { flex: none; height: 52vh; min-height: 300px; }
+  #view-agents .sidebar { flex: 1 0 auto; min-height: 50vh; }
+  .stage .office-hint { display: none; }
+  .stage-tools { top: 10px; left: 8px; transform: none; padding: 4px; flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 16px); }
+  .stage-tools .sep { width: 1px; height: auto; margin: 4px 2px; }
+  .stage-tools button { width: 34px; height: 34px; }
+  .stage-dock { bottom: 8px; max-width: calc(100% - 90px); left: 8px; transform: none; }
+  .stage-dock button { width: 40px; height: 40px; }
+  .stage-zoom { right: 8px; bottom: 8px; }
+  /* the agent window takes the whole screen */
+  .agent-window { position: fixed; z-index: 60; inset: 0 !important; width: auto !important; height: auto !important; border-radius: 0; background: var(--panel); backdrop-filter: none; }
+  .aw-head { padding: 10px 10px 8px 12px; gap: 8px; }
+  .aw-tabs { gap: 16px; padding: 0 12px; }
+  .aw-btn { width: 36px; height: 36px; }
+  #aw-max { display: none; }
+  .aw-foot { flex-wrap: wrap; row-gap: 6px; }
+  .aw-foot #aw-cli-note { flex: 1 1 100%; }
+  .kv { grid-template-columns: 1fr; gap: 2px; padding: 8px 12px; }
+  .aw-controls { flex-wrap: wrap; }
+  .todo-add { flex-wrap: wrap; }
+  .todo-add input[name='title'] { flex: 1 1 100%; }
+  .todo-add select, .todo-add input[type='date'] { flex: 1 1 0; width: auto; min-width: 0; }
+  .card-actions { flex-wrap: wrap; }
+
+  /* SSH: the server list under the terminal (app.css), the terminal keeps most of the height */
+  #view-ssh .ssh-main { flex: 1 0 60vh; }
+  #view-ssh .ssh-sidebar { flex: none; height: auto; max-height: 40vh; }
+
+  /* Files: both panes and the transfers, one under the other; the page scrolls */
+  .files-main { flex: none; overflow: visible; }
+  .files-panes { flex: none; flex-direction: column; padding: 6px 0; gap: 6px; }
+  .fpane { flex: none; height: 58vh; min-height: 300px; }
+  .fpane-mid { flex-direction: row; justify-content: center; padding: 2px 0; }
+  .dock { height: auto; min-height: 220px; }
+  .tlink { height: 110px; padding: 0 10px; }
+  .fpane-path .btn { min-width: 32px; }
+
+  /* Docker, Podman, Services, Cron, Firewall, Keys, Proxy: the bar wraps and the content scrolls */
+  .docker-main, .keys-main { min-height: 0; }
+  .files-bar { padding: 8px 10px; gap: 8px; }
+  .files-bar select, .docker-bar select { flex: 1 1 100%; }
+  .dtools { gap: 6px; }
+  .dtools input[type='search'] { flex: 1 1 100%; }
+
+  /* Publish: the canvas gets the height, the flow list stays short */
+  #view-publish .flows-sidebar { max-height: 34vh; }
+  #view-publish .studio { flex: 1 0 60vh; }
+  /* the inspector is a bottom sheet: the canvas above stays visible, a tap on it closes the inspector */
+  .inspector { top: auto; width: 100%; height: 62%; border-left: none; border-top: 1px solid var(--edge-strong); border-radius: 14px 14px 0 0; box-shadow: 0 -20px 40px -20px light-dark(rgba(22, 38, 74, 0.252), rgba(0, 0, 0, 0.9)); }
+  .runs-panel { height: min(260px, 40vh); }
+  .run-row { grid-template-columns: 80px minmax(0, 1fr); }
+  .run-row > :nth-child(n + 3):not(:last-child) { display: none; }
+
+  /* Notes */
+  .notes-side { max-height: none; }
+
+  /* dialogs use the whole width; two-column forms become one column */
+  .dialog, .sqld, .sqld.mid, .sqld.wide, .dialog.flow-import { width: calc(100vw - 16px) !important; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px 14px; }
+  .grid-2, .grid-3, .todo-edit-row { grid-template-columns: minmax(0, 1fr); }
+  .dialog-actions { flex-wrap: wrap; }
+  .dialog-actions .btn { flex: 1 1 auto; }
+  .dialog-actions .spacer, .dialog-actions .editor-pos { flex-basis: 100%; }
+  .server-box { flex-wrap: wrap; }
+  .server-box > .btn, .server-box > a.btn { flex: 1 1 auto; }
+  .theme-preview { max-width: 100%; overflow-x: auto; }
+  .cli-row { flex-wrap: wrap; }
+  .cli-main { flex: 1 1 100%; }
+
+  /* context menus and toasts stay on screen */
+  .ctx-menu, .sql-menu { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .toasts { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); align-items: stretch; }
+  .toast { max-width: none; }
+
+  /* touch: buttons big enough to hit */
+  .btn.small { min-height: 32px; }
+  .btn.tiny { min-height: 28px; }
+  .agent-card .btn.small { min-width: 34px; }
+}
+
+/* very narrow phones */
+@media (max-width: 380px) {
+  .actions .btn { padding: 6px 8px; font-size: 12px; }
+  .hud-title .crumb-view { font-size: 16px; }
+}

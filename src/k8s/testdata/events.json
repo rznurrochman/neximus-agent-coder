@@ -1,0 +1,89 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "Event",
+   "metadata": {
+    "name": "web-7d4b9c8f6-x2k4p.scheduled",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-web-7d4b9c8f6-x2k4p.scheduled",
+    "namespace": "shop"
+   },
+   "type": "Normal",
+   "reason": "Scheduled",
+   "involvedObject": {
+    "kind": "Pod",
+    "name": "web-7d4b9c8f6-x2k4p",
+    "namespace": "shop"
+   },
+   "message": "Successfully assigned shop/web-7d4b9c8f6-x2k4p to kind-worker",
+   "count": 1,
+   "lastTimestamp": "2026-11-15T08:00:01Z",
+   "firstTimestamp": "2026-11-15T08:00:00Z"
+  },
+  {
+   "kind": "Event",
+   "metadata": {
+    "name": "api-5f6c7d8e9-abcde.backoff",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-api-5f6c7d8e9-abcde.backoff",
+    "namespace": "shop"
+   },
+   "type": "Warning",
+   "reason": "BackOff",
+   "involvedObject": {
+    "kind": "Pod",
+    "name": "api-5f6c7d8e9-abcde",
+    "namespace": "shop"
+   },
+   "message": "Back-off restarting failed container api in pod api-5f6c7d8e9-abcde",
+   "count": 42,
+   "lastTimestamp": "2026-11-15T09:55:00Z",
+   "firstTimestamp": "2026-11-15T08:00:00Z"
+  },
+  {
+   "kind": "Event",
+   "metadata": {
+    "name": "worker-6b5d4c3b2-zzz11.failed",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-worker-6b5d4c3b2-zzz11.failed",
+    "namespace": "shop"
+   },
+   "type": "Warning",
+   "reason": "Failed",
+   "involvedObject": {
+    "kind": "Pod",
+    "name": "worker-6b5d4c3b2-zzz11",
+    "namespace": "shop"
+   },
+   "message": "Failed to pull image \"ghcr.io/acme/worker:0.9\": not found",
+   "count": 12,
+   "lastTimestamp": "2026-11-15T09:40:00Z",
+   "firstTimestamp": "2026-11-15T08:00:00Z"
+  },
+  {
+   "kind": "Event",
+   "metadata": {
+    "name": "web.scalingreplicaset",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-web.scalingreplicaset",
+    "namespace": "shop"
+   },
+   "type": "Normal",
+   "reason": "ScalingReplicaSet",
+   "involvedObject": {
+    "kind": "Deployment",
+    "name": "web",
+    "namespace": "shop"
+   },
+   "message": "Scaled up replica set web-7d4b9c8f6 to 2",
+   "count": 1,
+   "lastTimestamp": "2026-11-15T08:00:00Z",
+   "firstTimestamp": "2026-11-15T08:00:00Z"
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

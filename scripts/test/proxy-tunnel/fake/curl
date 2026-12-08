@@ -1,0 +1,6 @@
+#!/bin/sh
+# A fake curl for the live test: "downloads" the fake cloudflared package (or binary).
+out=; url=
+while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; -*) ;; *) url=$1 ;; esac; shift; done
+echo "$url" >> /var/log/fake-curl.log
+case "$url" in *.deb) cp /opt/fake/cloudflared.deb "$out" ;; *) cp /opt/fake/cloudflared "$out" ;; esac

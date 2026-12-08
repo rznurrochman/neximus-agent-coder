@@ -1,0 +1,53 @@
+<!-- The Android SDK Manager, a view of Help › Dependencies (it takes the place of the dependency list; Back returns):
+     the SDK Platforms by Android version, the SDK Tools, the Updates, the Licences and the Settings of sdkmanager, a
+     search, "Show package details" and "Hide obsolete", the running sdkmanager jobs, and a bar with what the ticks
+     change (Reset, Apply). src/views/help_sdk.rs fills it; {{key}} are its texts in Help's language
+     (src/help/text.rs). -->
+<VBox Name="help.sdk.root" Spacing="8" Slot.Fill="1">
+    <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+        <Button Text="{{sdk.back}}" Style="Flat" OnClicked="help.sdk-back" Slot.VAlign="Center"/>
+        <Label Text="&#xf17b;" TextSize="17" Class="good" Slot.VAlign="Center"/>
+        <Label Text="{{sdk.title}}" TextSize="17" Slot.VAlign="Center"/>
+        <Border Name="help.sdk.upd-chip" Class="chip" Padding="8,1" Visibility="Collapsed" Slot.VAlign="Center">
+            <Label Name="help.sdk.upd-count" Class="warn" Text="" TextSize="11"/>
+        </Border>
+    </WrapBox>
+    <Label Name="help.sdk.where" Class="dim" Wrap="true" Text=""/>
+    <!-- the five parts: buttons that wrap on a phone -->
+    <WrapBox Spacing="4">
+        <Button Name="help.sdk.tab-0" Text="{{sdk.tab.platforms}}" OnClicked="help.sdk-tab:0"/>
+        <Button Name="help.sdk.tab-1" Text="{{sdk.tab.tools}}" OnClicked="help.sdk-tab:1"/>
+        <Button Name="help.sdk.tab-2" Text="{{sdk.tab.updates}}" OnClicked="help.sdk-tab:2"/>
+        <Button Name="help.sdk.tab-3" Text="{{sdk.tab.licences}}" OnClicked="help.sdk-tab:3"/>
+        <Button Name="help.sdk.tab-4" Text="{{sdk.tab.settings}}" OnClicked="help.sdk-tab:4"/>
+    </WrapBox>
+    <WrapBox Name="help.sdk.filters" Spacing="10">
+        <TextInput Name="help.sdk.q" Placeholder="{{sdk.search}}" Width="240"/>
+        <Checkbox Name="help.sdk.details" Text="{{sdk.details}}" OnChanged="help.sdk-details" Slot.VAlign="Center"/>
+        <Checkbox Name="help.sdk.obsolete" Text="{{sdk.hide-obsolete}}" Checked="true" OnChanged="help.sdk-obsolete" Slot.VAlign="Center"/>
+        <Button Name="help.sdk.reload" Text="{{sdk.reload}}" Tooltip="{{sdk.reload.tip}}" OnClicked="help.sdk-reload"/>
+    </WrapBox>
+    <!-- no sdkmanager or Java (or no SDK): why, and the install of Dependencies -->
+    <Border Name="help.sdk.note" Class="card" Padding="10,8" Visibility="Collapsed">
+        <VBox Spacing="6">
+            <Label Name="help.sdk.note-text" Class="warn" Wrap="true" Text=""/>
+            <WrapBox Name="help.sdk.note-btns" Spacing="6">
+                <Button Text="{{sdk.install-sdk}}" Style="Primary" OnClicked="help.install:android-sdk"/>
+                <Button Text="{{sdk.open-settings}}" OnClicked="help.sdk-tab:4"/>
+            </WrapBox>
+        </VBox>
+    </Border>
+    <!-- sdkmanager's jobs: progress, Cancel -->
+    <VBox Name="help.sdk.jobs" Spacing="6" Visibility="Collapsed"/>
+    <ScrollBox Name="help.sdk.scroll" Slot.Fill="1">
+        <VBox Name="help.sdk.list" Spacing="6" Slot.Padding="0,0,8,10"/>
+    </ScrollBox>
+    <!-- what the ticks change -->
+    <Border Name="help.sdk.bar" Class="card" Padding="10,8">
+        <HBox Spacing="8">
+            <Label Name="help.sdk.summary" Wrap="true" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+            <Button Name="help.sdk.reset" Text="{{sdk.reset}}" Style="Flat" OnClicked="help.sdk-reset" Slot.VAlign="Center"/>
+            <Button Name="help.sdk.apply" Text="{{sdk.apply}}" Style="Primary" OnClicked="help.sdk-apply" Slot.VAlign="Center"/>
+        </HBox>
+    </Border>
+</VBox>

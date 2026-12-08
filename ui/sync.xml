@@ -1,0 +1,165 @@
+<!-- Settings > Sync: sync between machines (src/sync/ui.rs fills it). Manual runs only; everything is encrypted with
+     the passphrase before it leaves this machine. -->
+<VBox Spacing="12" Slot.Padding="16" MaxWidth="980">
+
+    <Border Class="card" Padding="14">
+        <VBox Spacing="8">
+            <WrapBox Spacing="8">
+                <Label Text="&#xf021;" TextSize="18" Class="title" Slot.VAlign="Center"/>
+                <Label Text="Sync between machines" TextSize="15" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Class="muted" Wrap="true" Text="Keeps agents, settings, connections, notes and accounts the same on your machines. It only runs when you ask: Sync now takes in what changed on your other machines, then sends what changed here."/>
+            <Label Name="sync.status" Wrap="true" Text=""/>
+            <WrapBox Spacing="8">
+                <Button Name="sync.btn-now" Text="&#xf021;  Sync now" Style="Primary" Tooltip="Take in what changed elsewhere, then send what changed here" OnClicked="sync.now"/>
+                <Button Name="sync.btn-pull" Text="&#xf019;  Pull only" Tooltip="Only take in what changed on the other machines; nothing is sent" OnClicked="sync.pull"/>
+                <Button Name="sync.btn-push" Text="&#xf093;  Push only" Tooltip="Only send what changed here; nothing of the other machines comes in" OnClicked="sync.push"/>
+            </WrapBox>
+            <Label Name="sync.error" Class="bad" Wrap="true" Text=""/>
+        </VBox>
+    </Border>
+
+    <Border Name="sync.conflicts-card" Class="card" Padding="14" Visibility="Collapsed">
+        <VBox Spacing="8">
+            <Label Name="sync.conflicts-title" Text="Conflicts" TextSize="15"/>
+            <Label Class="muted" Wrap="true" Text="These items changed here and on another machine since the last sync. Only what differs is shown. Choose a version for each one, then Apply choices; Keep both keeps the other machine's as a copy."/>
+            <WrapBox Spacing="8">
+                <Button Text="This machine's for all" OnClicked="sync.all:local"/>
+                <Button Text="The other machine's for all" OnClicked="sync.all:remote"/>
+            </WrapBox>
+            <VBox Name="sync.conflicts" Spacing="10"/>
+            <WrapBox Spacing="8">
+                <Label Name="sync.choice-count" Class="muted" Text="" Slot.VAlign="Center"/>
+                <Button Name="sync.apply" Text="Apply choices" Style="Primary" Enabled="false" OnClicked="sync.apply"/>
+            </WrapBox>
+        </VBox>
+    </Border>
+
+    <Border Name="sync.folders-card" Class="card" Padding="14" Visibility="Collapsed">
+        <VBox Spacing="8">
+            <Label Text="Project folders" TextSize="15"/>
+            <Label Class="muted" Wrap="true" Text="Agents keep their project folder. When a folder of another machine is somewhere else here, choose it once: the agent works in it on this machine and keeps the other path on the others."/>
+            <VBox Name="sync.missing" Spacing="6"/>
+            <VBox Name="sync.mapped" Spacing="6"/>
+        </VBox>
+    </Border>
+
+    <Border Class="card" Padding="14">
+        <VBox Spacing="10">
+            <Label Text="Where" TextSize="15"/>
+            <VBox Spacing="6">
+                <Checkbox Name="sync.t-folder" Style="Radio" Checked="true" Text="A shared folder" OnChanged="sync.transport"/>
+                <Label Class="muted" Wrap="true" Slot.Padding="28,0,0,2" Text="A folder that Syncthing, Dropbox, Nextcloud or a network drive keeps the same on every machine."/>
+                <Checkbox Name="sync.t-git" Style="Radio" Text="A private Git repository" OnChanged="sync.transport"/>
+                <Label Class="muted" Wrap="true" Slot.Padding="28,0,0,2" Text="An empty private repository (GitHub, GitLab, Gitea...). git on this machine must be able to push to it without asking: an SSH key or a credential helper."/>
+                <Checkbox Name="sync.t-server" Style="Radio" Text="A server of the SSH menu" OnChanged="sync.transport"/>
+                <Label Class="muted" Wrap="true" Slot.Padding="28,0,0,2" Text="A folder on one of your servers, over SFTP (or FTP / FTPS), with the login saved in the SSH menu."/>
+            </VBox>
+
+            <VBox Name="sync.row-folder" Spacing="4">
+                <Label Class="dim" Text="Folder"/>
+                <HBox Spacing="8">
+                    <TextInput Name="sync.folder" Slot.Fill="1" Placeholder="e.g. ~/Sync/neximus"/>
+                    <Button Text="Browse…" OnClicked="sync.browse"/>
+                </HBox>
+            </VBox>
+            <VBox Name="sync.row-git" Spacing="8" Visibility="Collapsed">
+                <VBox Spacing="4">
+                    <Label Class="dim" Text="Repository address"/>
+                    <TextInput Name="sync.git-url" Placeholder="e.g. git@github.com:you/neximus-sync.git"/>
+                </VBox>
+                <VBox Spacing="4">
+                    <Label Class="dim" Text="Branch"/>
+                    <TextInput Name="sync.git-branch" MaxWidth="260" Placeholder="main"/>
+                </VBox>
+            </VBox>
+            <VBox Name="sync.row-server" Spacing="8" Visibility="Collapsed">
+                <VBox Spacing="4">
+                    <Label Class="dim" Text="Server"/>
+                    <ComboBox Name="sync.server"/>
+                    <Label Name="sync.server-note" Class="muted" Wrap="true" Text=""/>
+                </VBox>
+                <VBox Spacing="4">
+                    <Label Class="dim" Text="Folder on the server"/>
+                    <TextInput Name="sync.remote-dir" Placeholder="neximus-sync (in the login folder)"/>
+                </VBox>
+            </VBox>
+
+            <VBox Spacing="4">
+                <Label Class="dim" Text="Name of this machine (shown on the others)"/>
+                <TextInput Name="sync.machine" MaxLength="60" MaxWidth="360"/>
+            </VBox>
+            <Separator/>
+            <Label Text="Passphrase" Class="dim"/>
+            <Label Class="muted" Wrap="true" Text="The same passphrase on every machine. Everything is encrypted with it before it leaves this machine, so the folder, the Git host or the server can never read your agents, passwords or notes. Without it the synced data cannot be opened: keep it somewhere safe."/>
+            <Label Name="sync.pass-state" Class="muted" Wrap="true" Text=""/>
+            <VBox Spacing="10">
+                <VBox Spacing="4">
+                    <Label Class="dim" Text="Passphrase (at least 8 characters)"/>
+                    <TextInput Name="sync.pass" Password="true" MaxWidth="360"/>
+                </VBox>
+                <VBox Spacing="4">
+                    <Label Class="dim" Text="Repeat passphrase"/>
+                    <TextInput Name="sync.pass2" Password="true" MaxWidth="360"/>
+                </VBox>
+            </VBox>
+            <Label Name="sync.form-error" Class="bad" Wrap="true" Text=""/>
+            <HBox Spacing="8">
+                <Spacer Slot.Fill="1"/>
+                <Button Text="Cancel" Tooltip="Put back what is saved" OnClicked="sync.revert"/>
+                <Button Text="Save" Style="Primary" OnClicked="sync.save"/>
+            </HBox>
+        </VBox>
+    </Border>
+
+    <Border Class="card" Padding="14">
+        <VBox Spacing="6">
+            <Label Text="What to sync" TextSize="15"/>
+            <Checkbox Name="sync.g-core" Style="Switch" Text="Agents &amp; settings" OnChanged="sync.groups"/>
+            <Label Name="sync.g-core-text" Class="muted" Wrap="true" Slot.Padding="28,0,0,4" Text="Agents (their project folders are mapped per machine), settings, theme, layouts, snippets, flows and plugins."/>
+            <Checkbox Name="sync.g-conn" Style="Switch" Text="Connections &amp; secrets" OnChanged="sync.groups"/>
+            <Label Name="sync.g-conn-text" Class="muted" Wrap="true" Slot.Padding="28,0,0,4" Text="SSH servers, SQL connections, API collections and environments, Remote Access, the .env vault, and the saved passwords in them (encrypted end to end)."/>
+            <Checkbox Name="sync.g-notes" Style="Switch" Text="Notes &amp; history" OnChanged="sync.groups"/>
+            <Label Name="sync.g-notes-text" Class="muted" Wrap="true" Slot.Padding="28,0,0,4" Text="Notes and their files, todos, saved queries, SQL scripts, the history of flow runs, SQL and notes."/>
+            <Checkbox Name="sync.g-rec" Style="Switch" Text="Also the recordings of agent sessions" OnChanged="sync.groups" Slot.Padding="28,0,0,0"/>
+            <Label Name="sync.g-rec-text" Class="muted" Wrap="true" Slot.Padding="56,0,0,4" Text=""/>
+            <Checkbox Name="sync.g-accounts" Style="Switch" Text="CLI agent accounts" OnChanged="sync.groups"/>
+            <Label Name="sync.g-accounts-text" Class="muted" Wrap="true" Slot.Padding="28,0,0,0" Text="The accounts of the Accounts menu, their login files and their usage."/>
+            <Label Class="bad" Wrap="true" Slot.Padding="28,0,0,4" Text="&#xf071;  A CLI may sign out a login that is used on two machines at once (the token is refreshed on one and no longer valid on the other). Sign in again on a machine where that happens."/>
+        </VBox>
+    </Border>
+
+    <Border Class="card" Padding="14">
+        <VBox Spacing="10">
+            <Label Text="Workspace files" TextSize="15"/>
+            <Label Class="muted" Wrap="true" Text="The files of an agent's project, sent to the server of the web version or got from it, with Send files / Get files on the agent's card (right-click). Every agent's folder lives in one of the projects folders, which have the same names on every machine: work/shop here is work/shop on the server. Per file the newer side wins; a file newer on the other side is left alone, and the copy of a file that is replaced is kept in .neximus-sync-history of that projects folder. Nothing is deleted."/>
+            <VBox Spacing="4">
+                <Label Text="Projects folders: a name, the folder on this machine and the same folder on the server"/>
+                <VBox Name="sync.projects-list" Spacing="6"/>
+                <HBox Spacing="6"><Button Text="+ Add a projects folder" OnClicked="sync.projects-add"/></HBox>
+            </VBox>
+            <VBox Spacing="4">
+                <Label Text="Server (SSH menu)"/>
+                <ComboBox Name="sync.files-server" Items="Choose a server…"/>
+            </VBox>
+            <VBox Spacing="4">
+                <Label Text="Never sent (one pattern per line, like .gitignore; the project's own .gitignore counts too)"/>
+                <TextEditor Name="sync.files-ignore" Height="150" LineNumbers="false" TextSize="12"/>
+                <HBox Spacing="6">
+                    <Button Text="Default list" Tooltip="Put the default list back in the box (save to keep it)" OnClicked="sync.files-ignore-default"/>
+                    <Spacer Slot.Fill="1"/>
+                    <Label Name="sync.files-error" Class="bad" Text="" Slot.VAlign="Center"/>
+                    <Button Text="Save" Style="Primary" OnClicked="sync.files-save"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </Border>
+
+    <Border Class="card" Padding="14">
+        <VBox Spacing="6">
+            <Label Text="History" TextSize="15"/>
+            <Label Name="sync.backup-note" Class="muted" Wrap="true" Text="Before a sync changes anything here, a backup of this machine's data is saved (the last 5): restore one with Backup &amp; restore in the General tab."/>
+            <VBox Name="sync.history" Spacing="4"/>
+        </VBox>
+    </Border>
+</VBox>

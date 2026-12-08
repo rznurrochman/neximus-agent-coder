@@ -1,0 +1,46 @@
+<!-- The Vault menu: saved logins and other secrets. The list on the left (search, kind, tags; grouped by folder), the
+     item's page on the right (its values hidden until shown, copy buttons, password history, the connections that
+     use it, the agents allowed). src/views/vault.rs fills it. Below 700 px (src/views/responsive.rs) the list and the
+     page take the whole width one at a time. -->
+<Splitter Name="vault.split" MinPaneSize="200">
+    <Border Name="vault.side" Class="panel" Padding="10" Slot.Fill="0.34" MinWidth="240">
+        <VBox Name="vault.sidebox" Spacing="6">
+            <HBox Spacing="6">
+                <Label Text="&#xf023;" TextSize="16" Class="title" Slot.VAlign="Center"/>
+                <Label Text="Vault" TextSize="15" Slot.VAlign="Center"/>
+                <Label Name="vault.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                <Spacer Slot.Fill="1"/>
+                <Button Text="+ New" Style="Primary" Tooltip="New item: a login, a secure note, an SSH key, a card, a bank account" OnClicked="vault.new"/>
+            </HBox>
+            <TextInput Name="vault.q" Placeholder="&#xf002;  Search name, URL, username, tag…"/>
+            <ComboBox Name="vault.kind" Items="All kinds|Logins|Secure notes|SSH keys|Payment cards|Bank accounts" Selected="0" Tooltip="Show one kind of item"/>
+            <WrapBox Name="vault.tags" Spacing="4"/>
+            <VBox Name="vault.bulk"/>
+            <ScrollBox Slot.Fill="1"><VBox Name="vault.list" Spacing="4" Slot.Padding="0,0,8,4"/></ScrollBox>
+            <WrapBox Spacing="4">
+                <Button Text="&#xf074;  Generator" Style="Flat" Tooltip="Make a strong password or passphrase" OnClicked="vault.generator"/>
+                <Button Text="&#xf093;  Import" Style="Flat" Tooltip="Import logins from a browser's password CSV (Chrome, Edge, Firefox)" OnClicked="vault.import"/>
+                <Button Text="&#xf019;  Export" Style="Flat" Tooltip="Export the logins as a browser CSV (plain text)" OnClicked="vault.export"/>
+                <Button Name="vault.requests" Text="&#xf06a9;  Agent requests" Style="Flat" Tooltip="What the agents asked for with nx-vault, and the answers" OnClicked="vault.requests"/>
+            </WrapBox>
+        </VBox>
+    </Border>
+    <Border Name="vault.main" Class="panel" Padding="0" Slot.Fill="0.66">
+        <Overlay>
+            <VBox Name="vault.empty" Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="480" Slot.Padding="24">
+                <Label Text="&#xf023;" TextSize="34" Class="title" Slot.HAlign="Center"/>
+                <Label Name="vault.empty-title" Text="Vault" TextSize="18" Slot.HAlign="Center"/>
+                <Label Name="vault.empty-text" Class="dim" Wrap="true" TextAlign="Center" Text=""/>
+                <WrapBox Spacing="8" Slot.HAlign="Center">
+                    <Button Text="+ New item" Style="Primary" OnClicked="vault.new"/>
+                    <Button Text="&#xf093;  Import a browser CSV…" OnClicked="vault.import"/>
+                    <Button Name="vault.empty-list" Text="&#xf03a;  The list" OnClicked="vault.back" Visibility="Collapsed"/>
+                </WrapBox>
+                <Label Class="muted" Wrap="true" TextAlign="Center" Text="Everything secret is encrypted with this machine's key, and stays hidden until you show it. SSH servers, SQL and Redis / MongoDB connections can take their login from an item; agents ask with nx-vault, and you allow it."/>
+            </VBox>
+            <ScrollBox Name="vault.page" Visibility="Collapsed">
+                <VBox Name="vault.detail" Spacing="12" Slot.Padding="16,14,18,16"/>
+            </ScrollBox>
+        </Overlay>
+    </Border>
+</Splitter>

@@ -1,0 +1,76 @@
+<!-- Notes (legacy/public/js/notes.js, NotesPanel): the list with search, owner, tags and pins on the left, the open
+     note with its toolbar, a Markdown editor and its preview on the right. src/views/notes.rs loads it with every
+     "$P" replaced by the panel's prefix (the Notes menu, or an agent's window). -->
+<Splitter Name="$P.split" MinPaneSize="170" Slot.Fill="1">
+    <Border Class="panel" Padding="10" Slot.Fill="0.27">
+        <VBox Name="$P.side" Spacing="6">
+            <HBox Spacing="6">
+                <TextInput Name="$P.q" Placeholder="Search notes…" Slot.Fill="1"/>
+                <Button Text="+ New" Style="Primary" Tooltip="New note" OnClicked="nt.new:$P"/>
+            </HBox>
+            <ComboBox Name="$P.owner" Tooltip="Whose notes"/>
+            <HBox Name="$P.sortbar" Spacing="6"><Spacer Slot.Fill="1"/></HBox>
+            <WrapBox Name="$P.tags" Spacing="4"/>
+            <VBox Name="$P.bulk"/>
+            <ScrollBox Slot.Fill="1"><VBox Name="$P.list" Spacing="4"/></ScrollBox>
+        </VBox>
+    </Border>
+    <Border Class="panel" Padding="0" Slot.Fill="0.73" Name="$P.main">
+        <Overlay>
+            <VBox Name="$P.empty" Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="440" Slot.Padding="24">
+                <Label Name="$P.empty-title" Text="Notes" TextSize="16" Slot.HAlign="Center"/>
+                <Label Name="$P.empty-text" Class="dim" Wrap="true" TextAlign="Center" Text=""/>
+                <Button Text="+ New note" Style="Primary" OnClicked="nt.new:$P" Slot.HAlign="Center"/>
+            </VBox>
+            <VBox Name="$P.note" Spacing="0" Visibility="Collapsed">
+                <HBox Spacing="10" Slot.Padding="12,10,12,4">
+                    <TextInput Name="$P.title" Placeholder="Untitled" MaxLength="200" Slot.Fill="1"/>
+                    <Label Name="$P.state" Class="muted" Text="" Slot.VAlign="Center"/>
+                </HBox>
+                <WrapBox Name="$P.bar" Spacing="5" Slot.Padding="12,4,12,8">
+                    <Button Name="$P.m-edit" Text="Edit" Style="Flat" OnClicked="nt.mode:$P|edit"/>
+                    <Button Name="$P.m-split" Text="Split" Style="Flat" OnClicked="nt.mode:$P|split"/>
+                    <Button Name="$P.m-preview" Text="Preview" Style="Flat" OnClicked="nt.mode:$P|preview"/>
+                    <Button Name="$P.pin" Text="&#xf08d;  Pin" Tooltip="Pin to the top" OnClicked="nt.pin:$P"/>
+                    <Button Name="$P.lock" Text="&#xf023;  Lock" Tooltip="Lock: keep the text encrypted, out of lists and search" OnClicked="nt.lock:$P"/>
+                    <TextInput Name="$P.tags-input" Placeholder="#tags, comma separated (Enter)" Width="200"/>
+                    <ComboBox Name="$P.sendto" Tooltip="The agent to send to" Width="170"/>
+                    <Button Name="$P.send" Text="Send ▸" Style="Primary" OnClicked="nt.send:$P"/>
+                    <Button Name="$P.paste" Text="Paste" Tooltip="Type it into the CLI without pressing Enter: add your own words, then send" OnClicked="nt.paste:$P"/>
+                    <Button Name="$P.todos" Text="☑ Todos" Tooltip="Turn the open &quot;- [ ]&quot; lines into todos of the agent" OnClicked="nt.todos:$P"/>
+                    <Button Name="$P.attach" Text="&#xf0c6;  Attach" Tooltip="Attach files (or drop them on the note)" OnClicked="nt.attach:$P"/>
+                    <Button Name="$P.history" Text="History" Tooltip="Earlier versions of this note" OnClicked="nt.history:$P"/>
+                    <Button Name="$P.sync" Text=" File" Tooltip="Keep this note as a file in the agent folder (e.g. NOTES.md or CLAUDE.md)" OnClicked="nt.sync:$P"/>
+                    <Button Name="$P.delete" Text="Delete" Class="danger" Tooltip="Delete this note (Undo for a few seconds) · right-click a note of the list for more, double-click it to rename it" OnClicked="nt.delete:$P"/>
+                </WrapBox>
+                <Border Name="$P.banner" Class="card" Padding="10,6" Visibility="Collapsed" Slot.Padding="12,0,12,6">
+                    <WrapBox Spacing="8">
+                        <Label Name="$P.banner-text" Wrap="true" Markdown="true" Text="" MaxWidth="560"/>
+                        <Button Name="$P.b-theirs" Text="Load the saved note" OnClicked="nt.theirs:$P"/>
+                        <Button Name="$P.b-mine" Text="Keep mine" Style="Primary" OnClicked="nt.mine:$P"/>
+                        <Button Name="$P.b-pull" Text="Use the file" OnClicked="nt.pull:$P"/>
+                        <Button Name="$P.b-force" Text="Overwrite the file" Style="Primary" OnClicked="nt.push-force:$P"/>
+                        <Button Name="$P.b-retry" Text="Try again" OnClicked="nt.push:$P"/>
+                    </WrapBox>
+                </Border>
+                <Separator/>
+                <VBox Name="$P.sealed" Spacing="8" Visibility="Collapsed" Slot.Fill="1">
+                    <Spacer Slot.Fill="1"/>
+                    <Label Text="" TextSize="34" Class="good" Slot.HAlign="Center"/>
+                    <Label Text="This note is locked" TextSize="15" Slot.HAlign="Center"/>
+                    <Label Class="muted" Text="Its text is kept encrypted, and stays out of lists and search." Wrap="true" TextAlign="Center" Slot.HAlign="Center"/>
+                    <Button Text="Show the note" Style="Primary" OnClicked="nt.unlock:$P" Slot.HAlign="Center"/>
+                    <Spacer Slot.Fill="1"/>
+                </VBox>
+                <HBox Name="$P.body" Spacing="0" Slot.Fill="1">
+                    <TextEditor Name="$P.editor" Markdown="true" Wrap="true" LineNumbers="false" Completion="false" AutoPairs="false" TextSize="13.5" Placeholder="Write in Markdown…" Slot.Fill="1"/>
+                    <Separator Name="$P.sep" Orientation="Vertical"/>
+                    <ScrollBox Name="$P.preview-box" Slot.Fill="1">
+                        <Label Name="$P.preview" Markdown="true" Wrap="true" Selectable="true" Text="" Slot.Padding="16,12"/>
+                    </ScrollBox>
+                </HBox>
+                <WrapBox Name="$P.atts" Spacing="6" Visibility="Collapsed" Slot.Padding="12,6"/>
+            </VBox>
+        </Overlay>
+    </Border>
+</Splitter>

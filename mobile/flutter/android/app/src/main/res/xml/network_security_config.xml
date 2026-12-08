@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The paired server may be a LAN address over plain http (192.168.x.x:4779): cleartext is allowed, the system's
+     certificates are trusted for https (a Cloudflare Tunnel, the user's own domain). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

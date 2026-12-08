@@ -1,0 +1,15 @@
+# A headless Android emulator for smoke tests of the app: KVM through `--device /dev/kvm`, never privileged.
+# The emulator and the AOSP system image (Android 16, x86_64) are downloaded on the host first (slow line), then:
+#   docker build -t neximus-android-emu -f packaging/android/Dockerfile.emulator ~/.cache/neximus-build/android-emu-dl
+# (emulator.zip = emulator-linux_x64-16982698.zip, sysimg-36-default.zip = sys-img/android/x86_64-36_r02.zip)
+FROM neximus-android-build
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+      libpulse0 libnss3 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64 libgl1 libx11-xcb1 libxdamage1 \
+      libxrandr2 libxkbfile1 libfontconfig1 libdbus-1-3 libegl1 libxkbcommon0 >/dev/null && rm -rf /var/lib/apt/lists/*
+COPY emulator.zip sysimg-36-default.zip /tmp/emu/
+RUN set -e; cd /tmp/emu \
+ && unzip -q emulator.zip -d $ANDROID_HOME \
+ && mkdir -p $ANDROID_HOME/system-images/android-36/default \
+ && unzip -q sysimg-36-default.zip -d $ANDROID_HOME/system-images/android-36/default \
+ && rm -rf /tmp/emu && chmod -R a+rX $ANDROID_HOME
+ENV PATH=/opt/android-sdk/emulator:$PATH

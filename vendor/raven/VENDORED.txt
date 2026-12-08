@@ -1,0 +1,15 @@
+Raven 0.2.3 (commit 7ab270d, 2026-11-14) from https://github.com/oscar-soirey/Raven
+Apache-2.0: see LICENSE and NOTICE in this folder.
+
+Local changes
+-------------
+2026-12-06  TextEditor (src/widgets/text_editor.c, include/raven/raven_text_editor.h, tests/test_text_editor.c,
+            bindings/rust/src/sys.rs regenerated with tools/bindgen/bindgen.py rust):
+  - Ghost text (inline suggestion): Rtext_editor_set_ghost_text / clear_ghost_text / has_ghost_text /
+    set_ghost_callback (RTextEditorGhostCallback). First line inline (rest of the line pushed right), other lines
+    as virtual rows that push the next lines down. Tab accepts all, Ctrl+Right the next word, Escape dismisses;
+    hidden while the completion list is open.
+  - Linked editing: Rtext_editor_set_linked_ranges / clear_linked_ranges / linked_range_count. Edits are mirrored
+    to every range; history steps got a `group` so one undo takes back all copies.
+  - Context menu support: right press moves the caret (outside the selection) without consuming the event;
+    Rtext_editor_position_at, get_caret_rect, cut, copy, paste, toggle_comment.

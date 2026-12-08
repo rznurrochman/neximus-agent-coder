@@ -1,0 +1,42 @@
+# build output
+/target
+/dist
+mobile/android/build/
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/flutter/build/
+mobile/flutter/.dart_tool/
+mobile/flutter/android/.gradle/
+mobile/flutter/android/app/build/
+mobile/flutter/android/local.properties
+*.apk
+*.aab
+*.AppImage
+
+# the old Electron app and the first Android (Tauri) app, both replaced
+/legacy/
+/android/
+
+# notes for working copies, not part of the project
+docs/*/BRIEF.md
+docs/PORTING.md
+docs/mobile-port.md
+scripts/dev-copy.sh
+
+# signing keys and local secrets (they are kept outside the project anyway)
+*.jks
+*.keystore
+keystore.properties
+key.properties
+.env
+.env.*
+
+# editors
+.idea/
+.vscode/
+*.swp
+mobile/flutter/CONVENTIONS.md
+
+# leftovers of patches and edits
+*.orig
+*.rej

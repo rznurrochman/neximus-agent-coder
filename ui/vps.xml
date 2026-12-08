@@ -1,0 +1,154 @@
+<!-- The "Setup VPS" tab of the SSH menu: prepares a fresh server from templates, live in a terminal or exported as
+     a bash script, cloud-init or Ansible. src/vps/panel.rs fills it. Pages: 0 setup, 1 preview, 2 run, 3 report,
+     4 templates, 5 runs, 6 template editor. -->
+<VBox Name="vps.root" Spacing="0" Slot.Fill="1">
+    <WrapBox Spacing="6" Slot.Padding="12,8,8,6">
+        <Label Text="&#xf233;  Setup VPS" TextSize="15" Slot.VAlign="Center"/>
+        <Label Name="vps.subtitle" Class="dim" Text="" Slot.VAlign="Center"/>
+        <Button Name="vps.nav.setup" Text="&#xf0ad; Setup" Style="Flat" Tooltip="Pick a server and templates" OnClicked="vps.page:0"/>
+        <Button Name="vps.nav.run" Text="&#xf120; Run" Style="Flat" Tooltip="The run in progress" OnClicked="vps.page:2"/>
+        <Button Name="vps.nav.templates" Text="&#xf0c5; Templates" Style="Flat" Tooltip="Built-in and custom templates: duplicate, edit, import, export" OnClicked="vps.page:4"/>
+        <Button Name="vps.nav.runs" Text="&#xf1da; Runs" Style="Flat" Tooltip="Earlier runs: resume one, or read its report" OnClicked="vps.page:5"/>
+    </WrapBox>
+    <Switcher Name="vps.pages" Index="0" Slot.Fill="1">
+
+        <!-- 0. setup: target, templates, options -->
+        <ScrollBox>
+            <VBox Spacing="10" Slot.Padding="12,4,14,14">
+                <Border Class="card" Padding="12">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="8">
+                            <Label Text="1. Server" TextSize="15" Slot.VAlign="Center"/>
+                            <Border Class="chip" Padding="8,2" Slot.VAlign="Center"><Label Name="vps.distro" Text="distro not detected" Slot.VAlign="Center"/></Border>
+                        </WrapBox>
+                        <WrapBox Spacing="8">
+                            <VBox Spacing="3" MinWidth="240"><Label Class="dim" Text="Saved server or a new host"/><ComboBox Name="vps.target"/></VBox>
+                            <VBox Spacing="3" MinWidth="200"><Label Class="dim" Text="Distro family"/><ComboBox Name="vps.family" Items="Detected over SSH|Debian / Ubuntu|AlmaLinux / Rocky / RHEL|Arch / CachyOS" Selected="0"/></VBox>
+                            <Button Name="vps.detect" Text="&#xf002; Detect distro" Style="Primary" Tooltip="Log in and read /etc/os-release" OnClicked="vps.detect" Slot.VAlign="Bottom"/>
+                        </WrapBox>
+                        <WrapBox Name="vps.newhost" Spacing="8">
+                            <VBox Spacing="3" MinWidth="200"><Label Class="dim" Text="Host (IP or name)"/><TextInput Name="vps.nh.host" Placeholder="203.0.113.7"/></VBox>
+                            <VBox Spacing="3" Width="90"><Label Class="dim" Text="Port"/><TextInput Name="vps.nh.port" Placeholder="22"/></VBox>
+                            <VBox Spacing="3" MinWidth="130"><Label Class="dim" Text="User"/><TextInput Name="vps.nh.user" Text="root" Placeholder="root"/></VBox>
+                            <VBox Spacing="3" MinWidth="180"><Label Class="dim" Text="Password (or use a key)"/><TextInput Name="vps.nh.password" Password="true" Placeholder="the provider's root password"/></VBox>
+                            <VBox Spacing="3" MinWidth="240"><Label Class="dim" Text="Private key (optional)"/><HBox Spacing="4"><TextInput Name="vps.nh.key" Placeholder="~/.ssh/id_ed25519" Slot.Fill="1"/><Button Text="Browse..." OnClicked="vps.nh.browse"/></HBox></VBox>
+                        </WrapBox>
+                        <Label Name="vps.target-note" Class="muted" Wrap="true" Text=""/>
+                    </VBox>
+                </Border>
+                <Border Class="card" Padding="12">
+                    <VBox Spacing="8">
+                        <Label Text="2. Templates" TextSize="15"/>
+                        <Label Class="muted" Wrap="true" Text="Pick one or more: their steps run in a sensible order (hardening's SSH lock-down last)."/>
+                        <WrapBox Name="vps.templates" Spacing="8"/>
+                    </VBox>
+                </Border>
+                <VBox Name="vps.form" Spacing="10"/>
+                <Label Name="vps.errors" Class="bad" Wrap="true" Text="" Visibility="Collapsed"/>
+                <WrapBox Spacing="8">
+                    <Button Text="&#xf06e; Preview the commands" Style="Primary" OnClicked="vps.preview"/>
+                    <Button Text="&#xf019; Export..." Tooltip="A bash script, a cloud-init user-data file or an Ansible playbook" OnClicked="vps.export-menu"/>
+                </WrapBox>
+            </VBox>
+        </ScrollBox>
+
+        <!-- 1. preview: every command after substitution, secrets masked -->
+        <VBox Spacing="0">
+            <WrapBox Spacing="8" Slot.Padding="12,4,12,8">
+                <Button Text="&#xf060; Back" Style="Flat" OnClicked="vps.page:0"/>
+                <Label Name="vps.pv.title" Text="Dry run" TextSize="15" Slot.VAlign="Center"/>
+                <Button Name="vps.pv.run" Text="&#xf04b; Run live over SSH" Style="Primary" OnClicked="vps.run"/>
+                <Button Text="bash" Tooltip="Export a bash script" OnClicked="vps.export:bash"/>
+                <Button Text="cloud-init" Tooltip="Export a cloud-init user-data file" OnClicked="vps.export:cloud-init"/>
+                <Button Text="Ansible" Tooltip="Export an Ansible playbook and inventory" OnClicked="vps.export:ansible"/>
+            </WrapBox>
+            <ScrollBox Slot.Fill="1"><VBox Name="vps.pv.list" Spacing="8" Slot.Padding="12,0,14,14"/></ScrollBox>
+        </VBox>
+
+        <!-- 2. run: the steps and the terminal -->
+        <VBox Spacing="0">
+            <VBox Spacing="4" Slot.Padding="12,4,12,6">
+                <WrapBox Spacing="8">
+                    <Label Name="vps.run.title" Text="No run" TextSize="15" Slot.VAlign="Center"/>
+                    <Border Class="chip" Padding="8,2" Slot.VAlign="Center"><Label Name="vps.run.status" Text="" Slot.VAlign="Center"/></Border>
+                </WrapBox>
+                <WrapBox Name="vps.run.actions" Spacing="6"/>
+                <Label Name="vps.run.message" Wrap="true" Text=""/>
+            </VBox>
+            <Splitter Name="vps.run.split" MinPaneSize="140" Slot.Fill="1">
+                <ScrollBox Slot.Fill="0.38"><VBox Name="vps.run.steps" Spacing="6" Slot.Padding="12,0,8,12"/></ScrollBox>
+                <Border Class="card" Padding="4" Slot.Fill="0.62">
+                    <Overlay>
+                        <Custom Name="vps.term" Clip="true"/>
+                        <Label Name="vps.term-empty" Class="dim" Wrap="true" TextAlign="Center" Text="The terminal of the run shows here." Slot.HAlign="Center" Slot.VAlign="Center"/>
+                    </Overlay>
+                </Border>
+            </Splitter>
+        </VBox>
+
+        <!-- 3. report -->
+        <VBox Spacing="0">
+            <WrapBox Spacing="8" Slot.Padding="12,4,12,8">
+                <Button Text="&#xf060; Runs" Style="Flat" OnClicked="vps.page:5"/>
+                <Label Text="Setup report" TextSize="15" Slot.VAlign="Center"/>
+                <Button Text="&#xf019; Export Markdown..." OnClicked="vps.report.save"/>
+                <Button Text="&#xf0c5; Copy" Style="Flat" OnClicked="vps.report.copy"/>
+            </WrapBox>
+            <ScrollBox Slot.Fill="1">
+                <VBox Spacing="10" Slot.Padding="12,0,14,14">
+                    <Border Class="card" Padding="12"><VBox Name="vps.rp.creds" Spacing="6"/></Border>
+                    <Border Class="card" Padding="12"><Label Name="vps.rp.md" Markdown="true" Selectable="true" Wrap="true" Text=""/></Border>
+                </VBox>
+            </ScrollBox>
+        </VBox>
+
+        <!-- 4. templates -->
+        <VBox Spacing="0">
+            <WrapBox Spacing="8" Slot.Padding="12,4,12,8">
+                <Label Text="Templates" TextSize="15" Slot.VAlign="Center"/>
+                <Button Text="&#xf093; Import JSON..." OnClicked="vps.tpl.import"/>
+                <Button Text="&#xf0ea; Import from clipboard" Style="Flat" OnClicked="vps.tpl.paste"/>
+                <HBox Name="vps.tpl.sortbox" Slot.VAlign="Center"/>
+            </WrapBox>
+            <ScrollBox Slot.Fill="1"><VBox Name="vps.tpl.list" Spacing="8" Slot.Padding="12,0,14,14"/></ScrollBox>
+        </VBox>
+
+        <!-- 5. runs -->
+        <VBox Spacing="0">
+            <WrapBox Spacing="8" Slot.Padding="12,4,12,8">
+                <Label Text="Runs" TextSize="15" Slot.VAlign="Center"/>
+                <HBox Name="vps.runs.sortbox" Slot.VAlign="Center"/>
+                <Label Class="muted" Wrap="true" Text="Every run is saved after each step: resume one after a restart, or read its report." Slot.VAlign="Center"/>
+            </WrapBox>
+            <ScrollBox Slot.Fill="1"><VBox Name="vps.runs.list" Spacing="8" Slot.Padding="12,0,14,14"/></ScrollBox>
+        </VBox>
+
+        <!-- 6. template editor -->
+        <ScrollBox>
+            <VBox Spacing="10" Slot.Padding="12,4,14,14">
+                <WrapBox Spacing="8">
+                    <Button Text="&#xf060; Templates" Style="Flat" OnClicked="vps.page:4"/>
+                    <Label Text="Edit template" TextSize="15" Slot.VAlign="Center"/>
+                    <Button Text="&#xf0c7; Save" Style="Primary" OnClicked="vps.ed.save"/>
+                </WrapBox>
+                <Border Class="card" Padding="12">
+                    <VBox Spacing="8">
+                        <WrapBox Spacing="8">
+                            <VBox Spacing="3" MinWidth="240"><Label Class="dim" Text="Name"/><TextInput Name="vps.ed.name" MaxLength="60"/></VBox>
+                            <VBox Spacing="3" MinWidth="300"><Label Class="dim" Text="Description"/><TextInput Name="vps.ed.desc"/></VBox>
+                        </WrapBox>
+                        <Label Class="dim" Wrap="true" Text="Variables, one per line: key | kind | label | default | options or fields (a,b) | check | help. Kinds: text, number, bool, choice, secret, lines, key, file. Checks: user, domain, port, ports, email, number, timezone, locale, hostname, ident, path."/>
+                        <TextEditor Name="vps.ed.vars" Height="150" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                        <Label Name="vps.ed.derived" Class="muted" Wrap="true" Text=""/>
+                    </VBox>
+                </Border>
+                <WrapBox Spacing="8">
+                    <Label Text="Steps" TextSize="15" Slot.VAlign="Center"/>
+                    <Button Text="&#xf067; Add step" OnClicked="vps.ed.add"/>
+                </WrapBox>
+                <VBox Name="vps.ed.steps" Spacing="6"/>
+                <Label Name="vps.ed.error" Class="bad" Wrap="true" Text=""/>
+            </VBox>
+        </ScrollBox>
+    </Switcher>
+</VBox>

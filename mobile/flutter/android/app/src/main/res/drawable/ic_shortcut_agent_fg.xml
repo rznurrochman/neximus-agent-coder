@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The foreground of the "agent" shortcut's adaptive icon: the Neximus pixel person (ic_stat_neximus), 48 of 108 units (inside the safe zone). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="34" android:translateY="30" android:scaleX="4" android:scaleY="4">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M2,0h6v1h-6z M1,1h8v5h-8z M2,6h6v1h-6z M1,7h8v4h-8z M2,11h6v1h-6z M3,4h1v1h-1z M6,4h1v1h-1z M4,8h2v1h-2z" />
+    </group>
+</vector>

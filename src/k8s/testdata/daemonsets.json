@@ -1,0 +1,25 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "DaemonSet",
+   "metadata": {
+    "name": "node-exporter",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-node-exporter",
+    "namespace": "shop"
+   },
+   "status": {
+    "desiredNumberScheduled": 3,
+    "currentNumberScheduled": 3,
+    "numberReady": 3,
+    "updatedNumberScheduled": 3,
+    "numberAvailable": 3
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

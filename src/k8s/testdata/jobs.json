@@ -1,0 +1,54 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "Job",
+   "metadata": {
+    "name": "migrate",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-migrate",
+    "namespace": "shop"
+   },
+   "spec": {
+    "completions": 1
+   },
+   "status": {
+    "succeeded": 1,
+    "startTime": "2026-11-15T08:00:00Z",
+    "completionTime": "2026-11-15T08:00:42Z",
+    "conditions": [
+     {
+      "type": "Complete",
+      "status": "True"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "Job",
+   "metadata": {
+    "name": "report-28911",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-report-28911",
+    "namespace": "shop"
+   },
+   "spec": {
+    "completions": 1
+   },
+   "status": {
+    "failed": 3,
+    "startTime": "2026-11-15T09:00:00Z",
+    "conditions": [
+     {
+      "type": "Failed",
+      "status": "True"
+     }
+    ]
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

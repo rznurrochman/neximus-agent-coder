@@ -1,0 +1,115 @@
+<!-- The main window: the menu rail on the left, the top bar, and one view per menu (a Switcher: Workspace first,
+     then a host per menu that src/views/<menu>.rs builds into the first time it shows). -->
+<Window Title="Neximus Agent Coder" Width="1440" Height="900" MinWidth="380" MinHeight="480">
+    <Shortcut Keys="Ctrl+K" Action="palette.open"/>
+    <Shortcut Keys="Ctrl+S" Action="editor.save-shortcut"/>
+    <Shortcut Keys="Ctrl+P" Action="files.find-focus"/>
+    <Shortcut Keys="Ctrl+G" Action="editor.goto"/>
+    <Shortcut Keys="Ctrl+Shift+L" Action="editor.numbers"/>
+    <Shortcut Keys="Ctrl+`" Action="aw.cli-fold"/>
+    <Shortcut Keys="Ctrl+Alt+F" Action="aw.focus"/>
+    <Shortcut Keys="Ctrl+Alt+B" Action="aw.agents-toggle"/>
+    <Overlay>
+    <HBox Spacing="10" Slot.Padding="12">
+        <!-- room for the rail (src/views/rail.rs draws it over the content, wider while hovered or pinned) -->
+        <Spacer Name="rail.space" Width="64"/>
+        <VBox Spacing="10" Slot.Fill="1">
+            <!-- the top bar: where you are (menu › agent), the agents' state, search, the menu's own tools and action -->
+            <Border Class="panel topbar" Padding="14,8">
+            <HBox Name="topbar.row" Spacing="12">
+                <!-- on a phone-size window the rail leaves the layout: this opens it over the content (src/views/responsive.rs) -->
+                <Button Name="topbar.menu" Style="Flat" Text="&#xf0c9;" Metric.FontSize="16" Tooltip="Menu" OnClicked="rail.toggle" Visibility="Collapsed" Slot.VAlign="Center"/>
+                <HBox Spacing="8" Slot.VAlign="Center">
+                    <Label Name="view.title" Class="title" Font="fonts/Exo2-SemiBold.ttf" TextSize="20" Text="Workspace" Slot.VAlign="Center"/>
+                    <Label Name="view.crumb.sep" Class="muted" Text="›" TextSize="18" Visibility="Collapsed" Slot.VAlign="Center"/>
+                    <Label Name="view.crumb" Text="" TextSize="15" Visibility="Collapsed" Slot.VAlign="Center"/>
+                </HBox>
+                <Spacer Slot.Fill="1"/>
+                <HBox Name="counters" Spacing="6" Slot.VAlign="Center">
+                    <Border Class="chip" Padding="10,3"><Label Name="count.agents" Class="mono" Text="0 agents"/></Border>
+                    <Border Class="chip chip-run" Padding="10,3"><Label Name="count.running" Class="mono" Text="● 0 running"/></Border>
+                    <Border Class="chip chip-work" Padding="10,3"><Label Name="count.working" Class="mono" Text="⟳ 0 working"/></Border>
+                    <Border Class="chip chip-turn" Padding="10,3"><Label Name="count.turn" Class="mono" Text="✦ 0 your turn"/></Border>
+                </HBox>
+                <Spacer Slot.Fill="1"/>
+                <!-- the resource guard: CPU, RAM, swap, IO (src/guard/view.rs fills it; a click opens Monitor > Guard) -->
+                <!-- sync between machines: shown only with conflicts or an error (src/sync/ui.rs; a click opens Settings > Sync) -->
+                <!-- (on a phone they leave first when the row does not fit: src/views/responsive.rs fit_topbar) -->
+                <HBox Name="topbar.extras" Spacing="12" Slot.VAlign="Center">
+                <HBox Name="sync.chips" Spacing="2" Slot.VAlign="Center"/>
+                <!-- Background tasks: the jobs running (red after a failure); a click opens the popover (src/views/tasks.rs) -->
+                <Button Name="tasks.chip" Style="Flat" Text="&#xf0ae;" Metric.FontSize="13" Tooltip="Background tasks" OnClicked="tasks.popover" Slot.VAlign="Center"/>
+                <HBox Name="guard.chips" Spacing="2" Slot.VAlign="Center"/>
+                </HBox>
+                <Button Name="topbar.search" Style="Flat" Text="&#xf002;  Search…   Ctrl+K" Tooltip="Command palette: menus, agents, actions" OnClicked="palette.open" Slot.VAlign="Center"/>
+                <HBox Name="view.toolbar" Spacing="6" Slot.VAlign="Center"/>
+                <Button Name="view.action" Style="Primary" Text="+ Add agent" OnClicked="view.action" Slot.VAlign="Center"/>
+            </HBox>
+            </Border>
+
+            <Switcher Name="views" Index="0" Slot.Fill="1">
+                <!-- Workspace -->
+                <HBox Spacing="10" Appear="Fade">
+                    <Overlay Name="ws.stage" Slot.Fill="1">
+                        <Border Class="panel stage" Padding="0">
+                            <ScrollBox Name="dash.scroll">
+                                <VBox Spacing="14" Slot.Padding="18,16">
+                                    <WrapBox Spacing="10">
+                                        <Label Text="Agents" Font="fonts/Exo2-SemiBold.ttf" TextSize="20" Slot.VAlign="Center"/>
+                                        <Label Name="agents.count" Class="dim" Text="0" Slot.VAlign="Center"/>
+                                        <Spacer Width="12"/>
+                                        <TextInput Name="agents.search" Placeholder="&#xf002;  Search name, folder, type, status…" Width="300"/>
+                                    </WrapBox>
+                                    <VBox Name="dash.usage" Spacing="6"/>
+                                    <Expander Name="dash.usage-more" Title="Usage details" Expanded="false"><VBox Name="agents.usage" Spacing="6" Slot.Padding="0,8,0,0"/></Expander>
+                                    <WrapBox Name="agents.grid" Spacing="12"/>
+                                </VBox>
+                            </ScrollBox>
+                        </Border>
+                        <Border Name="aw.host" Padding="14" Visibility="Collapsed"/>
+                    </Overlay>
+                    <Border Name="agents.panel" Class="panel" Padding="10" Width="230" Appear="SlideLeft" Visibility="Collapsed">
+                        <VBox Spacing="8">
+                            <Label Text="Agents" TextSize="14" Class="dim"/>
+                            <ScrollBox Slot.Fill="1"><VBox Name="agents.list" Spacing="4"/></ScrollBox>
+                        </VBox>
+                    </Border>
+                </HBox>
+                <Border Appear="FlyUp" Name="view.konsole" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.accounts" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.ssh" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.keys" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.files" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.docker" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.podman" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.publish" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.sql" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.git" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.notes" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.services" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.cron" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.firewall" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.proxy" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.sites" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.monitor" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.settings" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.tools" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.vms" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.help" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.api" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.code" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.debug" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.quality" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.k8s" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.devtoys" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.nosql" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.access" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.vault" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.tasks" Padding="0"/>
+            </Switcher>
+        </VBox>
+    </HBox>
+    <Custom Name="rail" Width="64" Slot.HAlign="Left" Slot.Padding="12,12,0,12"/>
+    <Toast Name="toast" Slot.HAlign="Center" Slot.VAlign="Bottom" Slot.Padding="24"/>
+    </Overlay>
+</Window>

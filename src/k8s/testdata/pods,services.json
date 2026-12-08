@@ -1,0 +1,526 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "web-7d4b9c8f6-x2k4p",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-web-7d4b9c8f6-x2k4p",
+    "namespace": "shop",
+    "labels": {
+     "app": "web"
+    }
+   },
+   "spec": {
+    "nodeName": "kind-worker",
+    "containers": [
+     {
+      "name": "web",
+      "image": "ghcr.io/acme/web:1.4",
+      "ports": [
+       {
+        "containerPort": 8080,
+        "name": "http"
+       }
+      ]
+     },
+     {
+      "name": "sidecar",
+      "image": "ghcr.io/acme/sidecar:1.4",
+      "ports": []
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "podIP": "10.244.1.5",
+    "containerStatuses": [
+     {
+      "name": "web",
+      "ready": true,
+      "restartCount": 0,
+      "state": {
+       "running": {
+        "startedAt": "2026-11-15T08:00:00Z"
+       }
+      },
+      "image": "x"
+     },
+     {
+      "name": "sidecar",
+      "ready": true,
+      "restartCount": 0,
+      "state": {
+       "running": {
+        "startedAt": "2026-11-15T08:00:00Z"
+       }
+      },
+      "image": "x"
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "web-7d4b9c8f6-q9m2z",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-web-7d4b9c8f6-q9m2z",
+    "namespace": "shop",
+    "labels": {
+     "app": "web"
+    }
+   },
+   "spec": {
+    "nodeName": "kind-worker2",
+    "containers": [
+     {
+      "name": "web",
+      "image": "ghcr.io/acme/web:1.4",
+      "ports": [
+       {
+        "containerPort": 8080,
+        "name": "http"
+       }
+      ]
+     },
+     {
+      "name": "sidecar",
+      "image": "ghcr.io/acme/sidecar:1.4",
+      "ports": []
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "podIP": "10.244.2.7",
+    "containerStatuses": [
+     {
+      "name": "web",
+      "ready": true,
+      "restartCount": 0,
+      "state": {
+       "running": {
+        "startedAt": "2026-11-15T08:00:00Z"
+       }
+      },
+      "image": "x"
+     },
+     {
+      "name": "sidecar",
+      "ready": true,
+      "restartCount": 0,
+      "state": {
+       "running": {
+        "startedAt": "2026-11-15T08:00:00Z"
+       }
+      },
+      "image": "x"
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "api-5f6c7d8e9-abcde",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-api-5f6c7d8e9-abcde",
+    "namespace": "shop",
+    "labels": {
+     "app": "api"
+    }
+   },
+   "spec": {
+    "nodeName": "kind-worker",
+    "containers": [
+     {
+      "name": "api",
+      "image": "ghcr.io/acme/api:1.4",
+      "ports": [
+       {
+        "containerPort": 8080,
+        "name": "http"
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "podIP": "10.244.1.5",
+    "containerStatuses": [
+     {
+      "name": "api",
+      "ready": false,
+      "restartCount": 7,
+      "state": {
+       "waiting": {
+        "reason": "CrashLoopBackOff",
+        "message": "back-off"
+       }
+      },
+      "image": "x",
+      "lastState": {
+       "terminated": {
+        "exitCode": 1,
+        "reason": "Error",
+        "finishedAt": "2026-11-15T09:50:00Z"
+       }
+      }
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "worker-6b5d4c3b2-zzz11",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-worker-6b5d4c3b2-zzz11",
+    "namespace": "shop",
+    "labels": {
+     "app": "worker"
+    }
+   },
+   "spec": {
+    "nodeName": "kind-worker",
+    "containers": [
+     {
+      "name": "worker",
+      "image": "ghcr.io/acme/worker:1.4",
+      "ports": []
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "podIP": "",
+    "containerStatuses": [
+     {
+      "name": "worker",
+      "ready": false,
+      "restartCount": 0,
+      "state": {
+       "waiting": {
+        "reason": "ImagePullBackOff"
+       }
+      },
+      "image": "x"
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "migrate-29k3l",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-migrate-29k3l",
+    "namespace": "shop",
+    "labels": {
+     "app": "migrate"
+    }
+   },
+   "spec": {
+    "nodeName": "kind-worker",
+    "containers": [
+     {
+      "name": "migrate",
+      "image": "ghcr.io/acme/migrate:1.4",
+      "ports": []
+     }
+    ]
+   },
+   "status": {
+    "phase": "Succeeded",
+    "podIP": "10.244.1.5",
+    "containerStatuses": [
+     {
+      "name": "migrate",
+      "ready": false,
+      "restartCount": 0,
+      "state": {
+       "terminated": {
+        "exitCode": 0,
+        "reason": "Completed"
+       }
+      },
+      "image": "x"
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "db-0",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-db-0",
+    "namespace": "shop",
+    "labels": {
+     "app": "db"
+    }
+   },
+   "spec": {
+    "nodeName": "kind-worker",
+    "containers": [
+     {
+      "name": "postgres",
+      "image": "ghcr.io/acme/postgres:1.4",
+      "ports": []
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "podIP": "10.244.1.5",
+    "containerStatuses": [
+     {
+      "name": "postgres",
+      "ready": true,
+      "restartCount": 1,
+      "state": {
+       "running": {
+        "startedAt": "2026-11-15T08:00:00Z"
+       }
+      },
+      "image": "x",
+      "lastState": {
+       "terminated": {
+        "exitCode": 1,
+        "reason": "Error",
+        "finishedAt": "2026-11-15T08:30:00Z"
+       }
+      }
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "cache-0",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-cache-0",
+    "namespace": "shop",
+    "labels": {
+     "app": "cache"
+    }
+   },
+   "spec": {
+    "nodeName": "",
+    "containers": [
+     {
+      "name": "redis",
+      "image": "ghcr.io/acme/redis:1.4",
+      "ports": []
+     }
+    ]
+   },
+   "status": {
+    "phase": "Pending",
+    "podIP": "",
+    "containerStatuses": [],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "setup-xyz",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-setup-xyz",
+    "namespace": "shop",
+    "labels": {
+     "app": "setup"
+    }
+   },
+   "spec": {
+    "nodeName": "kind-worker",
+    "containers": [
+     {
+      "name": "app",
+      "image": "ghcr.io/acme/app:1.4",
+      "ports": []
+     }
+    ],
+    "initContainers": [
+     {
+      "name": "wait-db",
+      "image": "busybox"
+     },
+     {
+      "name": "seed",
+      "image": "busybox"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "podIP": "10.244.1.5",
+    "containerStatuses": [
+     {
+      "name": "app",
+      "ready": false,
+      "restartCount": 0,
+      "state": {
+       "waiting": {
+        "reason": "PodInitializing"
+       }
+      },
+      "image": "x"
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z",
+    "initContainerStatuses": [
+     {
+      "name": "wait-db",
+      "ready": true,
+      "restartCount": 0,
+      "state": {
+       "terminated": {
+        "exitCode": 0,
+        "reason": "Completed"
+       }
+      },
+      "image": "x"
+     },
+     {
+      "name": "seed",
+      "ready": false,
+      "restartCount": 0,
+      "state": {
+       "running": {
+        "startedAt": "2026-11-15T08:00:00Z"
+       }
+      },
+      "image": "x"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "Pod",
+   "metadata": {
+    "name": "old-abc",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-old-abc",
+    "namespace": "shop",
+    "labels": {
+     "app": "old"
+    },
+    "deletionTimestamp": "2026-11-15T09:00:00Z"
+   },
+   "spec": {
+    "nodeName": "kind-worker",
+    "containers": [
+     {
+      "name": "web",
+      "image": "ghcr.io/acme/web:1.4",
+      "ports": [
+       {
+        "containerPort": 8080,
+        "name": "http"
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running",
+    "podIP": "10.244.1.5",
+    "containerStatuses": [
+     {
+      "name": "web",
+      "ready": true,
+      "restartCount": 0,
+      "state": {
+       "running": {
+        "startedAt": "2026-11-15T08:00:00Z"
+       }
+      },
+      "image": "x"
+     }
+    ],
+    "startTime": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "kind": "Service",
+   "metadata": {
+    "name": "web",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-web",
+    "namespace": "shop"
+   },
+   "spec": {
+    "type": "ClusterIP",
+    "clusterIP": "10.96.12.4",
+    "ports": [
+     {
+      "port": 80,
+      "targetPort": 8080,
+      "protocol": "TCP"
+     }
+    ]
+   },
+   "status": {}
+  },
+  {
+   "kind": "Service",
+   "metadata": {
+    "name": "api",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-api",
+    "namespace": "shop"
+   },
+   "spec": {
+    "type": "NodePort",
+    "clusterIP": "10.96.40.2",
+    "ports": [
+     {
+      "port": 8080,
+      "nodePort": 30080,
+      "protocol": "TCP"
+     }
+    ]
+   },
+   "status": {}
+  },
+  {
+   "kind": "Service",
+   "metadata": {
+    "name": "shop-lb",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-shop-lb",
+    "namespace": "shop"
+   },
+   "spec": {
+    "type": "LoadBalancer",
+    "clusterIP": "10.96.1.1",
+    "ports": [
+     {
+      "port": 443,
+      "nodePort": 31443,
+      "protocol": "TCP"
+     }
+    ]
+   },
+   "status": {
+    "loadBalancer": {}
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

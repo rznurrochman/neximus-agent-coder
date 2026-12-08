@@ -1,0 +1,139 @@
+<!-- The Quality menu: a project at the top, then its dependencies (updates and advisories), a secret scanner with a
+     pre-commit hook, its GitHub Actions runs (gh) and its linters and tests. Updates, `act` and `gh auth login` run in
+     the terminal at the bottom. src/views/quality.rs fills it; the logic is in src/quality/. -->
+<Border Class="panel" Padding="12" Name="qual.root">
+    <VBox Spacing="8">
+        <HBox Spacing="8">
+            <Label Text="Project" Class="dim" Slot.VAlign="Center"/>
+            <ComboBox Name="qual.project" Slot.Fill="1"/>
+            <Button Text="&#xf07c;" Style="Flat" Tooltip="Open the folder in the file manager" OnClicked="qual.folder"/>
+            <Button Text="&#xf120;" Style="Flat" Tooltip="Show the terminal" OnClicked="qual.term.show"/>
+        </HBox>
+        <!-- below 700 px the tabs do not fit in a row: this dropdown picks them (src/views/responsive.rs) -->
+        <ComboBox Name="qual.tabpick" Visibility="Collapsed"/>
+        <TabView Name="qual.tabs" Slot.Fill="1">
+
+            <!-- 1. dependencies: what is outdated, and the advisories -->
+            <VBox Slot.Title="Dependencies" Spacing="8">
+                <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+                    <Button Name="qual.dep.check" Text="&#xf021; Check" Style="Primary" Tooltip="Ask each package manager what is outdated and what has advisories" OnClicked="qual.dep.check"/>
+                    <Button Name="qual.dep.stop" Text="&#xf04d; Stop" Class="danger" Visibility="Collapsed" OnClicked="qual.dep.stop"/>
+                    <Button Name="qual.dep.update-all" Text="&#xf062; Update all compatible" Tooltip="Every update the manifests allow (no major versions), in the terminal below" OnClicked="qual.dep.update-all"/>
+                    <Button Name="qual.dep.fix" Text="&#xf0ad; Audit fix" Visibility="Collapsed" Tooltip="Let the package manager apply the fixes of the advisories" OnClicked="qual.dep.audit-fix"/>
+                    <ComboBox Name="qual.dep.show" Items="Outdated and vulnerable|Vulnerable only|Major updates|Compatible updates|Direct dependencies" Selected="0" Width="210"/>
+                    <TextInput Name="qual.dep.q" Placeholder="Filter packages" Width="180"/>
+                </WrapBox>
+                <Label Name="qual.dep.status" Class="dim" Wrap="true" Text="Press Check: Neximus asks the package managers of the project (Cargo, npm / pnpm / yarn, pip, Composer, Go)."/>
+                <VBox Name="qual.dep.notes" Spacing="6"/>
+                <Splitter Name="qual.dep.split" Orientation="Vertical" MinPaneSize="70" Slot.Fill="1">
+                    <Custom Name="qual.dep.view" Clip="true" Slot.Fill="0.68"/>
+                    <ScrollBox Slot.Fill="0.32">
+                        <VBox Name="qual.dep.detail" Spacing="6" Slot.Padding="0,6,8,6">
+                            <Label Class="muted" Text="Select a package to see its advisories." Wrap="true"/>
+                        </VBox>
+                    </ScrollBox>
+                </Splitter>
+            </VBox>
+
+            <!-- 2. secrets: the scanner and the pre-commit hook -->
+            <VBox Slot.Title="Secrets" Spacing="8">
+                <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+                    <Button Name="qual.sec.scan" Text="&#xf002; Scan" Style="Primary" Tooltip="Look for keys, tokens and passwords in the files (.gitignore is respected)" OnClicked="qual.sec.scan"/>
+                    <Button Name="qual.sec.stop" Text="&#xf04d; Stop" Class="danger" Visibility="Collapsed" OnClicked="qual.sec.stop"/>
+                    <Checkbox Name="qual.sec.history" Text="Whole git history" Tooltip="Every commit of every branch (git log -p): a secret removed later is still in the history"/>
+                    <Checkbox Name="qual.sec.ext" Text="Also gitleaks / trufflehog" Tooltip="Run them too when they are installed"/>
+                    <TextInput Name="qual.sec.q" Placeholder="Filter" Width="170"/>
+                </WrapBox>
+                <Border Class="card" Padding="10,8">
+                    <WrapBox Spacing="8">
+                        <Label Text="&#xf023;  Pre-commit hook" Slot.VAlign="Center"/>
+                        <Label Name="qual.hook.state" Class="dim" Text="" Slot.VAlign="Center"/>
+                        <Button Name="qual.hook.install" Text="Install" Tooltip="git commit then stops when the staged changes hold a secret" OnClicked="qual.hook.install"/>
+                        <Button Name="qual.hook.remove" Text="Remove" Class="danger" OnClicked="qual.hook.remove"/>
+                        <Button Text="&#xf15c; Allowlist" Style="Flat" Tooltip="Open .neximus-secrets-ignore (what is not a secret)" OnClicked="qual.sec.allowlist"/>
+                    </WrapBox>
+                </Border>
+                <Label Name="qual.sec.status" Class="dim" Wrap="true" Text="Press Scan to look for secrets in the project."/>
+                <Custom Name="qual.sec.view" Clip="true" Slot.Fill="1"/>
+            </VBox>
+
+            <!-- 3. GitHub Actions through gh -->
+            <VBox Slot.Title="CI" Spacing="8">
+                <VBox Name="qual.ci.notes" Spacing="6" Slot.Padding="0,8,0,0"/>
+                <WrapBox Spacing="8">
+                    <ComboBox Name="qual.ci.wf" Width="230" Tooltip="The workflow whose runs are shown"/>
+                    <TextInput Name="qual.ci.branch" Placeholder="Branch (all)" Width="140"/>
+                    <Button Name="qual.ci.refreshb" Text="&#xf021;" Tooltip="Refresh" OnClicked="qual.ci.refresh"/>
+                    <Button Name="qual.ci.dispatch" Text="&#xf04b; Run workflow…" Tooltip="workflow_dispatch, with its inputs" OnClicked="qual.ci.dispatch"/>
+                    <Button Name="qual.ci.act" Text="&#xf120; Run locally (act)…" Style="Flat" Tooltip="Run a workflow on this machine with act (needs Docker)" OnClicked="qual.ci.act"/>
+                    <Label Name="qual.ci.status" Class="dim" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <Splitter Name="qual.ci.split" Orientation="Horizontal" MinPaneSize="140" Slot.Fill="1">
+                    <Custom Name="qual.ci.runs" Clip="true" Slot.Fill="0.42"/>
+                    <VBox Spacing="6" Slot.Fill="0.58">
+                        <WrapBox Spacing="8" Slot.Padding="6,0,0,0">
+                            <Label Name="qual.ci.title" TextSize="15" Text="No run selected" Slot.VAlign="Center"/>
+                            <Label Name="qual.ci.meta" Class="dim" Text="" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <WrapBox Name="qual.ci.actions" Spacing="6" Slot.Padding="6,0,0,0" Visibility="Collapsed">
+                            <Button Name="qual.ci.rerun" Text="&#xf01e; Rerun" OnClicked="qual.ci.rerun"/>
+                            <Button Name="qual.ci.rerun-failed" Text="Rerun failed jobs" OnClicked="qual.ci.rerun-failed"/>
+                            <Button Name="qual.ci.cancel" Text="&#xf04d; Cancel" Class="danger" OnClicked="qual.ci.cancel"/>
+                            <Button Name="qual.ci.full" Text="Full log" Style="Flat" Tooltip="The log of every step (the failed steps come first)" OnClicked="qual.ci.full-log"/>
+                            <Button Text="&#xf08e;" Style="Flat" Tooltip="Open the run on GitHub" OnClicked="qual.ci.web"/>
+                        </WrapBox>
+                        <Splitter Orientation="Vertical" MinPaneSize="60" Slot.Fill="1">
+                            <Custom Name="qual.ci.jobs" Clip="true" Slot.Fill="0.42"/>
+                            <TextEditor Name="qual.ci.log" ReadOnly="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="The log of the run (the failed steps first)" Slot.Fill="0.58"/>
+                        </Splitter>
+                    </VBox>
+                </Splitter>
+            </VBox>
+
+            <!-- 4. linters, type checkers and tests -->
+            <VBox Slot.Title="Lint &amp; test" Spacing="8">
+                <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+                    <Button Name="qual.lint.run" Text="&#xf04b; Run" Style="Primary" Tooltip="Run the checked tools, one after the other" OnClicked="qual.lint.run"/>
+                    <Button Name="qual.lint.stop" Text="&#xf04d; Stop" Class="danger" Visibility="Collapsed" OnClicked="qual.lint.stop"/>
+                    <WrapBox Name="qual.lint.tools" Spacing="12"/>
+                </WrapBox>
+                <VBox Name="qual.lint.notes" Spacing="6"/>
+                <Label Name="qual.lint.status" Class="dim" Wrap="true" Text=""/>
+                <WrapBox Name="qual.lint.chips" Spacing="6"/>
+                <TabView Name="qual.lint.tabs" Slot.Fill="1">
+                    <VBox Slot.Title="Problems" Spacing="6">
+                        <WrapBox Spacing="8" Slot.Padding="0,6,0,0">
+                            <ComboBox Name="qual.lint.filter" Items="Errors and warnings|Errors|Warnings|Everything" Selected="0" Width="190"/>
+                            <TextInput Name="qual.lint.q" Placeholder="Filter files or messages" Width="220"/>
+                            <Label Name="qual.lint.summary" Class="dim" Text="" Slot.VAlign="Center"/>
+                        </WrapBox>
+                        <Custom Name="qual.lint.view" Clip="true" Slot.Fill="1"/>
+                    </VBox>
+                    <VBox Slot.Title="Output" Spacing="6">
+                        <WrapBox Spacing="8" Slot.Padding="0,6,0,0">
+                            <ComboBox Name="qual.lint.raw-tool" Width="200"/>
+                            <Label Name="qual.lint.raw-cmd" Class="dim" Text="" Selectable="true" Slot.VAlign="Center"/>
+                            <Button Text="&#xf0c5; Copy" Style="Flat" OnClicked="qual.lint.copy"/>
+                        </WrapBox>
+                        <TextEditor Name="qual.lint.raw" ReadOnly="true" LineNumbers="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="The output of the tool" Slot.Fill="1"/>
+                    </VBox>
+                </TabView>
+            </VBox>
+        </TabView>
+
+        <!-- the terminal of the menu: updates, act, gh auth login -->
+        <VBox Name="qual.console" Spacing="4" Visibility="Collapsed" Slot.Fill="0.6">
+            <WrapBox Spacing="8">
+                <Label Name="qual.term.title" Text="Terminal" TextSize="14" Slot.VAlign="Center"/>
+                <Label Name="qual.term.state" Class="dim" Text="" Slot.VAlign="Center"/>
+                <Button Name="qual.term.stop" Text="&#xf04d; Stop" Class="danger" OnClicked="qual.term.stop"/>
+                <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy the output" OnClicked="qual.term.copy"/>
+                <Button Text="&#xf00d; Hide" Style="Flat" OnClicked="qual.term.hide"/>
+            </WrapBox>
+            <Overlay Slot.Fill="1">
+                <Custom Name="qual.term" Clip="true"/>
+                <Label Name="qual.term.empty" Class="muted" Wrap="true" TextAlign="Center" Text="Nothing has run here yet: an update, act or gh auth login runs here." Slot.HAlign="Center" Slot.VAlign="Center"/>
+            </Overlay>
+        </VBox>
+    </VBox>
+</Border>

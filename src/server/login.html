@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neximus · Log in</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>
+  // the look chosen in the app (Light / Dark / System), as the main page applies it before painting
+  try {
+    var m = localStorage.getItem('neximus.theme');
+    if (m !== 'light' && m !== 'dark') m = 'system';
+    document.documentElement.dataset.theme = m === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : m;
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; padding: 16px; box-sizing: border-box;
+    background: var(--bg, light-dark(#eef2f8, #070b14)); color: var(--text, light-dark(#0f172a, #e6edf7));
+    font-family: var(--ui, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  form {
+    width: min(360px, 100%); display: grid; gap: 12px; padding: 24px; box-sizing: border-box;
+    background: var(--panel, light-dark(#ffffff, #0d1424)); border: 1px solid var(--line, light-dark(#d5dde9, #1f2a40));
+    border-radius: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+  .brand img { width: 28px; height: 28px; }
+  label { font-size: 13px; color: var(--muted, light-dark(#64748b, #8b9ab3)); }
+  input {
+    font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong, light-dark(#cbd5e1, #26324a));
+    background: var(--field, light-dark(#f8fafc, #0a1120)); color: inherit;
+  }
+  button {
+    font: inherit; font-weight: 600; padding: 10px 12px; border: 0; border-radius: 10px; cursor: pointer;
+    background: var(--accent, #3b82f6); color: #fff;
+  }
+  button:disabled { opacity: .6; cursor: default; }
+  .error { min-height: 1.2em; font-size: 13px; color: light-dark(#b91c1c, #ff7088); }
+</style>
+</head>
+<body>
+<form id="f" autocomplete="on">
+  <div class="brand"><img src="/logo.svg" alt="">Neximus</div>
+  <label for="p">Password</label>
+  <input id="p" name="password" type="password" autocomplete="current-password" autofocus required>
+  <button id="b" type="submit">Log in</button>
+  <div class="error" id="e" role="alert"></div>
+</form>
+<script>
+  const f = document.getElementById('f'), p = document.getElementById('p'), b = document.getElementById('b'), e = document.getElementById('e');
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    b.disabled = true;
+    e.textContent = '';
+    try {
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: p.value }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) { location.replace('/'); return; }
+      e.textContent = data.error || 'Log in failed.';
+      p.select();
+    } catch {
+      e.textContent = 'The server cannot be reached.';
+    }
+    b.disabled = false;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+#!/bin/sh
+# nginx as the pretend container "web-nginx" sees it: its config is /etc/nginx-box (= /srv/box/nginx on the server)
+if [ "$1" = "-V" ] || [ "$1" = "-v" ]; then /usr/sbin/nginx "$@" 2>&1 | sed 's#--conf-path=/etc/nginx/nginx.conf#--conf-path=/etc/nginx-box/nginx.conf#; s#--pid-path=/run/nginx.pid#--pid-path=/run/nginx-box.pid#' >&2; exit 0; fi
+exec /usr/sbin/nginx -c /etc/nginx-box/nginx.conf "$@"

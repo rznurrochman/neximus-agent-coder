@@ -1,0 +1,8 @@
+# The vendored Raven, built by scripts/build-raven.sh, linked statically (one binary, nothing to install with it).
+[env]
+RAVEN_LIB_DIR = { value = "target/raven", relative = true }
+RAVEN_STATIC = "1"
+
+# lld links the debug binary several times faster than the default linker
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]

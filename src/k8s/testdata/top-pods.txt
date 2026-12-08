@@ -1,0 +1,5 @@
+web-7d4b9c8f6-x2k4p      12m    64Mi
+web-7d4b9c8f6-q9m2z      48m    80Mi
+api-5f6c7d8e9-abcde      1m     12Mi
+db-0                     250m   512Mi
+setup-xyz                0m     3Mi

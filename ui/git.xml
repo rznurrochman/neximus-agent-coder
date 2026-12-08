@@ -1,0 +1,36 @@
+<!-- The Git menu (legacy/public/js/gitk/menu.js): the repositories on the left (every agent's folder, plus folders
+     added or cloned here), the open ones as tabs, and the GitHub account. Each tab is a repository view
+     (ui/git-view.xml, src/gitkit/view.rs). src/views/gitmenu.rs fills it. -->
+<Splitter Name="gitm.split" MinPaneSize="150">
+    <Border Name="gitm.side" Class="panel" Padding="8" Slot.Fill="0.22">
+        <VBox Spacing="6">
+            <WrapBox Name="gitm.head" Spacing="6">
+                <Label Text="Repositories" TextSize="15" Slot.VAlign="Center"/>
+                <Label Name="gitm.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                <Button Text="+ Repository" Style="Primary" Tooltip="Open a folder, or clone a repository" OnClicked="gitm.add"/>
+            </WrapBox>
+            <TextInput Name="gitm.filter" Placeholder="Filter repositories…"/>
+            <Label Name="gitm.nogit" Class="bad" Wrap="true" Visibility="Collapsed" Text="git was not found on this machine. Install it and restart Neximus."/>
+            <TreeView Name="gitm.list" Slot.Fill="1"/>
+            <Button Name="gitm.gh" Text="&#xf09b; Connect GitHub" Style="Flat" Tooltip="Pull requests, HTTPS push / pull" OnClicked="gitm.github"/>
+        </VBox>
+    </Border>
+    <VBox Spacing="0" Slot.Fill="0.78">
+        <HBox Name="gitm.narrow" Spacing="6" Visibility="Collapsed" Slot.Padding="6,4">
+            <Button Name="gitm.toggle" Text="&#xf0c9; Repositories" Style="Flat" OnClicked="gitm.toggle"/>
+            <Spacer Slot.Fill="1"/>
+            <Button Text="+ Repository" Style="Flat" OnClicked="gitm.add"/>
+        </HBox>
+        <Overlay Slot.Fill="1">
+            <TabView Name="gitm.tabs"/>
+            <Border Name="gitm.welcome" Class="panel" Padding="24" Visibility="Collapsed">
+                <VBox Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center">
+                    <Label Text="&#xf126;" TextSize="34" Class="muted" Slot.HAlign="Center"/>
+                    <Label Text="Git" TextSize="18" Slot.HAlign="Center"/>
+                    <Label Class="muted" Wrap="true" MaxWidth="420" Text="Pick a repository on the left: the folder of an agent, or one you add with + Repository (open a folder or clone from a URL)." Slot.HAlign="Center"/>
+                    <Button Text="+ Repository" Style="Primary" OnClicked="gitm.add" Slot.HAlign="Center"/>
+                </VBox>
+            </Border>
+        </Overlay>
+    </VBox>
+</Splitter>

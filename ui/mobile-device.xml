@@ -1,0 +1,24 @@
+<!-- Settings > Phone, at the top, in the Android app (src/mobile/mod.rs): this phone's own settings. -->
+<Border Class="card" Padding="14">
+    <VBox Spacing="8">
+        <WrapBox Spacing="8">
+            <Label Text="&#xf10b;" TextSize="18" Class="title" Slot.VAlign="Center"/>
+            <Label Text="This device" TextSize="15" Slot.VAlign="Center"/>
+        </WrapBox>
+        <Label Name="md.server" Class="muted" Wrap="true" Text=""/>
+        <Checkbox Name="md.notify" Style="Switch" Text="Notifications" Tooltip="From the server, as Android notifications" OnChanged="md.notify"/>
+        <VBox Name="md.kinds" Spacing="4" Slot.Padding="24,0,0,0"/>
+        <Checkbox Name="md.background" Style="Switch" Text="Keep connected in the background" Tooltip="Notifications also while the app is closed (a permanent &quot;Connected&quot; notification)" OnChanged="md.notify"/>
+        <Checkbox Name="md.lock" Style="Switch" Text="App lock" Tooltip="Fingerprint, face or the device PIN to open the app" OnChanged="md.lock"/>
+        <WrapBox Spacing="8" Slot.Padding="24,0,0,0">
+            <Label Class="dim" Text="Lock after" Slot.VAlign="Center"/>
+            <ComboBox Name="md.after" MinWidth="140"/>
+        </WrapBox>
+        <Checkbox Name="md.vault" Style="Switch" Text="Before Vault values" Tooltip="Fingerprint before a Vault value is shown or copied" OnChanged="md.lock"/>
+        <Label Name="md.error" Class="bad" Wrap="true" Text=""/>
+        <WrapBox Spacing="8">
+            <Button Text="&#xf029;  Scan a new QR code" Tooltip="The server or PC has a new address (another Cloudflare Tunnel, another Wi-Fi): this phone stays paired" OnClicked="md.rescan"/>
+            <Button Text="Disconnect from this server" Class="danger" Style="Flat" OnClicked="md.disconnect"/>
+        </WrapBox>
+    </VBox>
+</Border>

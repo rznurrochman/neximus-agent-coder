@@ -1,0 +1,76 @@
+<!-- The Services menu (#view-services of legacy/public/index.html): the server bar, the panel shown while not
+     connected, and the services (or timers) of the machine with what can be done to the selected one. -->
+<VBox Spacing="10">
+    <Border Class="panel" Padding="10,6">
+        <WrapBox Spacing="8">
+            <Label Name="svc.dot" Text="●" Slot.VAlign="Center"/>
+            <ComboBox Name="svc.host" MinWidth="220" Tooltip="A saved SSH server running Linux, or this machine"/>
+            <Label Name="svc.status" Text="not connected" Slot.VAlign="Center"/>
+            <Label Name="svc.info" Class="mono" Text="" Slot.VAlign="Center"/>
+            <Button Name="svc.sudo" Text="sudo" Tooltip="Type the sudo password for changes that need root (kept in memory until you disconnect)"/>
+            <Button Name="svc.connect" Text="Connect" Style="Primary"/>
+        </WrapBox>
+    </Border>
+
+    <Border Name="svc.offline" Class="panel" Padding="24" Visibility="Collapsed" Slot.Fill="1">
+        <VBox Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="560">
+            <Label Name="svc.off.title" TextSize="16" Text="" Wrap="true"/>
+            <Label Name="svc.off.text" Class="dim" Text="" Wrap="true"/>
+            <WrapBox Spacing="8"><Button Name="svc.off.connect" Text="Connect" Style="Primary"/><Button Name="svc.off.ssh" Text="Open the SSH menu"/></WrapBox>
+            <Label Name="svc.off.error" Class="bad" Text="" Wrap="true"/>
+            <Label Name="svc.off.note" Class="muted" Text="" Wrap="true"/>
+        </VBox>
+    </Border>
+
+    <Border Name="svc.main" Class="panel" Padding="12" Slot.Fill="1">
+        <VBox Spacing="8">
+            <WrapBox Spacing="8">
+                <TextInput Name="svc.search" Placeholder="Search name or description..." Width="260" Tooltip="Search (Ctrl+F)"/>
+                <ComboBox Name="svc.scope" Tooltip="System services (root) or the SSH user's own services; or their timers"
+                          Items="System services|User services (--user)|System timers|User timers (--user)"/>
+                <HBox Name="svc.sortbox" Slot.VAlign="Center"/>
+                <WrapBox Name="svc.filters" Spacing="4"/>
+                <Button Name="svc.refresh" Text="&#xf021;" Tooltip="Refresh (F5)"/>
+                <Button Name="svc.new" Text="+ New service" Style="Primary" Tooltip="New service (Ctrl+N)"/>
+            </WrapBox>
+            <Label Name="svc.note" Class="muted" Text="" Wrap="true" Visibility="Collapsed"/>
+            <Label Name="svc.empty" Class="dim" Text="" Wrap="true" Visibility="Collapsed"/>
+            <!-- the bulk selection: "Select all" and the action bar (src/views/bulk.rs) -->
+            <VBox Name="svc.bulk" Visibility="Collapsed"/>
+            <!-- shimmering rows while the list is read (src/views/services.rs) -->
+            <VBox Name="svc.skel" Visibility="Collapsed"/>
+            <Table Name="svc.table" Striped="true" Slot.Fill="1">
+                <Column Header="Service" Width="230"/>
+                <Column Header="State" Width="90"/>
+                <Column Header="Sub" Width="80"/>
+                <Column Header="At boot" Width="90"/>
+                <Column Header="Description" Width="200" Fill="1"/>
+            </Table>
+            <Table Name="svc.timers" Striped="true" Slot.Fill="1" Visibility="Collapsed">
+                <Column Header="Timer" Width="230"/>
+                <Column Header="State" Width="80"/>
+                <Column Header="Next run" Width="150"/>
+                <Column Header="Left" Width="90"/>
+                <Column Header="Last run" Width="150"/>
+                <Column Header="At boot" Width="80"/>
+                <Column Header="Activates" Width="200" Fill="1"/>
+            </Table>
+            <Border Class="card" Padding="8">
+                <VBox Spacing="6">
+                    <Label Name="svc.sel" Text="Select a service: double-click it for its status and logs, right-click it for its actions." Class="dim" Wrap="true"/>
+                    <WrapBox Name="svc.actions" Spacing="6">
+                        <Button Name="svc.a.start" Text="&#xf04b; Start" Style="Primary"/>
+                        <Button Name="svc.a.stop" Text="&#xf04d; Stop"/>
+                        <Button Name="svc.a.restart" Text="&#xf021; Restart"/>
+                        <Button Name="svc.a.enable" Text="Enable"/>
+                        <Button Name="svc.a.disable" Text="Disable"/>
+                        <Button Name="svc.a.unmask" Text="Unmask"/>
+                        <Button Name="svc.a.logs" Text="Status &amp; logs"/>
+                        <Button Name="svc.a.edit" Text="&#xf040; Edit"/>
+                        <Button Name="svc.a.delete" Text="&#xf1f8; Delete" Class="danger"/>
+                    </WrapBox>
+                </VBox>
+            </Border>
+        </VBox>
+    </Border>
+</VBox>

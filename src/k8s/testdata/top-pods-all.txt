@@ -1,0 +1,3 @@
+kube-system   coredns-5d78c9869d-abcd1   3m     18Mi
+shop          db-0                       250m   512Mi
+shop          web-7d4b9c8f6-x2k4p        12m    64Mi

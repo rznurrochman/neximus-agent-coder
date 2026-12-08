@@ -1,0 +1,11 @@
+#!/bin/sh
+# A fake docker for the live test: one pretend cloudflared container (listed once /root/docker-on exists).
+echo "$*" >> /var/log/fake-docker.log
+case "$1" in
+  ps) [ -f /root/docker-on ] && echo '{"Command":"\"cloudflared tunnel…\"","ID":"abc123","Image":"cloudflare/cloudflared:latest","Names":"cf-local","State":"running","Status":"Up 2 hours"}'; exit 0 ;;
+  inspect) [ "$2" = cf-local ] && cat /opt/fake/inspect-cf-local.json; exit 0 ;;
+  exec) shift; shift; exec "$@" ;;
+  restart|start|stop) echo "$2"; exit 0 ;;
+  port) exit 0 ;;
+esac
+exit 0

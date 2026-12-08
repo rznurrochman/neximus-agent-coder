@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- dark: no white flash before the first frame -->
+    <color name="launch_bg">#FF01030A</color>
+</resources>

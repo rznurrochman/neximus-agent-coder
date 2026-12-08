@@ -1,0 +1,42 @@
+#!/bin/sh
+# A pretend Docker: two containers, "web-nginx" (an nginx whose config folder is mounted from /srv/box/nginx) and
+# "my-npm" (an existing Nginx Proxy Manager whose API is published on 127.0.0.1:81, served by mock-npm.py).
+NGX=1111111111111111111111111111111111111111111111111111111111111111
+NPM=2222222222222222222222222222222222222222222222222222222222222222
+inspect_one() {
+  case "$1" in
+    web-nginx|$NGX|1111*) cat <<J
+{"Id":"$NGX","Name":"/web-nginx","Config":{"Image":"nginx:1.27","Cmd":["nginx","-g","daemon off;"],"Env":["PATH=/usr/sbin"],"Labels":{"com.docker.compose.project":"web"}},"State":{"Status":"running","Running":true,"Pid":1},"HostConfig":{"NetworkMode":"web_default","PortBindings":{"443/tcp":[{"HostIp":"","HostPort":"443"}],"8080/tcp":[{"HostIp":"","HostPort":"8080"}]}},"Mounts":[{"Type":"bind","Source":"/srv/box/nginx","Destination":"/etc/nginx-box","RW":true}],"NetworkSettings":{"IPAddress":"","Ports":{"443/tcp":[{"HostIp":"0.0.0.0","HostPort":"443"}],"8080/tcp":[{"HostIp":"0.0.0.0","HostPort":"8080"}]},"Networks":{"web_default":{"IPAddress":"172.18.0.2"}}}}
+J
+    ;;
+    my-npm|$NPM|2222*) cat <<J
+{"Id":"$NPM","Name":"/my-npm","Config":{"Image":"jc21/nginx-proxy-manager:2.12.1","Cmd":null,"Env":["DISABLE_IPV6=true"]},"State":{"Status":"running","Running":true,"Pid":1},"HostConfig":{"NetworkMode":"bridge","PortBindings":{"80/tcp":[{"HostIp":"","HostPort":"80"}],"81/tcp":[{"HostIp":"127.0.0.1","HostPort":"81"}]}},"Mounts":[{"Type":"bind","Source":"/srv/npm/data","Destination":"/data","RW":true}],"NetworkSettings":{"IPAddress":"172.17.0.3","Ports":{"80/tcp":[{"HostIp":"0.0.0.0","HostPort":"80"}],"81/tcp":[{"HostIp":"127.0.0.1","HostPort":"81"}]},"Networks":{"bridge":{"IPAddress":"172.17.0.3"}}}}
+J
+    ;;
+    *) return 1 ;;
+  esac
+}
+cmd=$1; shift
+case "$cmd" in
+  ps)
+    echo "{\"Command\":\"\\\"/docker-entrypoint.sh nginx -g 'daemon off;'\\\"\",\"ID\":\"$NGX\",\"Image\":\"nginx:1.27\",\"Names\":\"web-nginx\",\"Ports\":\"0.0.0.0:443->443/tcp\",\"State\":\"running\",\"Status\":\"Up 2 hours\"}"
+    echo "{\"Command\":\"\\\"/init\\\"\",\"ID\":\"$NPM\",\"Image\":\"jc21/nginx-proxy-manager:2.12.1\",\"Names\":\"my-npm\",\"Ports\":\"0.0.0.0:80->80/tcp, 127.0.0.1:81->81/tcp\",\"State\":\"running\",\"Status\":\"Up 2 hours\"}"
+    echo "{\"Command\":\"\\\"redis-server\\\"\",\"ID\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"Image\":\"redis:7\",\"Names\":\"cache\",\"Ports\":\"\",\"State\":\"running\",\"Status\":\"Up 2 hours\"}"
+    ;;
+  inspect)
+    while [ "${1#-}" != "$1" ]; do shift; done
+    echo "["; first=1
+    for n in "$@"; do [ $first = 1 ] || echo ","; first=0; inspect_one "$n" || { echo "Error: No such object: $n" >&2; exit 1; }; done
+    echo "]"
+    ;;
+  exec)
+    while [ "${1#-}" != "$1" ]; do shift; done
+    name=$1; shift
+    case "$name" in
+      web-nginx|1111*) PATH=/opt/box/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin exec "$@" ;;
+      *) exec "$@" ;;
+    esac
+    ;;
+  logs) echo "[my-npm] log line" ;;
+  *) echo "fake docker: $cmd not supported" >&2; exit 1 ;;
+esac

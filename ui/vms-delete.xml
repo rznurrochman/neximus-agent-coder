@@ -1,0 +1,10 @@
+<!-- Deleting a VM (src/views/vms.rs, delete_vm()). -->
+<Border Class="dialog panel" Padding="18" Width="440">
+  <VBox Spacing="10">
+    <Label Name="vms.x.title" Text="" TextSize="16"/>
+    <Label Name="vms.x.text" Class="dim" Wrap="true" Text=""/>
+    <Checkbox Name="vms.x.keep" Text="Keep the disk images" Checked="true"/>
+    <Label Name="vms.x.disks" Class="mono" Wrap="true" Text=""/>
+    <HBox Spacing="8"><Spacer Slot.Fill="1"/><Button Text="Cancel" OnClicked="dialog.cancel"/><Button Text="Delete" Class="danger" Style="Primary" OnClicked="dialog.ok"/></HBox>
+  </VBox>
+</Border>

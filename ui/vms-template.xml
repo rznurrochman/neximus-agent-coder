@@ -1,0 +1,36 @@
+<!-- A VM from a cloud image (src/views/vms.rs, templates()): the image is downloaded once into the VMs folder, the
+     disk is a copy (or a qcow2 overlay) of it, and a cloud-init seed sets the user, the password or SSH key, the
+     host name and packages. -->
+<Border Class="dialog panel" Padding="18" Width="560" Name="vms.t.root">
+  <ScrollBox Name="vms.t.scroll" Height="560">
+    <VBox Spacing="9" Slot.Padding="0,0,8,0">
+      <Label Text="New VM from a template" TextSize="17"/>
+      <Label Name="vms.t.where" Class="dim" Wrap="true" Text=""/>
+      <Label Text="Image" Class="dim"/>
+      <ComboBox Name="vms.t.image"/>
+      <Label Name="vms.t.imageinfo" Class="muted" Wrap="true" Text=""/>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="Name" Class="dim"/><TextInput Name="vms.t.name" Width="200"/></VBox>
+        <VBox Spacing="4"><Label Text="Host name" Class="dim"/><TextInput Name="vms.t.hostname" Width="180"/></VBox>
+      </WrapBox>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="User" Class="dim"/><TextInput Name="vms.t.user" Width="140"/></VBox>
+        <VBox Spacing="4"><Label Text="Password (optional)" Class="dim"/><TextInput Name="vms.t.password" Password="true" Width="180"/></VBox>
+      </WrapBox>
+      <Checkbox Name="vms.t.key" Text="Log in with my SSH key" Checked="true"/>
+      <Label Name="vms.t.keyinfo" Class="muted" Wrap="true" Text=""/>
+      <Label Text="Packages to install (space separated)" Class="dim"/>
+      <TextInput Name="vms.t.packages" Placeholder="e.g. git curl htop"/>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="vCPUs" Class="dim"/><TextInput Name="vms.t.cpus" Text="2" Width="70"/></VBox>
+        <VBox Spacing="4"><Label Text="Memory (MiB)" Class="dim"/><TextInput Name="vms.t.mem" Text="2048" Width="100"/></VBox>
+        <VBox Spacing="4"><Label Text="Disk (GiB)" Class="dim"/><TextInput Name="vms.t.disk" Text="20" Width="80"/></VBox>
+        <VBox Spacing="4"><Label Text="SSH port" Class="dim"/><TextInput Name="vms.t.sshport" Width="80"/></VBox>
+      </WrapBox>
+      <Checkbox Name="vms.t.start" Text="Start it when it is ready" Checked="true"/>
+      <Label Name="vms.t.seedinfo" Class="muted" Wrap="true" Text=""/>
+      <Label Name="vms.t.error" Class="bad" Wrap="true" Text="" Visibility="Collapsed"/>
+      <HBox Spacing="8"><Spacer Slot.Fill="1"/><Button Text="Cancel" OnClicked="dialog.cancel"/><Button Text="Create" Style="Primary" OnClicked="vms.t.create"/></HBox>
+    </VBox>
+  </ScrollBox>
+</Border>

@@ -1,0 +1,92 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "Deployment",
+   "metadata": {
+    "name": "web",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-web",
+    "namespace": "shop"
+   },
+   "spec": {
+    "replicas": 2,
+    "template": {
+     "spec": {
+      "containers": [
+       {
+        "name": "web",
+        "image": "ghcr.io/acme/web:1.4"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "replicas": 2,
+    "readyReplicas": 2,
+    "updatedReplicas": 2,
+    "availableReplicas": 2
+   }
+  },
+  {
+   "kind": "Deployment",
+   "metadata": {
+    "name": "api",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-api",
+    "namespace": "shop"
+   },
+   "spec": {
+    "replicas": 1,
+    "template": {
+     "spec": {
+      "containers": [
+       {
+        "name": "api",
+        "image": "ghcr.io/acme/api:2.0"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "replicas": 1,
+    "updatedReplicas": 1,
+    "availableReplicas": 0
+   }
+  },
+  {
+   "kind": "Deployment",
+   "metadata": {
+    "name": "worker",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-worker",
+    "namespace": "shop"
+   },
+   "spec": {
+    "replicas": 3,
+    "template": {
+     "spec": {
+      "containers": [
+       {
+        "name": "worker",
+        "image": "ghcr.io/acme/worker:0.9"
+       }
+      ]
+     }
+    }
+   },
+   "status": {
+    "replicas": 3,
+    "readyReplicas": 1,
+    "updatedReplicas": 3,
+    "availableReplicas": 1
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

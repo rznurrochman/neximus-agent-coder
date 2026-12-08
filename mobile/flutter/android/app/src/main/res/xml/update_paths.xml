@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the update's FileProvider (AndroidManifest.xml, authority <package>.updates) may give out: only the APKs the
+     app downloaded into <cache>/updates (lib/core/update.dart). -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>

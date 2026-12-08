@@ -1,0 +1,45 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "Certificate",
+   "metadata": {
+    "name": "shop-tls",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-shop-tls",
+    "namespace": "shop"
+   },
+   "status": {
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True",
+      "reason": "Ready"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "Certificate",
+   "metadata": {
+    "name": "api-tls",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-api-tls",
+    "namespace": "shop"
+   },
+   "status": {
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "False",
+      "reason": "Pending"
+     }
+    ]
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

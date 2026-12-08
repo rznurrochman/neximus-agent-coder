@@ -1,0 +1,39 @@
+<!-- The New / Edit cron job dialog (#cron-dialog of legacy/public/index.html), with a schedule builder: the five
+     fields of the schedule, the presets, and the schedule in words with its next runs. -->
+<Border Name="cd.root" Class="dialog panel" Padding="16" Width="600">
+    <VBox Spacing="10">
+        <Label Name="cd.title" Text="New cron job" TextSize="16"/>
+        <ScrollBox Name="cd.scroll" Height="520">
+            <VBox Spacing="8" Slot.Padding="0,0,10,0">
+                <Label Class="dim" Text="Name (optional, saved as a comment line above the job)"/>
+                <TextInput Name="cd.name" Placeholder="e.g. Nightly backup"/>
+                <Label Class="dim" Text="Schedule (minute hour day month weekday, or @reboot, @daily, ...)"/>
+                <TextInput Name="cd.schedule" Placeholder="e.g. 0 2 * * *"/>
+                <WrapBox Spacing="6">
+                    <VBox Spacing="2" Width="96"><Label Class="muted" Text="Minute"/><TextInput Name="cd.f0" Placeholder="0-59"/></VBox>
+                    <VBox Spacing="2" Width="96"><Label Class="muted" Text="Hour"/><TextInput Name="cd.f1" Placeholder="0-23"/></VBox>
+                    <VBox Spacing="2" Width="96"><Label Class="muted" Text="Day"/><TextInput Name="cd.f2" Placeholder="1-31"/></VBox>
+                    <VBox Spacing="2" Width="96"><Label Class="muted" Text="Month"/><TextInput Name="cd.f3" Placeholder="1-12"/></VBox>
+                    <VBox Spacing="2" Width="96"><Label Class="muted" Text="Weekday"/><TextInput Name="cd.f4" Placeholder="0-7, mon"/></VBox>
+                </WrapBox>
+                <WrapBox Name="cd.presets" Spacing="4"/>
+                <Label Name="cd.preview" Text="" Wrap="true"/>
+                <VBox Name="cd.user.field" Spacing="4">
+                    <Label Class="dim" Text="Run as user"/>
+                    <ComboBox Name="cd.user"/>
+                </VBox>
+                <Label Class="dim" Text="Command"/>
+                <TextInput Name="cd.command" Placeholder="e.g. /usr/local/bin/backup.sh >> /var/log/backup.log 2>&amp;1"/>
+                <Checkbox Name="cd.enabled" Text="Enabled (a disabled job stays in the file as a comment)" Checked="true"/>
+                <Label Class="muted" Wrap="true" Text="cron runs commands with a short PATH and without your shell profile, so use full paths. Write a literal % as \%."/>
+                <Label Name="cd.target" Class="muted" Text="" Wrap="true"/>
+            </VBox>
+        </ScrollBox>
+        <Label Name="cd.error" Class="bad" Text="" Wrap="true"/>
+        <HBox Spacing="8">
+            <Spacer Slot.Fill="1"/>
+            <Button Name="cd.cancel" Text="Cancel"/>
+            <Button Name="cd.save" Text="Save" Style="Primary"/>
+        </HBox>
+    </VBox>
+</Border>

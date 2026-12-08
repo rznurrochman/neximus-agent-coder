@@ -1,0 +1,24 @@
+<!-- The Android app's first screen (src/mobile/mod.rs): pair this phone with a Neximus server or PC. -->
+<Border Class="dialog panel" Padding="18" MaxWidth="460">
+    <VBox Spacing="10">
+        <WrapBox Spacing="8">
+            <Label Text="&#9672;" TextSize="22" Class="title" Slot.VAlign="Center"/>
+            <Label Text="Neximus" Font="fonts/Exo2-SemiBold.ttf" TextSize="20" Slot.VAlign="Center"/>
+        </WrapBox>
+        <Label Class="muted" Wrap="true" Text="Connect this phone to Neximus: on a server, open Settings &gt; Mobile app in the web version; on a PC, open Settings &gt; Phone in the desktop app. Then scan its QR code."/>
+        <Button Name="mc.scan" Text="&#xf029;  Scan QR code" Style="Primary" OnClicked="mc.scan"/>
+        <Label Class="dim" Text="or with the address and password of a server" Wrap="true"/>
+        <VBox Spacing="4">
+            <Label Class="dim" Text="Server address"/>
+            <TextInput Name="mc.url" Placeholder="https://nx.example.com"/>
+        </VBox>
+        <VBox Spacing="4">
+            <Label Class="dim" Text="Password"/>
+            <TextInput Name="mc.pass" Password="true"/>
+        </VBox>
+        <Button Name="mc.login" Text="Connect with password" OnClicked="mc.login"/>
+        <Label Name="mc.busy" Class="muted" Wrap="true" Text=""/>
+        <Label Name="mc.error" Class="bad" Wrap="true" Text=""/>
+        <Label Name="mc.foot" Class="muted" Text=""/>
+    </VBox>
+</Border>

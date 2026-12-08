@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Neximus Agent Coder
+Comment=Dashboard for AI coding agents, servers and databases
+Exec=neximus %U
+Icon=neximus
+Terminal=false
+Categories=Development;
+StartupWMClass=neximus

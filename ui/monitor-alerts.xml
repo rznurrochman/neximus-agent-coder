@@ -1,0 +1,35 @@
+<!-- The alert rules of the Monitor menu (#mon-alerts-dialog of legacy/public/index.html). The rules are rows built
+     by src/views/monitor.rs. -->
+<Border Name="ma.root" Class="dialog panel" Padding="16" Width="760">
+    <VBox Spacing="10">
+        <Label Text="Monitor alerts" TextSize="16"/>
+        <Label Class="muted" Wrap="true" Text="Checked by Neximus on every sample of a monitored machine, also while this menu is closed. A rule fires when the value stays above its limit for the given minutes; you get a message here and, when on, a desktop notification."/>
+        <ScrollBox Name="ma.scroll" Height="300">
+            <VBox Name="ma.rules" Spacing="6" Slot.Padding="0,0,10,0"/>
+        </ScrollBox>
+        <HBox Spacing="8">
+            <Button Name="ma.add" Text="+ Add rule"/>
+            <!-- after a rule is removed: put it back (src/views/monitor.rs) -->
+            <HBox Name="ma.undo" Spacing="8" Visibility="Collapsed">
+                <Label Name="ma.undo.text" Class="dim" Text="" Slot.VAlign="Center"/>
+                <Button Name="ma.undo.btn" Text="&#xf0e2;  Undo" Style="Flat"/>
+            </HBox>
+        </HBox>
+        <WrapBox Spacing="16">
+            <VBox Spacing="4" Width="220">
+                <Label Class="dim" Text="Keep history for (days, 1 to 90)"/>
+                <TextInput Name="ma.retention" Text="7"/>
+            </VBox>
+            <VBox Spacing="4">
+                <Label Class="dim" Text="Desktop notifications"/>
+                <Checkbox Name="ma.notify" Text="Show a notification when an alert fires or clears" Style="Switch"/>
+            </VBox>
+        </WrapBox>
+        <Label Name="ma.error" Class="bad" Text="" Wrap="true"/>
+        <HBox Spacing="8">
+            <Spacer Slot.Fill="1"/>
+            <Button Name="ma.cancel" Text="Cancel"/>
+            <Button Name="ma.save" Text="Save" Style="Primary"/>
+        </HBox>
+    </VBox>
+</Border>

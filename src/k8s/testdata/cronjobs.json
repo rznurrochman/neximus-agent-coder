@@ -1,0 +1,39 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "CronJob",
+   "metadata": {
+    "name": "report",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-report",
+    "namespace": "shop"
+   },
+   "spec": {
+    "schedule": "0 * * * *",
+    "suspend": false
+   },
+   "status": {
+    "lastScheduleTime": "2026-11-15T09:00:00Z"
+   }
+  },
+  {
+   "kind": "CronJob",
+   "metadata": {
+    "name": "cleanup",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-cleanup",
+    "namespace": "shop"
+   },
+   "spec": {
+    "schedule": "30 3 * * *",
+    "suspend": true
+   },
+   "status": {}
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

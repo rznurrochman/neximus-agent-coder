@@ -1,0 +1,97 @@
+<!-- The Files menu (legacy/public/index.html #view-files): this machine on the left, a saved server on the right
+     (SFTP / FTP / FTPS), the transfers at the bottom. src/views/files.rs fills it. On a narrow window the two panels
+     stack. Both panels have the same parts: files.l.* (local) and files.r.* (remote). -->
+<VBox Spacing="10">
+    <Border Class="panel" Padding="10,8">
+        <WrapBox Spacing="8">
+            <Label Name="files.dot" Text="●" Slot.VAlign="Center"/>
+            <ComboBox Name="files.server" MinWidth="240" Tooltip="Saved server"/>
+            <Label Name="files.proto" Class="dim" Text="" Slot.VAlign="Center"/>
+            <Label Name="files.status" Class="muted" Text="" Slot.VAlign="Center"/>
+            <Label Name="files.url" Class="mono" Text="" Slot.VAlign="Center"/>
+            <Button Name="files.connect" Text="Connect" Style="Primary" OnClicked="files.connect"/>
+        </WrapBox>
+    </Border>
+    <Splitter Name="files.split" Orientation="Vertical" MinPaneSize="120" Slot.Fill="1">
+        <Splitter Name="files.panes" MinPaneSize="200" Slot.Fill="0.7">
+            <Border Class="panel" Padding="8" Slot.Fill="0.5">
+                <VBox Spacing="6">
+                    <HBox Spacing="6">
+                        <Label Name="files.l.title" Text="This machine" TextSize="15" Slot.VAlign="Center"/>
+                        <Label Name="files.l.where" Class="dim" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+                        <Button Name="files.l.root" Text="root: off" Style="Flat" OnClicked="files.root" Visibility="Collapsed"/>
+                    </HBox>
+                    <HBox Spacing="3">
+                        <Button Text="&#xf062;" Style="Flat" Tooltip="Up one folder (Backspace)" OnClicked="files.up:l"/>
+                        <Button Text="~" Style="Flat" Tooltip="Home folder" OnClicked="files.home:l"/>
+                        <TextInput Name="files.l.path" Placeholder="This machine" Slot.Fill="1"/>
+                        <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh (F5)" OnClicked="files.refresh:l"/>
+                        <Button Text="+ Folder" Style="Flat" Tooltip="New folder" OnClicked="files.mkdir:l"/>
+                    </HBox>
+                    <Label Name="files.l.head" Class="mono" Text=""/>
+                    <Overlay Slot.Fill="1">
+                        <TreeView Name="files.l.list"/>
+                        <ScrollBox Name="files.l.skel" Visibility="Collapsed"/>
+                        <VBox Name="files.l.empty" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center" Visibility="Collapsed">
+                            <Label Name="files.l.empty-text" Class="dim" Wrap="true" TextAlign="Center" Text="" Slot.HAlign="Center"/>
+                        </VBox>
+                    </Overlay>
+                    <WrapBox Spacing="3">
+                        <Label Name="files.l.sel" Class="dim" Text="" Slot.VAlign="Center"/>
+                        <Button Name="files.upload" Text="Upload &#x25b6;" Style="Primary" Tooltip="Upload the selected local items to the remote folder" OnClicked="files.upload"/>
+                        <Button Text="Edit" Style="Flat" Tooltip="Edit the selected text file (F4)" OnClicked="files.edit:l"/>
+                        <Button Text="Rename" Style="Flat" Tooltip="Rename in place (F2, or click a selected name again)" OnClicked="files.rename:l"/>
+                        <Button Text="Chmod" Style="Flat" Tooltip="Change permissions" OnClicked="files.chmod:l"/>
+                        <Button Text="Delete" Style="Flat" Class="danger" Tooltip="Move to the Trash (Del)" OnClicked="files.delete:l"/>
+                    </WrapBox>
+                </VBox>
+            </Border>
+            <Border Class="panel" Padding="8" Slot.Fill="0.5">
+                <VBox Spacing="6">
+                    <HBox Spacing="6">
+                        <Label Text="Server" TextSize="15" Slot.VAlign="Center"/>
+                        <Label Name="files.r.where" Class="dim" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+                    </HBox>
+                    <HBox Spacing="3">
+                        <Button Text="&#xf062;" Style="Flat" Tooltip="Up one folder (Backspace)" OnClicked="files.up:r"/>
+                        <Button Text="~" Style="Flat" Tooltip="Start folder" OnClicked="files.home:r"/>
+                        <TextInput Name="files.r.path" Placeholder="/" Slot.Fill="1"/>
+                        <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh (F5)" OnClicked="files.refresh:r"/>
+                        <Button Text="+ Folder" Style="Flat" Tooltip="New folder" OnClicked="files.mkdir:r"/>
+                    </HBox>
+                    <Label Name="files.r.head" Class="mono" Text=""/>
+                    <Overlay Slot.Fill="1">
+                        <TreeView Name="files.r.list"/>
+                        <ScrollBox Name="files.r.skel" Visibility="Collapsed"/>
+                        <VBox Name="files.r.empty" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center" Visibility="Collapsed">
+                            <Label Name="files.r.empty-text" Class="dim" Wrap="true" TextAlign="Center" Text="" Slot.HAlign="Center"/>
+                            <Button Name="files.r.empty-connect" Text="Connect" Style="Primary" OnClicked="files.connect" Slot.HAlign="Center"/>
+                            <Label Name="files.r.error" Class="bad" Wrap="true" TextAlign="Center" Text="" Slot.HAlign="Center"/>
+                        </VBox>
+                    </Overlay>
+                    <WrapBox Spacing="3">
+                        <Label Name="files.r.sel" Class="dim" Text="" Slot.VAlign="Center"/>
+                        <Button Name="files.download" Text="&#x25c0; Download" Style="Primary" Tooltip="Download the selected remote items to the local folder" OnClicked="files.download"/>
+                        <Button Text="Edit" Style="Flat" Tooltip="Edit the selected text file (F4)" OnClicked="files.edit:r"/>
+                        <Button Text="Rename" Style="Flat" Tooltip="Rename in place (F2, or click a selected name again)" OnClicked="files.rename:r"/>
+                        <Button Text="Chmod" Style="Flat" Tooltip="Change permissions" OnClicked="files.chmod:r"/>
+                        <Button Text="Delete" Style="Flat" Class="danger" Tooltip="Delete from the server (Del)" OnClicked="files.delete:r"/>
+                    </WrapBox>
+                </VBox>
+            </Border>
+        </Splitter>
+        <Border Name="files.transfers" Class="panel" Padding="10" Slot.Fill="0.3">
+            <VBox Spacing="6">
+                <WrapBox Spacing="10">
+                    <Label Text="Transfers" TextSize="15" Slot.VAlign="Center"/>
+                    <Label Name="files.rate-up" Class="dim" Text="&#x25b2; 0 B/s" Tooltip="Total upload speed" Slot.VAlign="Center"/>
+                    <Label Name="files.rate-down" Class="dim" Text="&#x25bc; 0 B/s" Tooltip="Total download speed" Slot.VAlign="Center"/>
+                    <Label Name="files.summary" Class="muted" Text="" Slot.VAlign="Center"/>
+                    <Button Name="files.clear" Text="Clear finished" Style="Flat" OnClicked="files.clear"/>
+                </WrapBox>
+                <Custom Name="files.road" Height="64"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="files.jobs" Spacing="4"/></ScrollBox>
+            </VBox>
+        </Border>
+    </Splitter>
+</VBox>

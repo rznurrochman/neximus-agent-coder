@@ -1,0 +1,126 @@
+<!-- The Tools menu: a project at the top, then ports and processes, the tasks of the project (test / build) in a
+     terminal, an HTTP client and the .env files with an encrypted vault. src/views/tools.rs fills it. -->
+<Border Class="panel" Padding="12" Name="tools.root">
+    <VBox Spacing="10">
+        <HBox Spacing="8">
+            <Label Text="Project" Class="dim" Slot.VAlign="Center"/>
+            <ComboBox Name="tools.project" Slot.Fill="1"/>
+            <Button Text="&#xf07c;" Style="Flat" Tooltip="Open the folder in the file manager" OnClicked="tools.folder"/>
+            <Button Name="tools.refreshb" Text="&#xf021;" Style="Flat" Tooltip="Refresh" OnClicked="tools.refresh"/>
+        </HBox>
+        <TabView Name="tools.tabs" Slot.Fill="1">
+
+            <!-- 1. ports and processes -->
+            <VBox Slot.Title="Ports" Spacing="8">
+                <WrapBox Spacing="10" Slot.Padding="0,8,0,0">
+                    <TextInput Name="tools.ports.q" Placeholder="Filter: port, program, folder…" Width="240"/>
+                    <Checkbox Name="tools.ports.mine" Text="Only this project"/>
+                    <Checkbox Name="tools.ports.udp" Text="UDP"/>
+                    <Label Name="tools.ports.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <ScrollBox Slot.Fill="1"><VBox Name="tools.ports.list" Spacing="6" Slot.Padding="0,0,6,0"/></ScrollBox>
+            </VBox>
+
+            <!-- 2. tasks: what the project can run, the runs, and the terminal of the run shown -->
+            <Splitter Slot.Title="Tasks" Orientation="Vertical" MinPaneSize="90">
+                <ScrollBox Slot.Fill="0.42">
+                    <VBox Spacing="8" Slot.Padding="0,8,6,6">
+                        <WrapBox Spacing="8">
+                            <Label Text="Tasks" TextSize="15" Slot.VAlign="Center"/>
+                            <Label Name="tools.tasks.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                            <Button Text="&#xf120; Run a command…" Style="Flat" Tooltip="Any command, in a login shell in the project folder" OnClicked="tools.task.custom"/>
+                        </WrapBox>
+                        <VBox Name="tools.tasks.list" Spacing="6"/>
+                        <HBox Name="tools.runs.bar" Spacing="8">
+                            <Label Text="Recent runs" TextSize="15" Slot.VAlign="Center"/>
+                            <Spacer Slot.Fill="1"/>
+                            <Button Text="Clear" Style="Flat" Tooltip="Forget the runs of this project" OnClicked="tools.runs.clear"/>
+                        </HBox>
+                        <VBox Name="tools.runs.list" Spacing="4"/>
+                    </VBox>
+                </ScrollBox>
+                <VBox Spacing="0" Slot.Fill="0.58">
+                    <WrapBox Spacing="8" Slot.Padding="2,6">
+                        <Label Name="tools.run.title" Text="No task shown" TextSize="14" Slot.VAlign="Center"/>
+                        <Label Name="tools.run.state" Class="dim" Text="" Slot.VAlign="Center"/>
+                        <Button Name="tools.run.stop" Text="&#xf04d; Stop" Class="danger" Tooltip="Hang up the task (and what it started)" OnClicked="tools.run.stop"/>
+                        <Button Name="tools.run.again" Text="&#xf01e; Run again" OnClicked="tools.run.again"/>
+                        <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy the output" OnClicked="tools.run.copy"/>
+                    </WrapBox>
+                    <Overlay Slot.Fill="1">
+                        <Custom Name="tools.term" Clip="true"/>
+                        <Label Name="tools.term.empty" Class="muted" Wrap="true" TextAlign="Center" Text="Run a task: it runs here, in your login shell, in the project folder." Slot.HAlign="Center" Slot.VAlign="Center"/>
+                    </Overlay>
+                </VBox>
+            </Splitter>
+
+            <!-- 3. HTTP client -->
+            <VBox Slot.Title="HTTP" Spacing="8">
+                <WrapBox Name="tools.http.bar" Spacing="6" Slot.Padding="0,8,0,0">
+                    <ComboBox Name="tools.http.saved" Width="240"/>
+                    <Button Text="&#xf067; New" OnClicked="tools.http.new"/>
+                    <Button Text="&#xf0c7; Save" OnClicked="tools.http.save"/>
+                    <Button Text="&#xf1f8;" Style="Flat" Class="danger" Tooltip="Delete the saved request" OnClicked="tools.http.delete"/>
+                    <Button Text="Copy as curl" Style="Flat" Tooltip="With the .env values filled in" OnClicked="tools.http.curl"/>
+                </WrapBox>
+                <HBox Spacing="6">
+                    <ComboBox Name="tools.http.method" Items="GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS" Selected="0" Width="100"/>
+                    <TextInput Name="tools.http.url" Placeholder="http://localhost:3000/api   ({{NAME}} = a value of .env, {{vault:NAME.field}} = from the Vault)" Slot.Fill="1"/>
+                    <Button Name="tools.http.send" Text="&#xf1d8; Send" Style="Primary" Tooltip="Send (Enter in the URL)" OnClicked="tools.http.send"/>
+                </HBox>
+                <WrapBox Spacing="10">
+                    <TextInput Name="tools.http.name" Placeholder="Name to save it under" Width="220"/>
+                    <Checkbox Name="tools.http.follow" Text="Follow redirects" Checked="true"/>
+                    <Checkbox Name="tools.http.insecure" Text="Accept any certificate"/>
+                    <Label Name="tools.http.vars" Class="muted" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <Splitter Orientation="Vertical" MinPaneSize="70" Slot.Fill="1">
+                    <TabView Slot.Fill="0.38">
+                        <TextEditor Slot.Title="Body" Name="tools.http.body" Language="JSON" LineNumbers="true" TabSize="2" TabSpaces="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="Request body (JSON, form, text)"/>
+                        <TextEditor Slot.Title="Headers" Name="tools.http.headers" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="Content-Type: application/json&#10;Authorization: Bearer {{TOKEN}}"/>
+                    </TabView>
+                    <VBox Slot.Fill="0.62" Spacing="6">
+                        <WrapBox Spacing="10" Slot.Padding="0,6,0,0">
+                            <Label Name="tools.http.status" TextSize="15" Text="No answer yet" Slot.VAlign="Center"/>
+                            <Label Name="tools.http.meta" Class="dim" Text="" Slot.VAlign="Center"/>
+                            <Button Text="&#xf0c5; Copy body" Style="Flat" OnClicked="tools.http.copy-body"/>
+                        </WrapBox>
+                        <TabView Slot.Fill="1">
+                            <TextEditor Slot.Title="Response" Name="tools.http.resp" ReadOnly="true" LineNumbers="true" Wrap="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                            <TextEditor Slot.Title="Headers" Name="tools.http.resp-headers" ReadOnly="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                        </TabView>
+                    </VBox>
+                </Splitter>
+            </VBox>
+
+            <!-- 4. .env files and the encrypted vault -->
+            <ScrollBox Slot.Title=".env">
+                <VBox Spacing="10" Slot.Padding="0,8,6,10">
+                    <WrapBox Spacing="6">
+                        <ComboBox Name="tools.env.file" Width="220"/>
+                        <Button Text="&#xf067; Add key" Style="Primary" OnClicked="tools.env.add"/>
+                        <Button Name="tools.env.reveal" Text="&#xf06e; Show all" Style="Flat" OnClicked="tools.env.reveal-all"/>
+                        <Button Text="New file…" Style="Flat" Tooltip="Create .env, .env.local or another .env.* file" OnClicked="tools.env.new-file"/>
+                        <Button Text="&#xf08e;" Style="Flat" Tooltip="Open the file with the default app" OnClicked="tools.env.open"/>
+                    </WrapBox>
+                    <Border Name="tools.env.warn" Class="card" Padding="10" Visibility="Collapsed">
+                        <WrapBox Spacing="8">
+                            <Label Name="tools.env.warn-text" Class="bad" Text="" Wrap="true" Slot.VAlign="Center"/>
+                            <Button Text="Add to .gitignore" OnClicked="tools.env.ignore"/>
+                        </WrapBox>
+                    </Border>
+                    <Label Name="tools.env.info" Class="dim" Text="" Wrap="true"/>
+                    <VBox Name="tools.env.list" Spacing="4"/>
+                    <Separator/>
+                    <HBox Name="tools.vault.bar" Spacing="8">
+                        <Label Text="&#xf023; Encrypted vault" TextSize="15" Slot.VAlign="Center"/>
+                        <Spacer Slot.Fill="1"/>
+                        <Button Text="&#xf067; Add secret" OnClicked="tools.vault.add"/>
+                    </HBox>
+                    <Label Class="dim" Wrap="true" Text="Kept encrypted by Neximus, not in the project. These values are given to the tasks run here and can be added to the environment of the agents of this folder. A value can also be {{vault:NAME}} (the password of a Vault item) or {{vault:NAME.field}}: it is read from the Vault when used."/>
+                    <VBox Name="tools.vault.list" Spacing="4"/>
+                </VBox>
+            </ScrollBox>
+        </TabView>
+    </VBox>
+</Border>

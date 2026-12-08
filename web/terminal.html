@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <script>
+      // Light / Dark / System, saved per device (see /js/appearance.js): applied before the CSS paints
+      try {
+        var m = localStorage.getItem('neximus.theme');
+        if (m !== 'light' && m !== 'dark') m = 'system';
+        document.documentElement.dataset.themeMode = m;
+        document.documentElement.dataset.theme = m === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : m;
+      } catch (e) {}
+    </script>
+    <title>Agent CLI - Neximus</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="/css/mobile.css" />
+    <script type="module" src="/js/popout.js"></script>
+  </head>
+  <body class="popout">
+    <section class="drawer">
+      <div class="drawer-head">
+        <span class="type-dot" id="drawer-dot"></span>
+        <strong id="drawer-title">Loading...</strong>
+        <span class="status-text" id="drawer-status"></span>
+        <code class="muted ellipsis" id="drawer-cmd"></code>
+        <span class="spacer"></span>
+        <button class="btn small" id="drawer-toggle"></button>
+      </div>
+      <div class="drawer-body" id="drawer-term"></div>
+    </section>
+    <div class="toasts" id="toasts"></div>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon's long-press shortcuts (static; the dynamic "last agent" comes from Shortcuts.setLastAgent). They
+     go through ShortcutActivity (a trampoline: a static shortcut clears the task it starts, which would restart a
+     running app) with the notifications' extra (Notifier.EXTRA_OPEN), read by lib/main.dart as `notificationTap`. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_konsole"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="konsole"
+        android:shortcutLongLabel="@string/shortcut_konsole_long"
+        android:shortcutShortLabel="@string/shortcut_konsole">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="id.neximus.agentcoder.ShortcutActivity"
+            android:targetPackage="id.neximus.agentcoder">
+            <extra android:name="id.neximus.agentcoder.OPEN" android:value="view:konsole" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_vault"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="vault"
+        android:shortcutLongLabel="@string/shortcut_vault_long"
+        android:shortcutShortLabel="@string/shortcut_vault">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="id.neximus.agentcoder.ShortcutActivity"
+            android:targetPackage="id.neximus.agentcoder">
+            <extra android:name="id.neximus.agentcoder.OPEN" android:value="view:vault" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_downloads"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="downloads"
+        android:shortcutLongLabel="@string/shortcut_downloads_long"
+        android:shortcutShortLabel="@string/shortcut_downloads">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="id.neximus.agentcoder.ShortcutActivity"
+            android:targetPackage="id.neximus.agentcoder">
+            <extra android:name="id.neximus.agentcoder.OPEN" android:value="transfers" />
+        </intent>
+    </shortcut>
+</shortcuts>

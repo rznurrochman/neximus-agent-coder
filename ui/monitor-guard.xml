@@ -1,0 +1,189 @@
+<!-- The Guard tab of the Monitor menu (src/guard/view.rs): the resource guard of CPU, memory and disk IO that keeps
+     the desktop, the terminal and Neximus alive while agents build. Rows of the lists are built by the code. -->
+<ScrollBox Name="gd.scroll">
+<VBox Spacing="10" Slot.Padding="0,0,10,0">
+
+    <!-- state of the guard -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <WrapBox Spacing="10">
+                <Label Name="gd.dot" Text="●" TextSize="18" Slot.VAlign="Center"/>
+                <Label Name="gd.headline" Text="Guard" TextSize="15" Slot.VAlign="Center"/>
+                <Checkbox Name="gd.enabled" Text="Guard on" Style="Switch" Tooltip="Watch the machine, lower the priority of builds, pause them when memory is critical" Slot.VAlign="Center"/>
+                <Button Name="gd.start" Text="&#xf04b;  Start the guard" Style="Primary" Visibility="Collapsed" Tooltip="Starts the terminal daemon, which runs the guard (also with the window closed)"/>
+                <Button Name="gd.resumeall" Text="&#xf04b;  Resume all" Visibility="Collapsed" Tooltip="Continue every build the guard paused"/>
+            </WrapBox>
+            <Label Name="gd.engine" Class="muted" Text="" Wrap="true"/>
+            <Border Name="gd.banner" Class="card" Padding="10,6" Visibility="Collapsed">
+                <Label Name="gd.banner.text" Class="bad" Text="" Wrap="true"/>
+            </Border>
+        </VBox>
+    </Border>
+
+    <!-- gauges -->
+    <WrapBox Name="gd.gauges" Spacing="10">
+        <Border Class="card" Padding="10" Width="160"><VBox Spacing="4"><Label Class="dim" Text="CPU"/><Label Name="gd.v.cpu" TextSize="18" Text="–"/><ProgressBar Name="gd.b.cpu"/><Label Name="gd.s.cpu" Class="muted" Text="" Wrap="true" MaxWidth="140"/></VBox></Border>
+        <Border Class="card" Padding="10" Width="160"><VBox Spacing="4"><Label Class="dim" Text="Memory"/><Label Name="gd.v.ram" TextSize="18" Text="–"/><ProgressBar Name="gd.b.ram"/><Label Name="gd.s.ram" Class="muted" Text="" Wrap="true" MaxWidth="140"/></VBox></Border>
+        <Border Class="card" Padding="10" Width="160"><VBox Spacing="4"><Label Class="dim" Text="Swap"/><Label Name="gd.v.swap" TextSize="18" Text="–"/><ProgressBar Name="gd.b.swap"/><Label Name="gd.s.swap" Class="muted" Text="" Wrap="true" MaxWidth="140"/></VBox></Border>
+        <Border Class="card" Padding="10" Width="160"><VBox Spacing="4"><Label Class="dim" Text="Disk IO"/><Label Name="gd.v.io" TextSize="18" Text="–"/><ProgressBar Name="gd.b.io"/><Label Name="gd.s.io" Class="muted" Text="" Wrap="true" MaxWidth="140"/></VBox></Border>
+        <Border Class="card" Padding="10" Width="160"><VBox Spacing="4"><Label Class="dim" Text="CPU pressure" Tooltip="PSI: share of the last 10 s some task waited for a CPU"/><Label Name="gd.v.pcpu" TextSize="18" Text="–"/><ProgressBar Name="gd.b.pcpu"/><Label Class="muted" Text="some, avg10"/></VBox></Border>
+        <Border Class="card" Padding="10" Width="160"><VBox Spacing="4"><Label Class="dim" Text="Memory pressure" Tooltip="PSI: share of the last 10 s tasks stalled on memory (full: all of them)"/><Label Name="gd.v.pmem" TextSize="18" Text="–"/><ProgressBar Name="gd.b.pmem"/><Label Name="gd.s.pmem" Class="muted" Text="" Wrap="true" MaxWidth="140"/></VBox></Border>
+        <Border Class="card" Padding="10" Width="160"><VBox Spacing="4"><Label Class="dim" Text="IO pressure" Tooltip="PSI: share of the last 10 s tasks waited for the disk"/><Label Name="gd.v.pio" TextSize="18" Text="–"/><ProgressBar Name="gd.b.pio"/><Label Name="gd.s.pio" Class="muted" Text="" Wrap="true" MaxWidth="140"/></VBox></Border>
+    </WrapBox>
+
+    <!-- graphs -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <WrapBox Spacing="10"><Label Text="Live" TextSize="14" Slot.VAlign="Center"/><Label Class="muted" Text="the last 12 minutes" Slot.VAlign="Center"/></WrapBox>
+            <Plot Name="gd.g.use" Height="160"/>
+            <Plot Name="gd.g.psi" Height="130"/>
+        </VBox>
+    </Border>
+
+    <!-- the top consumers -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <Label Text="Top consumers" TextSize="14"/>
+            <Label Class="muted" Text="By CPU and by memory, with their agent or project." Wrap="true"/>
+            <Table Name="gd.top" Height="300" Striped="true">
+                <Column Header="PID" Width="70" Align="Right"/>
+                <Column Header="Name" Width="140"/>
+                <Column Header="Agent / project" Width="160" Fill="1"/>
+                <Column Header="CPU%" Width="60" Align="Right"/>
+                <Column Header="Memory" Width="80" Align="Right"/>
+                <Column Header="Disk r / w" Width="130" Align="Right"/>
+                <Column Header="NI" Width="40" Align="Right"/>
+                <Column Header="OOM" Width="55" Align="Right"/>
+                <Column Header="State" Width="90"/>
+            </Table>
+            <Label Class="muted" Text="Double-click a process to pause or resume its build, lower its priority, or kill it (asks first)." Wrap="true"/>
+            <VBox Name="gd.paused" Spacing="6"/>
+        </VBox>
+    </Border>
+
+    <!-- per agent limits -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <WrapBox Spacing="10">
+                <Label Text="Limits per agent" TextSize="14" Slot.VAlign="Center"/>
+                <Checkbox Name="gd.cgroups" Text="Run agents in their own cgroup" Style="Switch" Tooltip="New agent terminals start in a systemd user scope of the agent's slice (systemd-run --user --scope)" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Name="gd.cg.note" Class="muted" Text="" Wrap="true"/>
+            <Label Class="muted" Wrap="true" Text="CPU: percent of the whole machine. RAM high: above it the agent is slowed and pushed to swap; RAM max: it is not given more. IO weight: 1 to 10000 (100 is normal). Empty or 0: no limit. Applied live to the agent's terminals and the next ones."/>
+            <VBox Name="gd.agents" Spacing="6"/>
+        </VBox>
+    </Border>
+
+    <!-- rules -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <WrapBox Spacing="10">
+                <Label Text="Automatic priority" TextSize="14" Slot.VAlign="Center"/>
+                <Checkbox Name="gd.autoprio" Text="On" Style="Switch" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Class="muted" Wrap="true" Text="Your processes named by a rule get nice 19, ionice idle and oom_score_adj 1000 (the OOM killer ends them first). Name: * and ? work, matched on the process and its program file. Only when the command holds: comma separated words (empty: always). Pause: may be paused when memory is critical."/>
+            <VBox Name="gd.rules" Spacing="6"/>
+            <WrapBox Spacing="8">
+                <Button Name="gd.rule.add" Text="&#xf067;  Add rule"/>
+                <Button Name="gd.rule.reset" Text="Reset to the defaults"/>
+                <Spacer Width="10"/>
+                <Button Name="gd.rule.save" Text="Save rules" Style="Primary"/>
+            </WrapBox>
+        </VBox>
+    </Border>
+
+    <!-- thresholds -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <Label Text="Thresholds" TextSize="14"/>
+            <Label Class="muted" Wrap="true" Text="Warn: a notification and a badge. Pause: the youngest build tree is stopped (SIGSTOP, or its cgroup frozen), one more every 5 s while it stays critical. Resume: below both lines for 6 s, oldest first, one every 8 s. Nothing is ever killed by the guard."/>
+            <WrapBox Spacing="12">
+                <VBox Spacing="4" Width="120"><Label Class="dim" Text="Warn: RAM %"/><TextInput Name="gd.t.warnRam"/></VBox>
+                <VBox Spacing="4" Width="120"><Label Class="dim" Text="Warn: swap %"/><TextInput Name="gd.t.warnSwap"/></VBox>
+                <VBox Spacing="4" Width="120"><Label Class="dim" Text="Pause: RAM %"/><TextInput Name="gd.t.pauseRam"/></VBox>
+                <VBox Spacing="4" Width="120"><Label Class="dim" Text="Pause: swap %"/><TextInput Name="gd.t.pauseSwap"/></VBox>
+                <VBox Spacing="4" Width="150"><Label Class="dim" Text="Pause: memory PSI full" Tooltip="Percent of the last 10 s every task stalled on memory"/><TextInput Name="gd.t.pausePsi"/></VBox>
+                <VBox Spacing="4" Width="120"><Label Class="dim" Text="Resume: RAM %"/><TextInput Name="gd.t.resumeRam"/></VBox>
+                <VBox Spacing="4" Width="120"><Label Class="dim" Text="Resume: swap %"/><TextInput Name="gd.t.resumeSwap"/></VBox>
+                <VBox Spacing="4" Width="120"><Label Class="dim" Text="Sample every (s)"/><TextInput Name="gd.t.interval"/></VBox>
+            </WrapBox>
+            <WrapBox Spacing="14">
+                <Checkbox Name="gd.autopause" Text="Pause builds when critical" Style="Switch"/>
+                <Checkbox Name="gd.notify" Text="Desktop notifications" Style="Switch"/>
+                <Checkbox Name="gd.login" Text="Start the guard at login" Style="Switch" Tooltip="An autostart entry starts the terminal daemon (and the guard) when you log in"/>
+            </WrapBox>
+            <WrapBox Spacing="8">
+                <Button Name="gd.t.defaults" Text="Defaults (longgar)"/>
+                <Button Name="gd.t.save" Text="Save" Style="Primary"/>
+                <Label Name="gd.t.error" Class="bad" Text="" Wrap="true" Slot.VAlign="Center"/>
+            </WrapBox>
+        </VBox>
+    </Border>
+
+    <!-- protected apps and the root helper -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <WrapBox Spacing="10">
+                <Label Text="Protected apps" TextSize="14" Slot.VAlign="Center"/>
+                <Checkbox Name="gd.protect" Text="Protect from the OOM killer" Style="Switch" Tooltip="Lowers their oom_score_adj through the root helper" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Class="muted" Wrap="true" Text="Neximus and its daemon, terminals (kitty, konsole, foot, alacritty...), the compositor and desktop shell (Hyprland, waybar, plasmashell, gnome-shell...) and the names below get a low oom_score_adj, so the kernel ends a build before them. Lowering it needs root: install the helper once."/>
+            <Label Name="gd.protected" Class="mono" Text="" Wrap="true"/>
+            <WrapBox Spacing="12">
+                <VBox Spacing="4" Width="240"><Label Class="dim" Text="More apps (comma separated, * works)" Wrap="true"/><TextInput Name="gd.p.extra" Placeholder="firefox, code, obsidian"/></VBox>
+                <VBox Spacing="4" Width="160"><Label Class="dim" Text="oom_score_adj (-900 to 0)"/><TextInput Name="gd.p.value"/></VBox>
+                <Button Name="gd.p.save" Text="Save" Style="Primary" Slot.VAlign="Bottom"/>
+            </WrapBox>
+            <Separator/>
+            <WrapBox Spacing="10">
+                <Label Text="Root helper" TextSize="14" Slot.VAlign="Center"/>
+                <Label Name="gd.h.status" Text="" Slot.VAlign="Center"/>
+                <Button Name="gd.h.install" Text="Install..." Style="Primary"/>
+                <Button Name="gd.h.uninstall" Text="Uninstall..." Style="Primary" Class="danger"/>
+            </WrapBox>
+            <Label Name="gd.h.error" Class="bad" Text="" Wrap="true" Visibility="Collapsed"/>
+            <Label Class="muted" Wrap="true" Text="It accepts one command only: set oom_score_adj of pid P to V, for a process of yours (checked against PKEXEC_UID) and V from -900 to 1000. It runs through pkexec; a polkit rule lets your active local session use it without a password. The files and commands:"/>
+            <Label Name="gd.h.files" Class="mono" Text="" Wrap="true" Selectable="true"/>
+            <Border Name="gd.term.box" Class="card" Padding="8" Visibility="Collapsed">
+                <VBox Spacing="6">
+                    <HBox Spacing="8"><Label Name="gd.term.title" Text="" Slot.Fill="1" Slot.VAlign="Center"/><Button Name="gd.term.close" Text="Close"/></HBox>
+                    <Custom Name="gd.term" Clip="true" Height="260"/>
+                </VBox>
+            </Border>
+        </VBox>
+    </Border>
+
+    <!-- telling the agents -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <Label Text="Tell the agents" TextSize="14"/>
+            <WrapBox Spacing="14">
+                <Checkbox Name="gd.tellenv" Text="Size builds for new agent sessions" Style="Switch" Tooltip="CARGO_BUILD_JOBS, MAKEFLAGS, CMAKE_BUILD_PARALLEL_LEVEL, GOFLAGS, NODE_OPTIONS: fewer jobs while memory is short"/>
+                <Checkbox Name="gd.telltype" Text="Type a notice in its prompt" Style="Switch" Tooltip="When the guard pauses an agent's build. Off by default. One line of text, never Enter: nothing is sent for the agent"/>
+            </WrapBox>
+            <Label Name="gd.env" Class="mono" Text="" Wrap="true" Selectable="true"/>
+        </VBox>
+    </Border>
+
+    <!-- history -->
+    <Border Class="panel" Padding="12">
+        <VBox Spacing="8">
+            <WrapBox Spacing="10">
+                <Label Text="History" TextSize="14" Slot.VAlign="Center"/>
+                <Label Name="gd.hist.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                <VBox Spacing="2" Width="150"><Label Class="dim" Text="Keep (days)"/><TextInput Name="gd.retention"/></VBox>
+                <Button Name="gd.hist.save" Text="Save" Slot.VAlign="Bottom"/>
+                <Button Name="gd.hist.clear" Text="&#xf1f8;  Clear" Slot.VAlign="Bottom"/>
+            </WrapBox>
+            <Plot Name="gd.g.hist" Height="130"/>
+            <Table Name="gd.events" Height="220" Striped="true">
+                <Column Header="When" Width="130"/>
+                <Column Header="What" Width="80"/>
+                <Column Header="RAM" Width="55" Align="Right"/>
+                <Column Header="Swap" Width="55" Align="Right"/>
+                <Column Header="Message" Width="300" Fill="1"/>
+            </Table>
+        </VBox>
+    </Border>
+</VBox>
+</ScrollBox>

@@ -1,0 +1,103 @@
+<!-- Settings > Phone: the Neximus Android app paired with this desktop (src/views/phone.rs fills it). The desktop
+     runs the web server for paired phones itself (src/server/desktop.rs): off until switched on. -->
+<VBox Spacing="12" Slot.Padding="16" MaxWidth="980">
+
+    <Border Class="card" Padding="14">
+        <VBox Spacing="8">
+            <WrapBox Spacing="8">
+                <Label Text="&#xf10b;" TextSize="18" Class="title" Slot.VAlign="Center"/>
+                <Label Text="Phone" TextSize="15" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Class="muted" Wrap="true" Text="Use Neximus on this PC from the Neximus Android app: agents, terminals and every menu, as in the web version. Neximus serves paired phones only, while it runs (also in the tray): no password, no browser login."/>
+            <Checkbox Name="phone.on" Style="Switch" Text="Serve paired phones" OnChanged="phone.on" Tooltip="On: Neximus listens for the phones paired with it (it stays on after a restart). Off: the phones cannot reach this PC."/>
+            <Label Name="phone.status" Wrap="true" Text=""/>
+            <WrapBox Spacing="8">
+                <VBox Spacing="4">
+                    <Label Class="dim" Text="Port"/>
+                    <TextInput Name="phone.port" Width="110" MaxLength="5" Placeholder="4779" Tooltip="The TCP port the phones connect to (neximus --serve uses 4777, so both can run on one PC)"/>
+                </VBox>
+                <VBox Spacing="4" Slot.VAlign="Bottom">
+                    <Checkbox Name="phone.lan" Text="Reachable on the local network (Wi-Fi)" Checked="true" OnChanged="phone.lan" Tooltip="On: phones on the same network connect to this PC's address. Off: only through a Cloudflare Tunnel hostname that points to http://localhost:PORT."/>
+                </VBox>
+                <Button Name="phone.apply" Text="Apply" Slot.VAlign="Bottom" Tooltip="Restart the server with this port and network choice" OnClicked="phone.apply"/>
+            </WrapBox>
+            <Label Name="phone.error" Class="bad" Wrap="true" Text=""/>
+        </VBox>
+    </Border>
+
+    <Border Name="phone.tunnel-card" Class="card" Padding="14">
+        <VBox Spacing="8">
+            <WrapBox Spacing="8">
+                <Label Text="&#xf0c2;" TextSize="16" Class="title" Slot.VAlign="Center"/>
+                <Label Text="Cloudflare Tunnel" TextSize="15" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Class="muted" Wrap="true" Text="For a phone outside this network (mobile data, another Wi-Fi): Neximus runs cloudflared itself while the phone server is on, and the phone reaches this PC over HTTPS. No port to open, no router setting."/>
+            <Checkbox Name="phone.tun-on" Style="Switch" Text="Also through Cloudflare Tunnel" OnChanged="phone.tun-on" Tooltip="On: cloudflared runs with the phone server (also after a restart). Off: the phones reach this PC on the network only."/>
+            <VBox Spacing="4">
+                <Label Class="dim" Text="Kind"/>
+                <ComboBox Name="phone.tun-kind" MinWidth="300" Slot.HAlign="Left"/>
+            </VBox>
+            <VBox Name="phone.named-box" Spacing="6" Visibility="Collapsed">
+                <Label Name="phone.named-info" Class="muted" Wrap="true" Text=""/>
+                <WrapBox Name="phone.named-form" Spacing="8">
+                    <VBox Spacing="4">
+                        <Label Class="dim" Text="Name"/>
+                        <TextInput Name="phone.sub" Width="180" MaxLength="63" Placeholder="nx-laptop" Tooltip="The first part of the hostname: letters, digits and dashes"/>
+                    </VBox>
+                    <VBox Spacing="4">
+                        <Label Class="dim" Text="Domain"/>
+                        <ComboBox Name="phone.zone" MinWidth="220"/>
+                    </VBox>
+                    <Button Name="phone.named-setup" Text="Set up hostname" Style="Primary" Slot.VAlign="Bottom" Tooltip="Makes this PC's tunnel, its DNS record and its token in your Cloudflare account" OnClicked="phone.named-setup"/>
+                </WrapBox>
+                <WrapBox Spacing="8">
+                    <Button Name="phone.access" Text="&#xf084;  Save a Cloudflare token" Style="Flat" Visibility="Collapsed" Tooltip="Remote Access keeps the Cloudflare API token (Cloudflare Tunnel: Edit and DNS: Edit)" OnClicked="phone.access"/>
+                    <Button Name="phone.named-remove" Text="Remove hostname…" Style="Flat" Class="danger" Visibility="Collapsed" Tooltip="Deletes this PC's tunnel and its DNS record in Cloudflare" OnClicked="phone.named-remove"/>
+                </WrapBox>
+            </VBox>
+            <Label Name="phone.tun-status" Wrap="true" Text=""/>
+            <WrapBox Spacing="8">
+                <Button Name="phone.deps" Text="&#xf019;  Install cloudflared…" Visibility="Collapsed" Tooltip="Help > Dependencies, at cloudflared" OnClicked="phone.deps"/>
+            </WrapBox>
+        </VBox>
+    </Border>
+
+    <Border Name="phone.pair-card" Class="card" Padding="14">
+        <VBox Spacing="8">
+            <Label Text="Pair a phone" TextSize="15"/>
+            <Label Class="muted" Wrap="true" Text="Choose the address the phone should use, make a code, then in the Neximus app tap Scan QR. A code works once, for 10 minutes."/>
+            <VBox Spacing="4">
+                <Label Class="dim" Text="Address for the phone"/>
+                <WrapBox Spacing="8">
+                    <ComboBox Name="phone.addr" MinWidth="300"/>
+                    <Button Text="&#xf021;" Style="Flat" Tooltip="Look again for this PC's network addresses and Cloudflare Tunnel hostnames" OnClicked="phone.addrs"/>
+                </WrapBox>
+                <TextInput Name="phone.custom" Visibility="Collapsed" MaxLength="300" Placeholder="https://nx.example.com or http://192.168.1.20:4779"/>
+                <Label Name="phone.addr-hint" Class="muted" Wrap="true" Text=""/>
+                <Label Name="phone.tunnel-hint" Class="muted" Wrap="true" Text=""/>
+                <WrapBox Name="phone.proxy-row" Spacing="8">
+                    <Button Text="&#xf0c1;  Open Proxy" Style="Flat" Tooltip="Add a Cloudflare Tunnel hostname for http://localhost:PORT in the Proxy menu" OnClicked="phone.proxy"/>
+                </WrapBox>
+            </VBox>
+            <WrapBox Spacing="12">
+                <Custom Name="phone.qr" Width="220" Height="220"/>
+                <VBox Spacing="6" Width="260">
+                    <Button Name="phone.code" Text="&#xf029;  Make a pairing code" Style="Primary" OnClicked="phone.code"/>
+                    <Label Name="phone.expires" Class="muted" Wrap="true" Text=""/>
+                    <Label Class="muted" Wrap="true" Text="No Neximus app on the phone yet? Install neximus-android.apk (from the server package or the dist folder of a build)."/>
+                </VBox>
+            </WrapBox>
+        </VBox>
+    </Border>
+
+    <Border Class="card" Padding="14">
+        <VBox Spacing="8">
+            <WrapBox Spacing="8">
+                <Label Name="phone.devices-title" Text="Paired phones" TextSize="15" Slot.VAlign="Center"/>
+                <Button Name="phone.revoke-all" Text="Revoke all…" Style="Flat" Class="danger" Tooltip="Unpair every phone: they need a new code to connect again" OnClicked="phone.revoke-all"/>
+            </WrapBox>
+            <Label Class="muted" Wrap="true" Text="Each phone has a key of its own. Revoke one and it cannot connect any more (it is told at once); the others keep working. Neximus tells you when a phone pairs, connects or opens a terminal."/>
+            <VBox Name="phone.devices" Spacing="6"/>
+        </VBox>
+    </Border>
+</VBox>

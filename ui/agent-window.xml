@@ -1,0 +1,103 @@
+<!-- The agent window: Workspace (files, editor, terminal), Todo, Notes, Git and Info of one agent.
+     It floats over the network (legacy/public/index.html #agent-window); src/views/workspace.rs fills it. -->
+<Border Class="agent-window panel" Padding="0" Name="aw" Appear="Zoom">
+    <VBox Spacing="0">
+        <HBox Spacing="10" Slot.Padding="14,10,10,6">
+            <Label Name="aw.dot" Text="●" Class="muted" Slot.VAlign="Center"/>
+            <VBox Spacing="0" Slot.VAlign="Center" Slot.Fill="1">
+                <Label Name="aw.name" TextSize="16" Text="" Clip="true" Tooltip="Double-click to rename"/>
+                <Label Name="aw.status" Class="dim" Text="" Clip="true"/>
+            </VBox>
+            <Button Name="aw.toggle" Text="Start" Style="Primary" OnClicked="aw.toggle" Slot.VAlign="Center"/>
+            <ComboBox Name="aw.switch" MinWidth="170" MaxWidth="240" Tooltip="Switch to another running agent" Slot.VAlign="Center"/>
+            <Button Name="aw.copy-btn" Text="" Style="Flat" Metric.FontSize="15" Tooltip="Copy the selection (Ctrl+Shift+C)" OnClicked="aw.copy" Slot.VAlign="Center"/>
+            <Button Name="aw.paste-btn" Text="" Style="Flat" Metric.FontSize="15" Tooltip="Paste: type the clipboard into the CLI (Ctrl+Shift+V)" OnClicked="aw.paste" Slot.VAlign="Center"/>
+            <Button Name="aw.save-note-btn" Text="" Style="Flat" Metric.FontSize="15" Tooltip="Save the selected text (or everything the CLI shows) into a note" OnClicked="aw.save-note" Slot.VAlign="Center"/>
+            <Button Name="aw.popout-btn" Text="" Style="Flat" Metric.FontSize="15" Tooltip="The CLI in a window of its own" OnClicked="aw.popout" Slot.VAlign="Center"/>
+            <Button Name="aw.focus" Text="&#xf05b;" Style="Flat" Metric.FontSize="15" Tooltip="Focus on the editor: fold the CLI, the file tree and the Agents list (Ctrl+Alt+F)" OnClicked="aw.focus" Slot.VAlign="Center"/>
+            <Button Name="aw.agents-toggle" Text="&#xf0db;" Style="Flat" Metric.FontSize="15" Tooltip="Hide / show the Agents list (Ctrl+Alt+B)" OnClicked="aw.agents-toggle" Slot.VAlign="Center"/>
+            <Button Text="" Style="Flat" Metric.FontSize="15" Tooltip="Maximize / restore" OnClicked="aw.max" Slot.VAlign="Center"/>
+            <Button Text="" Style="Flat" Metric.FontSize="15" Tooltip="Close (the agent keeps running)" OnClicked="aw.close" Slot.VAlign="Center"/>
+        </HBox>
+        <Label Name="aw.guard" Class="bad" Wrap="true" Text="" Visibility="Collapsed" Slot.Padding="14,0,14,6"/>
+        <TabView Name="aw.tabs" Slot.Fill="1">
+            <Splitter Slot.Title="Workspace" Name="aw.split" MinPaneSize="120">
+                <VBox Name="aw.tree-pane" Spacing="6" Slot.Fill="0.26">
+                    <HBox Spacing="4" Slot.Padding="6,6,6,0">
+                        <Label Name="aw.root" Class="mono" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+                        <Button Text="" Style="Flat" Metric.FontSize="15" Tooltip="New file in the selected folder" OnClicked="files.new-file"/>
+                        <Button Text="" Style="Flat" Metric.FontSize="15" Tooltip="New folder in the selected folder" OnClicked="files.new-folder"/>
+                        <Button Text="" Style="Flat" Metric.FontSize="15" Tooltip="Refresh" OnClicked="files.refresh"/>
+                    </HBox>
+                    <TextInput Name="files.find" Placeholder="Go to file…  (Ctrl+P)" Slot.Padding="6,0"/>
+                    <Overlay Slot.Fill="1">
+                        <TreeView Name="aw.tree"/>
+                        <VBox Name="aw.tree-skel" Spacing="0" Visibility="Collapsed"/>
+                    </Overlay>
+                </VBox>
+                <VBox Name="aw.main-pane" Spacing="0" Slot.Fill="0.74">
+                <Splitter Orientation="Vertical" MinPaneSize="60" Slot.Fill="1" Name="aw.vsplit">
+                    <VBox Name="aw.editor-pane" Spacing="0" Slot.Fill="0.5">
+                        <HBox Spacing="6" Slot.Padding="6,4">
+                            <Label Name="editor.path" Class="mono" Text="No file open" Slot.Fill="1" Slot.VAlign="Center"/>
+                            <Label Name="editor.state" Class="muted" Text="" Slot.VAlign="Center"/>
+                            <Button Name="editor.save" Text="Save" Style="Primary" OnClicked="editor.save" Tooltip="Save (Ctrl+S)"/>
+                        </HBox>
+                        <TabView Name="aw.editors" Slot.Fill="1"/>
+                    </VBox>
+                    <VBox Name="aw.term-pane" Spacing="0" Slot.Fill="0.5">
+                        <HBox Spacing="4" Slot.Padding="6,4">
+                            <ScrollBox Orientation="Horizontal" Height="36" Slot.Fill="1"><HBox Name="term.tabs" Spacing="4" Slot.VAlign="Center"/></ScrollBox>
+                            <Button Text="+" Style="Flat" Tooltip="New terminal in the agent folder (or the folder selected in the tree) · double-click a tab to rename it, right-click it for more" OnClicked="term.new" Slot.VAlign="Center"/>
+                            <Label Name="term.cmd" Class="mono" Text="" MaxWidth="260" Clip="true" Slot.VAlign="Center"/>
+                            <Button Text="&#xf078;" Style="Flat" Tooltip="Fold the CLI into a strip: the editor takes the height (Ctrl+`)" OnClicked="aw.cli-fold" Slot.VAlign="Center"/>
+                        </HBox>
+                        <Overlay Slot.Fill="1">
+                            <Custom Name="aw.term" Clip="true"/>
+                            <VBox Name="aw.term-empty" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center">
+                                <Label Name="aw.term-empty-text" Class="dim" Text="The CLI is not running."/>
+                                <Button Name="aw.term-start" Text="Start" Style="Primary" OnClicked="aw.toggle" Slot.HAlign="Center"/>
+                            </VBox>
+                        </Overlay>
+                    </VBox>
+                </Splitter>
+                <!-- the CLI folded (aw.cli-fold): its tabs on one line; a click on one opens it again -->
+                <Border Name="aw.term-strip" Class="panel" Padding="6,3" Visibility="Collapsed">
+                    <HBox Spacing="4">
+                        <ScrollBox Orientation="Horizontal" Height="30" Slot.Fill="1"><HBox Name="term.strip-tabs" Spacing="4" Slot.VAlign="Center"/></ScrollBox>
+                        <Button Text="&#xf077;" Style="Flat" Tooltip="Show the CLI again (Ctrl+`)" OnClicked="aw.cli-fold" Slot.VAlign="Center"/>
+                    </HBox>
+                </Border>
+                </VBox>
+            </Splitter>
+
+            <VBox Slot.Title="Todo" Spacing="8" Slot.Padding="12">
+                <HBox Spacing="6">
+                    <TextInput Name="todo.input" Placeholder="Add a todo for this agent and press Enter" Slot.Fill="1"/>
+                    <Button Text="Add" Style="Primary" OnClicked="todo.add" Tooltip="Add the todo (Enter) · drag todos to reorder them, double-click one to rename it, right-click for more"/>
+                </HBox>
+                <ScrollBox Slot.Fill="1"><VBox Name="todo.list" Spacing="4"/></ScrollBox>
+            </VBox>
+
+            <VBox Slot.Title="Notes" Name="aw.notes" Spacing="0" Slot.Padding="6"/>
+
+            <VBox Slot.Title="Git" Name="aw.git" Spacing="8" Slot.Padding="12"/>
+
+            <ScrollBox Slot.Title="Info">
+                <VBox Spacing="10" Slot.Padding="14">
+                    <HBox Spacing="6">
+                        <Button Name="info.toggle" Text="Start" Style="Primary" OnClicked="aw.toggle"/>
+                        <Button Text="VS Code" OnClicked="aw.vscode"/>
+                        <Button Text="Folder" OnClicked="aw.folder"/>
+                        <Button Text="Terminal" OnClicked="aw.terminal"/>
+                        <Button Text="History" Tooltip="Search what this agent printed" OnClicked="aw.history"/>
+                        <Button Text="Recordings" Tooltip="Replay its recorded sessions" OnClicked="aw.recordings"/>
+                        <Spacer Slot.Fill="1"/>
+                        <Button Text="Edit" OnClicked="aw.edit"/>
+                    </HBox>
+                    <Grid Name="info.grid" Columns="auto,1" Spacing="10"/>
+                </VBox>
+            </ScrollBox>
+        </TabView>
+    </VBox>
+</Border>

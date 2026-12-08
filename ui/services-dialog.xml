@@ -1,0 +1,82 @@
+<!-- The New / Edit service dialog (#svc-dialog of legacy/public/index.html). Its width and height are set to fit
+     the window when it opens. -->
+<Border Name="sd.root" Class="dialog panel" Padding="16" Width="600">
+    <VBox Spacing="10">
+        <Label Name="sd.title" Text="New service" TextSize="16"/>
+        <ScrollBox Name="sd.scroll" Height="520">
+            <VBox Spacing="8" Slot.Padding="0,0,10,0">
+                <WrapBox Spacing="10">
+                    <VBox Spacing="4" Width="260">
+                        <Label Class="dim" Text="Name"/>
+                        <TextInput Name="sd.name" Placeholder="e.g. my-app"/>
+                    </VBox>
+                    <VBox Spacing="4">
+                        <Label Class="dim" Text="Edit as"/>
+                        <HBox Spacing="4">
+                            <Button Name="sd.mode.form" Text="Form" Style="Primary"/>
+                            <Button Name="sd.mode.file" Text="Unit file"/>
+                        </HBox>
+                    </VBox>
+                </WrapBox>
+
+                <VBox Name="sd.fields" Spacing="8">
+                    <Label Class="dim" Text="Description"/>
+                    <TextInput Name="sd.description" Placeholder="e.g. My Node.js app"/>
+                    <Label Class="dim" Text="Command (ExecStart, with the full path of the program)"/>
+                    <TextInput Name="sd.exec" Placeholder="e.g. /usr/bin/node /srv/my-app/server.js"/>
+                    <WrapBox Spacing="10">
+                        <VBox Spacing="4" Width="260">
+                            <Label Class="dim" Text="Working directory (optional)"/>
+                            <TextInput Name="sd.workdir" Placeholder="e.g. /srv/my-app"/>
+                        </VBox>
+                        <VBox Name="sd.user.field" Spacing="4" Width="260">
+                            <Label Class="dim" Text="Run as user (empty: root)"/>
+                            <TextInput Name="sd.user" Placeholder="e.g. www-data"/>
+                        </VBox>
+                    </WrapBox>
+                    <Label Class="dim" Text="Environment (one KEY=value per line)"/>
+                    <TextEditor Name="sd.env" Height="74" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="NODE_ENV=production&#10;PORT=3000"/>
+                    <WrapBox Spacing="10">
+                        <VBox Spacing="4" Width="170">
+                            <Label Class="dim" Text="Type"/>
+                            <ComboBox Name="sd.type" Items="simple|exec|forking|oneshot|notify"/>
+                        </VBox>
+                        <VBox Spacing="4" Width="170">
+                            <Label Class="dim" Text="Restart"/>
+                            <ComboBox Name="sd.restart" Items="no|on-failure|always|on-abnormal"/>
+                        </VBox>
+                        <VBox Spacing="4" Width="170">
+                            <Label Class="dim" Text="Restart after (seconds)"/>
+                            <TextInput Name="sd.restartsec" Placeholder="e.g. 5"/>
+                        </VBox>
+                    </WrapBox>
+                    <WrapBox Spacing="10">
+                        <VBox Spacing="4" Width="260">
+                            <Label Class="dim" Text="Start after (After=)"/>
+                            <TextInput Name="sd.after" Placeholder="network.target"/>
+                        </VBox>
+                        <VBox Spacing="4" Width="260">
+                            <Label Class="dim" Text="Started by (WantedBy=)"/>
+                            <TextInput Name="sd.wantedby" Placeholder="multi-user.target"/>
+                        </VBox>
+                    </WrapBox>
+                </VBox>
+
+                <VBox Name="sd.file" Spacing="4" Visibility="Collapsed">
+                    <Label Name="sd.file.label" Class="dim" Text="Unit file"/>
+                    <TextEditor Name="sd.text" Height="340" LineNumbers="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                </VBox>
+
+                <Label Name="sd.hint" Class="muted" Text="" Wrap="true"/>
+                <Checkbox Name="sd.enable" Text="Start at boot (systemctl enable)"/>
+                <Checkbox Name="sd.start" Text="Start it now"/>
+            </VBox>
+        </ScrollBox>
+        <Label Name="sd.error" Class="bad" Text="" Wrap="true"/>
+        <HBox Spacing="8">
+            <Spacer Slot.Fill="1"/>
+            <Button Name="sd.cancel" Text="Cancel"/>
+            <Button Name="sd.save" Text="Save" Style="Primary"/>
+        </HBox>
+    </VBox>
+</Border>

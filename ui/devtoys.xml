@@ -1,0 +1,24 @@
+<!-- The DevToys menu: the tools by group on the left (searchable), the tool on the right. Each tool's screen is
+     added into devtoys.pane by src/views/devtoys.rs the first time it is shown. On a narrow window the list goes
+     behind the "Tools" button. -->
+<Border Class="panel" Padding="12" Name="devtoys.root">
+    <VBox Spacing="8">
+        <HBox Name="devtoys.narrowbar" Spacing="8" Visibility="Collapsed">
+            <Button Name="devtoys.menu" Text="&#xf0c9; Tools" OnClicked="devtoys.list.toggle"/>
+            <Label Name="devtoys.crumb" Text="" TextSize="15" Clip="true" Slot.Fill="1" Slot.VAlign="Center"/>
+        </HBox>
+        <Splitter Name="devtoys.split" Orientation="Horizontal" MinPaneSize="170" Slot.Fill="1">
+            <VBox Name="devtoys.side" Spacing="8" Slot.Fill="0.24">
+                <TextInput Name="devtoys.q" Placeholder="&#xf002;  Search tools…"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="devtoys.list" Spacing="2" Slot.Padding="0,0,8,8"/></ScrollBox>
+            </VBox>
+            <VBox Name="devtoys.main" Spacing="8" Slot.Fill="0.76">
+                <WrapBox Spacing="10" Slot.Padding="4,0,0,0">
+                    <Label Name="devtoys.title" Text="" TextSize="18" Slot.VAlign="Center"/>
+                    <Label Name="devtoys.about" Class="dim" Text="" Wrap="true" Slot.VAlign="Center"/>
+                </WrapBox>
+                <VBox Name="devtoys.pane" Spacing="0" Slot.Fill="1" Slot.Padding="4,0,0,0"/>
+            </VBox>
+        </Splitter>
+    </VBox>
+</Border>

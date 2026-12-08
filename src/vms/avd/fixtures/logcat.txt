@@ -1,0 +1,8 @@
+--------- beginning of main
+11-28 13:16:01.123  1234  5678 I ActivityManager: Start proc 4321:com.example/u0a123 for activity {com.example/.Main}
+11-28 13:16:01.200  1234  1250 D Zygote  : Forked child process 4321
+11-28 13:16:02.001   987   987 W Some Tag With Spaces: careful: colons inside: the message
+11-28 13:16:02.002  4321  4321 E AndroidRuntime: FATAL EXCEPTION: main
+11-28 13:16:02.003  4321  4321 V chatty  :
+11-28 13:16:02.004  4321  4321 F libc    : Fatal signal 6 (SIGABRT)
+--------- beginning of crash

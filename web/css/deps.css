@@ -1,0 +1,93 @@
+/* The Dependencies page (web/js/deps.js): groups of items with a checkbox each, presets, the PHP extension
+   checklist, the install terminal and a footer with "Install the selected". Built on the WP6a page look (wp6a.css);
+   colours are tokens of theme.css or light-dark(). Touch targets are at least 40px high. */
+
+body[data-view='deps'] .agents-only { display: none !important; }
+body:not([data-view='deps']) .deps-only { display: none !important; }
+
+.deps-page .wp-main { position: relative; }
+.deps-body { padding-bottom: 12px; }
+
+/* presets and the filter */
+.deps-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.deps-presets-label { font: 600 12px var(--ui); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+.deps-page .deps-preset { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+.deps-filter input[type='search'] { min-height: 40px; }
+.deps-touch { min-height: 40px; margin: 0; cursor: pointer; }
+
+/* groups */
+.deps-group { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); min-width: 0; }
+.deps-group > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; padding: 6px 12px; cursor: pointer; list-style: none; user-select: none; }
+.deps-group > summary::-webkit-details-marker { display: none; }
+.deps-group > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform 0.15s; flex: none; margin-right: 2px; }
+.deps-group[open] > summary::before { transform: rotate(45deg); }
+.deps-group > summary b { font: 600 14px var(--display, var(--ui)); color: var(--text); }
+.wp-chip.active-chip { color: light-dark(#1d4ed8, var(--accent-2)); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+.deps-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+
+/* an item */
+.deps-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 4px; padding: 8px 12px 10px 4px; border-top: 1px solid var(--line); min-width: 0; }
+.deps-row:first-child { border-top: none; }
+.deps-row.selected { background: light-dark(rgba(47, 107, 255, 0.05), rgba(47, 107, 255, 0.08)); }
+.deps-check { display: flex; align-items: flex-start; justify-content: center; min-width: 44px; min-height: 44px; padding-top: 10px; cursor: pointer; }
+.deps-check input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+.deps-check input:disabled { cursor: not-allowed; }
+.deps-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 8px; }
+.deps-head { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; min-width: 0; }
+.deps-name { font: 600 14px var(--ui); color: var(--text); overflow-wrap: anywhere; }
+.deps-state { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.deps-state.ok { color: light-dark(#047857, var(--good)); }
+.deps-state.bad { color: light-dark(#be123c, var(--bad)); }
+.deps-state.warn { color: light-dark(#92400e, var(--warn)); }
+.deps-uses { font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.deps-lts { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.deps-policy { font-size: 12px; color: light-dark(#92400e, var(--warn)); overflow-wrap: anywhere; }
+.deps-line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; min-width: 0; }
+.deps-line:empty { display: none; }
+.deps-meta { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.deps-cmd { font: 11.5px var(--mono); color: var(--text-2); background: var(--field); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 2px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.deps-sudo { font-size: 10.5px; padding: 0 7px; }
+.deps-row.has .deps-cmd { opacity: 0.7; }
+
+/* the PHP extensions */
+.deps-ext { margin-top: 6px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-3); }
+.deps-ext > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; cursor: pointer; font: 600 13px var(--ui); color: var(--text); flex-wrap: wrap; }
+.deps-ext-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 12px; padding: 4px 10px; }
+.deps-ext-item { font-size: 12.5px; gap: 8px; }
+.deps-ext-item span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.deps-ext-st { font: 600 12px var(--mono); }
+.deps-ext-st.ok { color: light-dark(#047857, var(--good)); }
+.deps-ext-st.bad { color: light-dark(#be123c, var(--bad)); }
+.deps-ext .wp-actions { padding: 4px 10px 10px; }
+.deps-ext .wp-actions .btn { min-height: 40px; }
+
+/* the install terminal */
+.deps-term { border: 1px solid var(--edge-strong); border-radius: var(--r); background: var(--panel); display: flex; flex-direction: column; min-width: 0; overflow: hidden; flex: none; }
+.deps-term-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
+.deps-term-head .btn { min-height: 36px; }
+.deps-term-body { height: min(46vh, 420px); min-height: 220px; padding: 4px; box-sizing: border-box; background: var(--term-bg); }
+
+/* the footer */
+.deps-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.deps-foot:empty { display: none; }
+.deps-foot .btn { min-height: 40px; }
+.deps-foot-text { font-size: 13px; color: var(--text-2); }
+
+/* the plan dialog */
+.deps-steps { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 42vh; overflow-y: auto; }
+.deps-steps li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-3); }
+.deps-step-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: light-dark(#1d4ed8, var(--accent-2)); font: 600 11.5px var(--mono); }
+.deps-plan-note { margin: 6px 0; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.deps-plan-note.warn { color: light-dark(#92400e, var(--warn)); }
+.deps-script > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font: 600 13px var(--ui); color: var(--accent-2); }
+.deps-script .wp-pre { max-height: 40vh; }
+
+@media (max-width: 640px) {
+  .deps-body { padding: 10px 10px 12px; }
+  .deps-row { padding-right: 8px; }
+  .deps-foot { padding: 8px 10px; }
+  .deps-foot .btn.primary { flex: 1 1 auto; }
+  .deps-term-body { height: 50vh; }
+  .deps-ext-list { grid-template-columns: 1fr; }
+  .deps-page .wp-bar .wp-chips { order: 5; width: 100%; }
+}

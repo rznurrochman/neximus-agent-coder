@@ -1,0 +1,1667 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <script>
+      // Light / Dark / System, saved per device (see /js/appearance.js): applied before the CSS paints
+      try {
+        var m = localStorage.getItem('neximus.theme');
+        if (m !== 'light' && m !== 'dark') m = 'system';
+        document.documentElement.dataset.themeMode = m;
+        document.documentElement.dataset.theme = m === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : m;
+      } catch (e) {}
+    </script>
+    <title>Neximus Agent Coder</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/sql.css" />
+    <link rel="stylesheet" href="/css/wp6c.css" />
+    <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/agents.css" />
+    <link rel="stylesheet" href="/css/notes.css" />
+    <link rel="stylesheet" href="/css/editor.css" />
+    <link rel="stylesheet" href="/css/monitor.css" />
+    <link rel="stylesheet" href="/css/proxy.css" />
+    <link rel="stylesheet" href="/css/sites.css" />
+    <link rel="stylesheet" href="/css/agent-files.css" />
+    <link rel="stylesheet" href="/css/konsole.css" />
+    <link rel="stylesheet" href="/css/gitk.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/wp6a.css" />
+    <link rel="stylesheet" href="/css/wp6b.css" />
+    <link rel="stylesheet" href="/css/deps.css" />
+    <link rel="stylesheet" href="/css/bulk.css" />
+    <link rel="stylesheet" href="/css/tasks.css" />
+    <link rel="stylesheet" href="/css/vms-avd.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="/css/vault.css" />
+    <link rel="stylesheet" href="/css/mobile.css" />
+    <!-- cm6-importmap: written by scripts/cm6-importmap.mjs -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@codemirror/autocomplete": "/vendor/cm6/@codemirror/autocomplete/dist/index.js",
+          "@codemirror/commands": "/vendor/cm6/@codemirror/commands/dist/index.js",
+          "@codemirror/lang-css": "/vendor/cm6/@codemirror/lang-css/dist/index.js",
+          "@codemirror/lang-html": "/vendor/cm6/@codemirror/lang-html/dist/index.js",
+          "@codemirror/lang-javascript": "/vendor/cm6/@codemirror/lang-javascript/dist/index.js",
+          "@codemirror/lang-json": "/vendor/cm6/@codemirror/lang-json/dist/index.js",
+          "@codemirror/lang-markdown": "/vendor/cm6/@codemirror/lang-markdown/dist/index.js",
+          "@codemirror/lang-php": "/vendor/cm6/@codemirror/lang-php/dist/index.js",
+          "@codemirror/lang-python": "/vendor/cm6/@codemirror/lang-python/dist/index.js",
+          "@codemirror/lang-sql": "/vendor/cm6/@codemirror/lang-sql/dist/index.js",
+          "@codemirror/lang-xml": "/vendor/cm6/@codemirror/lang-xml/dist/index.js",
+          "@codemirror/lang-yaml": "/vendor/cm6/@codemirror/lang-yaml/dist/index.js",
+          "@codemirror/language": "/vendor/cm6/@codemirror/language/dist/index.js",
+          "@codemirror/legacy-modes/": "/vendor/cm6/@codemirror/legacy-modes/",
+          "@codemirror/lint": "/vendor/cm6/@codemirror/lint/dist/index.js",
+          "@codemirror/search": "/vendor/cm6/@codemirror/search/dist/index.js",
+          "@codemirror/state": "/vendor/cm6/@codemirror/state/dist/index.js",
+          "@codemirror/streamparser": "/vendor/cm6/@codemirror/streamparser/dist/index.js",
+          "@codemirror/view": "/vendor/cm6/@codemirror/view/dist/index.js",
+          "@lezer/common": "/vendor/cm6/@lezer/common/dist/index.js",
+          "@lezer/css": "/vendor/cm6/@lezer/css/dist/index.js",
+          "@lezer/highlight": "/vendor/cm6/@lezer/highlight/dist/index.js",
+          "@lezer/html": "/vendor/cm6/@lezer/html/dist/index.js",
+          "@lezer/javascript": "/vendor/cm6/@lezer/javascript/dist/index.js",
+          "@lezer/json": "/vendor/cm6/@lezer/json/dist/index.js",
+          "@lezer/lr": "/vendor/cm6/@lezer/lr/dist/index.js",
+          "@lezer/markdown": "/vendor/cm6/@lezer/markdown/dist/index.js",
+          "@lezer/php": "/vendor/cm6/@lezer/php/dist/index.js",
+          "@lezer/python": "/vendor/cm6/@lezer/python/dist/index.js",
+          "@lezer/xml": "/vendor/cm6/@lezer/xml/dist/index.js",
+          "@lezer/yaml": "/vendor/cm6/@lezer/yaml/dist/index.js",
+          "@marijn/find-cluster-break": "/vendor/cm6/@marijn/find-cluster-break/src/index.js",
+          "crelt": "/vendor/cm6/crelt/index.js",
+          "style-mod": "/vendor/cm6/style-mod/src/style-mod.js",
+          "w3c-keyname": "/vendor/cm6/w3c-keyname/index.js"
+        }
+      }
+    </script>
+    <!-- /cm6-importmap -->
+    <script type="module" src="/js/app.js"></script>
+    <script type="module" src="/js/responsive.js"></script>
+  </head>
+  <body class="app">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-agents" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3" /><path d="M12 8V4M9 13h.01M15 13h.01M9.5 17h5" /><circle cx="12" cy="3.5" r="1" /></symbol>
+        <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="7" r="2" /><path d="M6 7v10M18 9c0 5-12 3-12 8" /></symbol>
+        <symbol id="i-accounts" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2" /><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.2c1.6.7 2.7 2.4 3 4.8" /></symbol>
+        <symbol id="i-konsole" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /><path d="m7 12 2.5 2L7 16M12 16h4" /></symbol>
+        <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 4v16" /></symbol>
+        <symbol id="i-ssh" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m7 9 3 3-3 3M13 15h4" /></symbol>
+        <symbol id="i-files" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /><path d="M12 11v5M9.5 13.5 12 11l2.5 2.5" /></symbol>
+        <symbol id="i-docker" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5Z" /><path d="m3 8 9 5 9-5M12 13v8" /></symbol>
+        <symbol id="i-podman" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></symbol>
+        <symbol id="i-publish" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2" /><circle cx="5" cy="18" r="2" /><circle cx="19" cy="12" r="2" /><path d="M7 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3h1M7 18h3a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3" /></symbol>
+        <symbol id="i-sql" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.5" /><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5" /></symbol>
+        <symbol id="i-services" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4" /></symbol>
+        <symbol id="i-cron" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+        <symbol id="i-firewall" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z" /><path d="m9 12 2 2 4-4" /></symbol>
+        <symbol id="i-sites" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 13l-2 2 2 2M16 13l2 2-2 2M13 12l-2 6" /></symbol>
+        <symbol id="i-access" viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1.5" /><path d="M6 18h5M8.5 14v4M17 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-1" /><path d="M18.5 16.5h.01" /></symbol>
+        <symbol id="i-vps" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5" /><rect x="3" y="14" width="18" height="7" rx="1.5" /><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6" /></symbol>
+        <symbol id="i-sshhelp" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 10 3 2-3 2M12 15h3" /><circle cx="18" cy="7" r="0.6" /></symbol>
+        <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z" /></symbol>
+        <symbol id="i-proxy" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" /><circle cx="19" cy="6" r="2" /><circle cx="19" cy="18" r="2" /><path d="M7 12h5m0 0 5-5m-5 5 5 5" /></symbol>
+        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M6 13l3-3 3 2 4-5 2 2M9 21h6M12 17v4" /></symbol>
+        <symbol id="i-vms" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4M7 8h4v4H7zM13 9h4M13 11h3" /></symbol>
+        <symbol id="i-k8s" viewBox="0 0 24 24"><path d="M12 2.8 20 6.6l2 8.6-5.5 6.9h-9L2 15.2l2-8.6Z" /><circle cx="12" cy="12" r="2.6" /><path d="M12 6v3.4M12 14.6V18M6.6 9.5l3 1.6M14.4 12.9l3 1.6M6.6 14.5l3-1.6M14.4 11.1l3-1.6" /></symbol>
+        <symbol id="i-guard" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z" /><path d="M8 13h2l1.5-3 2 5 1.5-2h1" /></symbol>
+        <symbol id="i-keys" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="m10.8 12.2 8.7-8.7M16 7l2.5 2.5M14 9l2 2" /></symbol>
+        <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="12" cy="12" r="3.5" /><path d="M12 8.5V7M12 17v-1.5M8.5 12H7M17 12h-1.5M6 20v1.5M18 20v1.5" /></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></symbol>
+        <symbol id="i-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /><path d="M12 7v6a3 3 0 0 0 0-6Z" /></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></symbol>
+        <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><rect x="9" y="9" width="6" height="6" rx="1" /></symbol>
+        <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4M11 8v6M8 11h6" /></symbol>
+        <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4M8 11h6" /></symbol>
+        <symbol id="i-todo" viewBox="0 0 24 24"><path d="m4 6 1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9" /></symbol>
+        <symbol id="i-notes" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7M9 16h5" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></symbol>
+        <symbol id="i-apiclient" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" /></symbol>
+        <symbol id="i-debug" viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="12" rx="4" /><path d="M12 7V4.5M9.5 4l1.2 2.2M14.5 4l-1.2 2.2M8 11H4.5M8 15.5H4.5M16 11h3.5M16 15.5h3.5M12 11v8" /></symbol>
+        <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" /></symbol>
+        <symbol id="i-quality" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" /><path d="m9 12 2.2 2.2L15.5 10" /></symbol>
+        <symbol id="i-devtoys" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17v3h3l5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z" /></symbol>
+        <symbol id="i-deps" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></symbol>
+        <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M4 6h2M4 12h2M4 18h2M9 6h11M9 12h7M9 18h9" /><circle cx="19" cy="12" r="2" /></symbol>
+        <symbol id="i-nosql" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5" /></symbol>
+      </defs>
+    </svg>
+
+    <div class="frame" id="frame">
+    <aside class="rail" id="rail">
+      <div class="brand" title="Neximus Agent Coder">
+        <span class="brand-mark"><img src="/logo.svg" alt="" class="logo" /></span>
+        <span class="brand-text">NEXIMUS<small>AGENT CODER</small></span>
+      </div>
+      <nav class="views" id="views">
+        <button class="view-tab" data-view="agents" data-title="Workspace" title="Workspace: your agents, their files, editor and CLI"><svg class="ico"><use href="#i-agents" /></svg><span>Workspace</span></button>
+        <button class="view-tab" data-view="konsole" data-title="Konsole" title="Konsole: terminals without an agent, any CLI of this machine, in tabs"><svg class="ico"><use href="#i-konsole" /></svg><span>Konsole</span> <b id="konsole-live-count"></b></button>
+        <button class="view-tab" data-view="accounts" data-title="Accounts" title="Accounts: several logins per agent CLI, switched automatically when one hits its usage limit"><svg class="ico"><use href="#i-accounts" /></svg><span>Accounts</span> <b id="accounts-limited-count" title="Accounts at their usage limit"></b></button>
+        <button class="view-tab" data-view="ssh" data-title="SSH" title="SSH"><svg class="ico"><use href="#i-ssh" /></svg><span>SSH</span> <b id="ssh-live-count"></b></button>
+        <button class="view-tab" data-view="keys" data-title="SSH Keys" title="SSH keys, authorized_keys, known_hosts and ~/.ssh/config"><svg class="ico"><use href="#i-keys" /></svg><span>Keys</span></button>
+        <button class="view-tab" data-view="vault" data-title="Vault" title="Vault: logins, secure notes, SSH keys, cards and bank accounts, encrypted on this machine; agents ask with nx-vault"><svg class="ico"><use href="#i-vault" /></svg><span>Vault</span> <b id="vault-req-count" title="Agent requests waiting for you"></b></button>
+        <button class="view-tab" data-view="files" data-title="Files" title="Files"><svg class="ico"><use href="#i-files" /></svg><span>Files</span> <b id="files-live-count"></b></button>
+        <button class="view-tab" data-view="docker" data-title="Docker" title="Docker"><svg class="ico"><use href="#i-docker" /></svg><span>Docker</span> <b id="docker-live-count"></b></button>
+        <button class="view-tab" data-view="podman" data-title="Podman" title="Podman"><svg class="ico"><use href="#i-podman" /></svg><span>Podman</span> <b id="podman-live-count"></b></button>
+        <button class="view-tab" data-view="publish" data-title="Publish" title="Publish"><svg class="ico"><use href="#i-publish" /></svg><span>Publish</span> <b id="publish-live-count"></b></button>
+        <button class="view-tab" data-view="sql" data-title="SQL" title="SQL editor and database manager"><svg class="ico"><use href="#i-sql" /></svg><span>SQL</span> <b id="sql-live-count"></b></button>
+        <button class="view-tab" data-view="git" data-title="Git" title="Git: commit graph, branches, staging, merge / rebase, pull requests (like GitKraken)"><svg class="ico"><use href="#i-git" /></svg><span>Git</span></button>
+        <button class="view-tab" data-view="notes" data-title="Notes" title="Notes: global and of each agent"><svg class="ico"><use href="#i-notes" /></svg><span>Notes</span></button>
+        <button class="view-tab" data-view="apiclient" data-title="API" title="API client: collections, environments, WebSocket / SSE, mock server, runner and load test (like Postman)"><svg class="ico"><use href="#i-apiclient" /></svg><span>API</span></button>
+        <button class="view-tab" data-view="code" data-title="Code" title="Code: a project's files in an editor with a language server (errors, hover, completion, go to definition)"><svg class="ico"><use href="#i-code" /></svg><span>Code</span></button>
+        <button class="view-tab" data-view="debug" data-title="Debug" title="Debug: run a program under a debugger (breakpoints, steps, variables, console) and read logs"><svg class="ico"><use href="#i-debug" /></svg><span>Debug</span></button>
+        <button class="view-tab" data-view="quality" data-title="Quality" title="Quality: lint, tests, dependencies, secrets and CI of a project"><svg class="ico"><use href="#i-quality" /></svg><span>Quality</span></button>
+        <button class="view-tab" data-view="nosql" data-title="Redis &amp; MongoDB" title="Redis and MongoDB: browse keys and collections, a console, a monitor, import / export"><svg class="ico"><use href="#i-nosql" /></svg><span>Redis &amp; Mongo</span></button>
+        <button class="view-tab" data-view="devtoys" data-title="DevToys" title="DevToys: converters, encoders, generators, testers, network tools and the time per project"><svg class="ico"><use href="#i-devtoys" /></svg><span>DevToys</span></button>
+        <span class="rail-sep" aria-hidden="true"></span>
+        <button class="view-tab" data-view="services" data-title="Services" title="systemd services on a Linux server"><svg class="ico"><use href="#i-services" /></svg><span>Services</span></button>
+        <button class="view-tab" data-view="cron" data-title="Cron Jobs" title="Cron jobs on a Linux server"><svg class="ico"><use href="#i-cron" /></svg><span>Cron Jobs</span></button>
+        <button class="view-tab" data-view="firewall" data-title="Firewall" title="ufw, firewalld and iptables on a Linux server"><svg class="ico"><use href="#i-firewall" /></svg><span>Firewall</span></button>
+        <button class="view-tab" data-view="proxy" data-title="Proxy" title="Proxy hosts, redirects, streams and SSL certificates on a Linux server (nginx, like Nginx Proxy Manager)"><svg class="ico"><use href="#i-proxy" /></svg><span>Proxy</span></button>
+        <button class="view-tab" data-view="sites" data-title="Sites" title="Host static and PHP websites on a Linux server (nginx + PHP-FPM): deploys with releases and rollback"><svg class="ico"><use href="#i-sites" /></svg><span>Sites</span></button>
+        <button class="view-tab" data-view="monitor" data-title="Monitor" title="CPU, memory, disks, network and processes of your servers, live and over time"><svg class="ico"><use href="#i-monitor" /></svg><span>Monitor</span> <b id="monitor-alert-count" title="Alerts firing now"></b></button>
+        <button class="view-tab" data-view="vms" data-title="Virtual machines" title="Virtual machines: QEMU and libvirt VMs on the Neximus server or a saved SSH server, with their screen and console"><svg class="ico"><use href="#i-vms" /></svg><span>VMs</span></button>
+        <button class="view-tab" data-view="k8s" data-title="Kubernetes" title="Kubernetes: the cluster of a kubeconfig context, YAML, logs, shells, port-forwards, metrics and Helm"><svg class="ico"><use href="#i-k8s" /></svg><span>Kubernetes</span></button>
+        <button class="view-tab" data-view="guard" data-title="Guard" title="Guard: keeps the server, its terminals and Neximus alive while agents run heavy builds"><svg class="ico"><use href="#i-guard" /></svg><span>Guard</span></button>
+        <button class="view-tab" data-view="access" data-title="Remote Access" title="Remote Access: reach PCs without a public IP (Cloudflare Tunnel, OpenVPN) and open them (VNC, RDP)"><svg class="ico"><use href="#i-access" /></svg><span>Remote Access</span></button>
+        <button class="view-tab" data-view="vps" data-title="VPS Setup" title="VPS Setup: prepare a fresh server from templates, live over SSH or as a script"><svg class="ico"><use href="#i-vps" /></svg><span>VPS Setup</span></button>
+        <button class="view-tab" data-view="sshhelp" data-title="SSH Help" title="SSH Help: ready commands, runbooks, a health report and one command on several servers"><svg class="ico"><use href="#i-sshhelp" /></svg><span>SSH Help</span></button>
+        <button class="view-tab" data-view="tools" data-title="Tools" title="Tools: ports and processes, project tasks, an HTTP client and .env files"><svg class="ico"><use href="#i-tools" /></svg><span>Tools</span></button>
+        <button class="view-tab" data-view="deps" data-title="Dependencies" title="Dependencies: what this server has for Neximus, and installs (requirements first, sudo once, in a terminal)"><svg class="ico"><use href="#i-deps" /></svg><span>Dependencies</span></button>
+        <button class="view-tab" data-view="tasks" data-title="Background tasks" title="Background tasks: long jobs, services, agents and schedules of Neximus, with CPU and RAM"><svg class="ico"><use href="#i-tasks" /></svg><span>Background tasks</span> <b id="tasks-live-count" title="Jobs running"></b></button>
+      </nav>
+      <div class="rail-foot">
+        <button type="button" class="view-tab rail-theme" id="btn-theme" data-title="Theme: System" title="Theme: System (click: Light, Dark, System)"><svg class="ico"><use href="#i-system" /></svg><span>Theme: System</span></button>
+        <button class="view-tab rail-settings" id="btn-settings" data-title="Settings" title="Settings"><svg class="ico"><use href="#i-settings" /></svg><span>Settings</span></button>
+      </div>
+    </aside>
+    <div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"></div>
+
+    <div class="shell" id="shell">
+    <header class="topbar">
+      <div class="top-left">
+        <button type="button" class="nav-toggle" id="btn-nav" aria-label="Menu" aria-controls="rail" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+        <div class="conn" id="conn" title="Connection to the local server"></div>
+        <!-- Background tasks: the jobs running (red after a failure); a click opens the popover (web/js/tasks.js) -->
+        <button type="button" class="tk-ind" id="tasks-ind" aria-haspopup="true" aria-expanded="false" title="Background tasks"><svg class="ico"><use href="#i-tasks" /></svg><span data-el="n"></span></button>
+        <div class="stats agents-only" id="stats"></div>
+      </div>
+      <div class="hud-title">
+        <svg class="hud-orn" viewBox="0 0 520 64" preserveAspectRatio="none" aria-hidden="true">
+          <path class="o-line" d="M0 56 H92 L124 16 H396 L428 56 H520" />
+          <path class="o-glow" d="M150 16 H370" />
+          <circle class="o-ring" cx="260" cy="7" r="6" />
+          <circle class="o-core" cx="260" cy="7" r="2.2" />
+          <g class="o-dots"><rect x="196" y="5" width="3" height="3" /><rect x="203" y="5" width="3" height="3" /><rect x="210" y="5" width="3" height="3" /><rect x="307" y="5" width="3" height="3" /><rect x="314" y="5" width="3" height="3" /><rect x="321" y="5" width="3" height="3" /></g>
+        </svg>
+        <h1 class="crumb-view" id="crumb-view">Workspace</h1>
+      </div>
+      <div class="actions">
+        <button class="btn primary agents-only" id="btn-add">+ Add agent</button>
+        <button class="btn primary ssh-only" id="btn-add-server">+ Add server</button>
+        <button class="btn publish-only" id="btn-import-flow" title="Import a flow file, or let an agent write one">Import</button>
+        <button class="btn primary publish-only" id="btn-new-flow">+ New flow</button>
+      </div>
+    </header>
+    <div class="tk-pop" id="tasks-pop" hidden></div>
+
+    <main class="layout agents-only" id="view-agents">
+      <section class="office-wrap stage" id="agents-stage">
+        <div class="topo" id="topo" tabindex="-1"></div>
+
+        <div class="stage-tools net-only" id="topo-tools">
+          <button data-tool="fit" data-title="Fit all agents" title="Fit all agents (0)"><svg class="ico"><use href="#i-fit" /></svg></button>
+          <button data-tool="in" data-title="Zoom in" title="Zoom in (+)"><svg class="ico"><use href="#i-zoom-in" /></svg></button>
+          <button data-tool="out" data-title="Zoom out" title="Zoom out (-)"><svg class="ico"><use href="#i-zoom-out" /></svg></button>
+          <span class="sep"></span>
+          <button data-tool="cli" data-title="Workspace of the selected agent" title="Workspace of the selected agent (files, editor, CLI)"><svg class="ico"><use href="#i-ssh" /></svg></button>
+          <button data-tool="todo" data-title="Todos of the selected agent" title="Todos of the selected agent"><svg class="ico"><use href="#i-todo" /></svg></button>
+          <button data-tool="notes" data-title="Notes of the selected agent" title="Notes of the selected agent"><svg class="ico"><use href="#i-notes" /></svg></button>
+          <button data-tool="info" data-title="Details of the selected agent" title="Details of the selected agent"><svg class="ico"><use href="#i-info" /></svg></button>
+        </div>
+        <div class="stage-zoom net-only" id="topo-zoom">100%</div>
+        <div class="stage-dock net-only" id="topo-dock" aria-label="Show one kind of agent"></div>
+        <div class="office-hint">Click an agent to select &middot; double-click to open its window &middot; drag to pan, wheel to zoom</div>
+
+        <section class="agent-window" id="agent-window" hidden aria-label="Agent window">
+          <header class="aw-head" id="aw-head">
+            <span class="aw-icon" id="aw-icon"></span>
+            <div class="aw-title"><strong id="aw-name"></strong><span class="status-text" id="aw-status"></span></div>
+            <span class="spacer"></span>
+            <button class="aw-btn" id="aw-max" title="Maximize / restore">&#9634;</button>
+            <button class="aw-btn" id="aw-close" title="Close (the agent keeps running)">&#10005;</button>
+          </header>
+          <nav class="aw-tabs" id="aw-tabs">
+            <button data-tab="cli">Workspace</button>
+            <button data-tab="todo">Todo <b id="aw-todo-count"></b></button>
+            <button data-tab="notes">Notes <b id="aw-notes-count"></b></button>
+            <button data-tab="git">Git</button>
+            <button data-tab="info">Info</button>
+          </nav>
+          <div class="aw-pane aw-cli" data-pane="cli">
+            <!-- the file manager beside the CLI (public/js/agent-files.js): tree | editor over terminal -->
+            <div class="afm-split" id="afm-split">
+            <aside class="afm" id="afm" aria-label="Files of this agent"></aside>
+            <div class="afm-sash" id="afm-sash" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+            <div class="afm-scrim" id="afm-scrim" hidden></div>
+            <div class="afm-main" id="afm-main">
+            <section class="afm-editor" id="afm-editor" hidden>
+              <div class="afm-tabs" id="afm-tabs"></div>
+              <div class="afm-welcome" id="afm-welcome">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg>
+                <b>No file open</b>
+                <p>Pick a file in the tree, or:</p>
+                <div class="afm-welcome-actions">
+                  <button type="button" class="btn small" data-welcome="find">Go to file <kbd>Ctrl+P</kbd></button>
+                  <button type="button" class="btn small" data-welcome="new">New file</button>
+                  <button type="button" class="btn small" data-welcome="tree">Show the files <kbd>Ctrl+B</kbd></button>
+                </div>
+              </div>
+              <div class="afm-editor-body" id="afm-editor-body"></div>
+            </section>
+            <div class="afm-hsash" id="afm-hsash" role="separator" aria-orientation="horizontal" title="Drag to resize" hidden></div>
+            <section class="drawer" id="drawer" hidden>
+              <div class="drawer-head">
+                <span class="type-dot" id="drawer-dot"></span>
+                <strong id="drawer-title"></strong>
+                <span class="status-text" id="drawer-status"></span>
+                <code class="muted ellipsis" id="drawer-cmd"></code>
+                <span class="spacer"></span>
+                <button class="btn small" id="drawer-toggle"></button>
+                <button class="btn small icon" id="drawer-min" title="Minimize the terminal (it keeps running)" aria-label="Minimize the terminal">&#9601;</button>
+                <button class="btn small" id="drawer-popout" title="Open this CLI in its own window">Pop out</button>
+                <button class="btn small" id="drawer-max" title="Maximize / restore">&#9634;</button>
+                <button class="btn small" id="drawer-close" title="Close (the agent keeps running)">&#10005;</button>
+              </div>
+              <div class="drawer-body" id="drawer-term"></div>
+            </section>
+            <div class="aw-empty" id="aw-cli-empty" hidden></div>
+            </div>
+            </div>
+            <input type="file" id="afm-upload-input" multiple hidden />
+            <footer class="aw-foot">
+              <button type="button" class="btn small afm-toggle" id="afm-toggle" title="Show / hide the files of this agent (Ctrl+B)" aria-pressed="true"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg> Files</button>
+              <span class="muted" id="aw-cli-note">Select text to copy it; Paste types the clipboard into the CLI.</span>
+              <span class="spacer"></span>
+              <button class="btn small" id="aw-save-note" title="Save the selected text (or everything the CLI shows) into a note">Save to note</button>
+              <button class="btn small" id="aw-copy">Copy</button>
+              <button class="btn small" id="aw-paste">Paste</button>
+            </footer>
+          </div>
+          <div class="aw-pane aw-todo" data-pane="todo" id="aw-todo"></div>
+          <div class="aw-pane aw-notes" data-pane="notes" id="aw-notes"></div>
+          <div class="aw-pane aw-info" data-pane="info" id="aw-info"></div>
+          <div class="aw-pane aw-git" data-pane="git" id="aw-git"></div>
+        </section>
+      </section>
+      <button type="button" class="agents-handle" id="agents-handle" hidden title="Show the agents (unpinned list)"><span class="agents-handle-dot" id="agents-handle-dot"></span><span>Agents</span><b id="agents-handle-count"></b></button>
+      <aside class="sidebar agents-sidebar" id="agents-sidebar">
+        <div class="sidebar-head">
+          <h2>Agents <span class="muted" id="agent-count"></span><span class="spacer"></span><button type="button" class="pin-btn" id="agents-pin" aria-pressed="true" title="Unpin: hide the list; it slides in from the right edge when you need it"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 1.5 14.5 6l-2 .5-2.5 2.5.5 3.5-1 1-3-3-3.5 3.5-.5-.5L6 9.5l-3-3 1-1 3.5.5L10 3.5z"/></svg></button></h2>
+          <div class="search">
+            <input type="search" id="agent-search" placeholder="Search name, folder, type, status...  ( / )" spellcheck="false" autocomplete="off" />
+          </div>
+          <div class="chips" id="status-filters"></div>
+          <details class="usage-panel" id="usage-box">
+            <summary title="Tokens used by the agent CLIs on this machine, from the logs each CLI keeps">Usage <span class="muted" id="usage-sum"></span></summary>
+            <div id="usage-panel"></div>
+          </details>
+        </div>
+        <div id="agent-list" class="agent-list"></div>
+      </aside>
+    </main>
+
+    <main class="layout notes-only" id="view-notes"></main>
+    <main class="layout git-only" id="view-git"></main>
+
+    <main class="layout konsole-only" id="view-konsole">
+      <aside class="sidebar ko-side" id="ko-side">
+        <div class="sidebar-head">
+          <h2>CLIs on this machine <span class="muted" id="ko-count"></span>
+            <button type="button" class="btn tiny" id="ko-refresh" title="Look for installed CLIs again">&#8635;</button>
+            <button type="button" class="btn tiny ko-side-close" id="ko-side-close" title="Close the list">&#10005;</button>
+          </h2>
+          <div class="search">
+            <input type="search" id="ko-search" placeholder="Search CLIs and favorites...  ( / )" spellcheck="false" autocomplete="off" />
+          </div>
+        </div>
+        <div class="ko-list" id="ko-list"></div>
+      </aside>
+      <section class="ko-main">
+        <div class="ko-bar">
+          <button type="button" class="btn small ko-side-toggle" id="ko-side-toggle" title="CLIs and favorites">&#9776; CLIs</button>
+          <div class="ssh-tabs ko-tabs" id="ko-tabs"></div>
+          <div class="ko-bar-actions">
+            <button type="button" class="btn small primary" id="ko-new" title="New tab (Ctrl+Shift+T)">+ New</button>
+            <button type="button" class="btn small ko-icon" id="ko-split" title="Split into two panes (Ctrl+Shift+D)" aria-pressed="false"><svg class="ico"><use href="#i-split" /></svg></button>
+            <button type="button" class="btn small ko-icon" id="ko-keys" title="Keyboard shortcuts">?</button>
+          </div>
+        </div>
+        <div class="ko-panes" id="ko-panes" hidden>
+          <section class="drawer ko-pane" id="ko-pane-0"></section>
+          <section class="drawer ko-pane" id="ko-pane-1" hidden></section>
+        </div>
+        <div class="ssh-empty ko-empty" id="ko-empty">
+          <b>No tab open</b>
+          <p>Pick a CLI on the left, or open one of these in your home folder.</p>
+          <div class="ko-empty-picks" id="ko-empty-picks"></div>
+          <p><button type="button" class="btn primary" id="ko-empty-new">+ New tab...</button></p>
+          <p class="muted">Tabs keep running when you switch menus or close the browser.</p>
+        </div>
+      </section>
+    </main>
+
+    <main class="layout accounts-only" id="view-accounts">
+      <section class="acc-main">
+        <div class="files-bar acc-bar">
+          <span class="keys-logo"><svg class="ico"><use href="#i-accounts" /></svg></span>
+          <b>Accounts</b>
+          <code class="muted ellipsis" id="accounts-root" title="Profile folders of the accounts other than a CLI's default"></code>
+          <span class="spacer"></span>
+          <button class="btn small" data-acc="refresh" title="Read the logins again">&#8635;</button>
+        </div>
+        <div class="acc-scroll">
+          <p class="acc-intro">Each account other than a CLI's default gets a profile folder in which the chats, memory, settings, skills and plugins are links to the CLI's normal folder: only the login differs. An agent picks its account in <b>Edit agent</b>, or from its card. When the CLI says the usage limit is reached, Neximus starts the agent again with the next account in the rotation and resumes the chat.</p>
+          <form class="acc-settings" id="accounts-settings">
+            <label class="field"><span>After an automatic switch, type this into the CLI <small class="muted">(empty: nothing)</small></span>
+              <div class="input-row"><input id="accounts-continue" maxlength="500" placeholder="continue" spellcheck="false" /><button class="btn small primary">Save</button></div>
+            </label>
+          </form>
+          <div id="accounts-body"></div>
+        </div>
+      </section>
+    </main>
+
+    <main class="layout ssh-only" id="view-ssh">
+      <aside class="sidebar ssh-sidebar">
+        <div class="sidebar-head">
+          <h2>SSH servers <span class="muted" id="server-count"></span></h2>
+          <div class="search">
+            <input type="search" id="server-search" placeholder="Search name, host, user...  ( / )" spellcheck="false" autocomplete="off" />
+          </div>
+          <p class="ssh-missing" id="ssh-missing" hidden>
+            No SSH client was found. Install <b>OpenSSH Client</b>: on Windows in Settings &gt; System &gt; Optional features, on Linux with your package manager (e.g. <code>sudo apt install openssh-client</code>).
+          </p>
+        </div>
+        <div id="server-list" class="agent-list"></div>
+      </aside>
+      <section class="ssh-main">
+        <div class="ssh-tabs" id="ssh-tabs"></div>
+        <section class="drawer ssh-pane" id="ssh-pane" hidden>
+          <div class="drawer-head">
+            <span class="type-dot" id="ssh-dot"></span>
+            <strong id="ssh-title"></strong>
+            <span class="status-text" id="ssh-status"></span>
+            <code class="muted ellipsis" id="ssh-cmd"></code>
+            <span class="spacer"></span>
+            <button class="btn small" id="ssh-toggle"></button>
+            <button class="btn small" id="ssh-popout" title="Open this session in its own window">Pop out</button>
+            <button class="btn small" id="ssh-max" title="Maximize / restore">&#9634;</button>
+          </div>
+          <div class="drawer-body" id="ssh-term"></div>
+        </section>
+        <div class="ssh-empty" id="ssh-empty">
+          <b>No session open</b>
+          <p>Pick a server in the list and click <b>Connect</b>, or double-click it.</p>
+          <p class="muted">Sessions keep running when you switch menus or close the browser.</p>
+        </div>
+      </section>
+    </main>
+
+    <main class="layout keys-only" id="view-keys">
+      <section class="keys-main">
+        <div class="files-bar keys-bar">
+          <span class="keys-logo"><svg class="ico"><use href="#i-keys" /></svg></span>
+          <b>~/.ssh</b>
+          <code class="muted ellipsis" id="keys-dir"></code>
+          <span class="spacer"></span>
+          <button class="btn small" id="keys-refresh" title="Read the files again">&#8635;</button>
+          <button class="btn small primary" id="keys-primary">+ New key</button>
+        </div>
+        <nav class="docker-tabs" id="keys-tabs">
+          <button class="dtab" data-tab="keys">My keys <b id="kcount-keys"></b></button>
+          <button class="dtab" data-tab="authorized" title="Who may log in to this machine">authorized_keys <b id="kcount-authorized"></b></button>
+          <button class="dtab" data-tab="known" title="Servers this machine trusts">known_hosts <b id="kcount-known"></b></button>
+          <button class="dtab" data-tab="config" title="Host aliases">config <b id="kcount-config"></b></button>
+        </nav>
+        <div class="keys-body" id="keys-body"></div>
+      </section>
+    </main>
+
+    <main class="layout files-only" id="view-files">
+      <section class="files-main">
+        <div class="files-bar">
+          <span class="type-dot" id="files-dot"></span>
+          <select id="files-server" title="Saved server"></select>
+          <span class="pill" id="files-proto"></span>
+          <span class="status-text" id="files-status"></span>
+          <code class="muted ellipsis" id="files-url"></code>
+          <span class="spacer"></span>
+          <button class="btn small primary" id="files-connect">Connect</button>
+        </div>
+        <div class="files-panes">
+          <section class="fpane" id="pane-local" data-side="local"></section>
+          <div class="fpane-mid">
+            <button class="btn small primary" id="btn-upload" title="Upload the selected local items to the remote folder">Upload &#9654;</button>
+            <button class="btn small primary" id="btn-download" title="Download the selected remote items to the local folder">&#9664; Download</button>
+          </div>
+          <section class="fpane" id="pane-remote" data-side="remote"></section>
+        </div>
+        <section class="dock">
+          <div class="dock-head">
+            <h2>Transfers</h2>
+            <span class="rate up" title="Total upload speed">&#9650; <b id="rate-up">0 B/s</b></span>
+            <span class="rate down" title="Total download speed">&#9660; <b id="rate-down">0 B/s</b></span>
+            <span class="muted" id="dock-summary"></span>
+            <span class="spacer"></span>
+            <button class="btn small" id="btn-clear-transfers">Clear finished</button>
+          </div>
+          <div class="tlink" id="transfer-link" aria-label="Transfers between this machine and the server"></div>
+          <div class="transfer-list" id="transfer-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <main class="layout docker-only" id="view-docker">
+      <section class="docker-main">
+        <div class="files-bar docker-bar">
+          <span class="docker-logo" aria-hidden="true"></span>
+          <span class="type-dot" id="docker-dot"></span>
+          <select id="docker-host" title="Where Docker runs: this machine or a saved SSH server"></select>
+          <span class="status-text" id="docker-status"></span>
+          <code class="muted ellipsis" id="docker-info"></code>
+          <span class="spacer"></span>
+          <button class="btn small" id="docker-prune" hidden title="Free space: stopped containers, unused images, volumes, networks and build cache, with the space each frees">System prune</button>
+          <button class="btn small primary" id="docker-connect">Connect</button>
+        </div>
+        <nav class="docker-tabs" id="docker-tabs">
+          <button class="dtab" data-section="containers">Containers <b id="dcount-containers"></b></button>
+          <button class="dtab" data-section="images">Images <b id="dcount-images"></b></button>
+          <button class="dtab" data-section="volumes">Volumes <b id="dcount-volumes"></b></button>
+          <button class="dtab" data-section="networks">Networks <b id="dcount-networks"></b></button>
+          <button class="dtab" data-section="terminal">Terminal <b id="dcount-terminal"></b></button>
+          <button class="dtab" data-section="files">Files</button>
+        </nav>
+
+        <div class="docker-offline" id="docker-offline" hidden></div>
+
+        <section class="dsection" id="dsec-containers" data-section="containers">
+          <div class="dtools">
+            <input type="search" id="dc-search" placeholder="Search name, image, port, stack...  ( / )" spellcheck="false" autocomplete="off" />
+            <div class="chips" id="dc-filters"></div>
+            <span class="spacer"></span>
+            <button class="btn small" id="dc-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small" data-unused="containers" title="Delete every stopped container">Delete unused</button>
+            <button class="btn small danger" data-all="containers" title="Delete every container (type the engine's name to confirm)">Delete all</button>
+            <button class="btn small primary" id="dc-run">+ Run container</button>
+          </div>
+          <div class="bulk-bar" id="dc-bulk"></div>
+          <div class="dtable-wrap"><table class="dtable" id="dc-table"></table></div>
+        </section>
+
+        <section class="dsection" id="dsec-images" data-section="images">
+          <div class="dtools">
+            <input type="search" id="di-search" placeholder="Search tag or id...  ( / )" spellcheck="false" autocomplete="off" />
+            <span class="spacer"></span>
+            <form class="pull-form" id="di-pull-form" autocomplete="off">
+              <input id="di-pull" placeholder="Pull an image, e.g. nginx:alpine" spellcheck="false" />
+              <button type="submit" class="btn small primary">Pull</button>
+            </form>
+            <button class="btn small" id="di-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small" data-unused="images" title="Delete the images no container uses (or only the dangling, untagged ones)">Delete unused</button>
+            <button class="btn small danger" data-all="images" title="Delete every image (type the engine's name to confirm)">Delete all</button>
+          </div>
+          <div class="pull-list" id="di-pulls"></div>
+          <div class="bulk-bar" id="di-bulk"></div>
+          <div class="dtable-wrap"><table class="dtable" id="di-table"></table></div>
+        </section>
+
+        <section class="dsection" id="dsec-volumes" data-section="volumes">
+          <div class="dtools">
+            <input type="search" id="dv-search" placeholder="Search name, type, container...  ( / )" spellcheck="false" autocomplete="off" />
+            <div class="chips" id="dv-filters"></div>
+            <span class="spacer"></span>
+            <button class="btn small" id="dv-refresh" title="Refresh the list and measure sizes again">&#8635;</button>
+            <button class="btn small" data-unused="volumes" title="Delete every volume no container uses">Delete unused</button>
+            <button class="btn small danger" data-all="volumes" title="Delete every volume (those in use are skipped; type the engine's name to confirm)">Delete all</button>
+            <button class="btn small primary" id="dv-create">+ Create volume</button>
+            <input type="file" id="dv-restore-file" accept=".tar,.gz,.tgz,application/x-tar,application/gzip" hidden />
+          </div>
+          <div class="du-cards" id="dv-usage"></div>
+          <div class="bulk-bar" id="dv-bulk"></div>
+          <div class="dtable-wrap"><table class="dtable vtable" id="dv-table"></table></div>
+        </section>
+
+        <section class="dsection" id="dsec-networks" data-section="networks">
+          <div class="dtools">
+            <input type="search" id="dn-search" placeholder="Search name, driver, container...  ( / )" spellcheck="false" autocomplete="off" />
+            <span class="spacer"></span>
+            <button class="btn small" id="dn-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small" data-unused="networks" title="Delete every network no container is attached to (the built-in ones stay)">Delete unused</button>
+            <button class="btn small danger" data-all="networks" title="Delete every network but the built-in ones (type the engine's name to confirm)">Delete all</button>
+          </div>
+          <div class="bulk-bar" id="dn-bulk"></div>
+          <div class="dtable-wrap"><table class="dtable" id="dn-table"></table></div>
+        </section>
+
+        <section class="dsection" id="dsec-terminal" data-section="terminal">
+          <form class="dtools" id="dt-form" autocomplete="off">
+            <select id="dt-container" title="Running container"></select>
+            <input id="dt-command" placeholder="Command (default: bash, else sh)" spellcheck="false" />
+            <input id="dt-user" class="narrow" placeholder="User (optional)" spellcheck="false" />
+            <button type="submit" class="btn small primary" id="dt-open">Open terminal</button>
+            <button type="button" class="btn small" id="dt-logs">Logs</button>
+          </form>
+          <div class="ssh-tabs" id="dt-tabs"></div>
+          <section class="drawer ssh-pane" id="dt-pane" hidden>
+            <div class="drawer-head">
+              <span class="type-dot" id="dt-dot"></span>
+              <strong id="dt-title"></strong>
+              <span class="status-text" id="dt-status"></span>
+              <code class="muted ellipsis" id="dt-cmd"></code>
+              <span class="spacer"></span>
+              <button class="btn small" id="dt-toggle"></button>
+              <button class="btn small" id="dt-max" title="Maximize / restore">&#9634;</button>
+            </div>
+            <div class="drawer-body" id="dt-term"></div>
+          </section>
+          <div class="ssh-empty" id="dt-empty">
+            <b>No terminal open</b>
+            <p>Pick a running container above and click <b>Open terminal</b>, or use <b>Terminal</b> / <b>Logs</b> on a container.</p>
+            <p class="muted">Sessions keep running when you switch menus or close the browser. Closing a tab ends its session.</p>
+          </div>
+        </section>
+
+        <section class="dsection" id="dsec-files" data-section="files">
+          <div class="dtools">
+            <select id="df-container" title="Container or volume"></select>
+            <span class="df-note ellipsis" id="df-note"></span>
+          </div>
+          <section class="fpane dfpane" id="df-pane">
+            <div class="fpane-path">
+              <button class="btn tiny" data-act="up" title="Up one folder (Backspace)">&#8593;</button>
+              <button class="btn tiny" data-act="root" title="Root folder">/</button>
+              <input class="path-input" id="df-path" spellcheck="false" autocomplete="off" title="Type a path and press Enter" />
+              <button class="btn tiny" data-act="refresh" title="Refresh (F5)">&#8635;</button>
+            </div>
+            <div class="df-toolbar">
+              <button class="btn tiny" data-act="newfile" title="New empty file">+ File</button>
+              <button class="btn tiny" data-act="mkdir" title="New folder">+ Folder</button>
+              <button class="btn tiny" data-act="upload" title="Upload files from this machine (or drop them on the list)">Upload</button>
+              <span class="sep"></span>
+              <button class="btn tiny" data-act="edit" data-need="1" title="Edit the selected file (Enter)">Edit</button>
+              <button class="btn tiny" data-act="download" data-need="1" title="Download (a folder comes as .tar)">Download</button>
+              <button class="btn tiny" data-act="rename" data-need="1" data-live title="Rename (F2)">Rename</button>
+              <button class="btn tiny" data-act="chmod" data-need="1" data-live title="Change permissions">Chmod</button>
+              <button class="btn tiny danger" data-act="delete" data-need="1" data-live title="Delete (Del)">Delete</button>
+              <input type="file" id="df-upload" multiple hidden />
+            </div>
+            <div class="flist" tabindex="0" id="df-list">
+              <div class="frow fhead"><span></span><span>Name</span><span>Size</span><span>Modified</span><span>Perms</span><span>Owner</span></div>
+              <div class="frows" id="df-rows"></div>
+              <div class="fpane-empty" id="df-empty" hidden></div>
+            </div>
+            <div class="fpane-foot"><span class="muted ellipsis" id="df-sel"></span></div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <!-- filled by docker.js with a copy of the Docker view (ids prefixed "podman-") -->
+    <main class="layout podman-only" id="view-podman"></main>
+
+    <main class="layout publish-only" id="view-publish">
+      <aside class="sidebar flows-sidebar">
+        <div class="sidebar-head">
+          <h2>Flows <span class="muted" id="flow-count"></span></h2>
+          <div class="search">
+            <input type="search" id="flow-search" placeholder="Search flows...  ( / )" spellcheck="false" autocomplete="off" />
+          </div>
+        </div>
+        <div id="flow-list" class="agent-list"></div>
+      </aside>
+      <section class="studio no-flow" id="studio">
+        <div class="studio-bar">
+          <input id="flow-name" class="flow-name" maxlength="60" spellcheck="false" autocomplete="off" title="Flow name" />
+          <label class="switch" title="Active: Schedule and File change triggers start the flow on their own">
+            <input type="checkbox" id="flow-active" />
+            <span class="track"></span><span class="switch-label wide" id="flow-active-label">Inactive</span>
+          </label>
+          <span class="muted save-state" id="flow-save-state"></span>
+          <span class="spacer"></span>
+          <button class="btn small" id="flow-undo" title="Undo (Ctrl+Z)">&#8630;</button>
+          <button class="btn small" id="flow-redo" title="Redo (Ctrl+Y)">&#8631;</button>
+          <button class="btn small" id="flow-add-node" title="Add a node (Tab)">+ Node</button>
+          <button class="btn small" id="flow-runs-toggle" title="Show the run history">Runs</button>
+          <button class="btn small" id="flow-duplicate">Duplicate</button>
+          <button class="btn small" id="flow-export" title="Download this flow as a file (passwords and tokens are left out)">Export</button>
+          <button class="btn small danger" id="flow-delete">Delete</button>
+          <button class="btn small primary" id="flow-run">&#9654; Run</button>
+        </div>
+        <div class="studio-body">
+          <div class="canvas" id="canvas" tabindex="0">
+            <div class="canvas-world" id="canvas-world">
+              <svg class="canvas-wires" id="canvas-wires" width="1" height="1"></svg>
+              <div class="canvas-nodes" id="canvas-nodes"></div>
+            </div>
+            <div class="run-banner" id="run-banner" hidden></div>
+            <div class="canvas-tools">
+              <button class="btn tiny" id="zoom-out" title="Zoom out">&minus;</button>
+              <span id="zoom-level">100%</span>
+              <button class="btn tiny" id="zoom-in" title="Zoom in">+</button>
+              <button class="btn tiny" id="zoom-fit" title="Fit the flow (0)">Fit</button>
+            </div>
+            <div class="canvas-hint" id="canvas-hint">Drag from a node's ● output onto another node to wire them · dropping it on empty space adds a node · Del removes</div>
+            <div class="canvas-empty" id="canvas-empty">
+              <b>Flows Studio</b>
+              <p>A flow publishes an app: triggers start it, nodes build, upload and deploy it over SSH, and a failed step can roll back.</p>
+              <button class="btn primary" data-new-flow>+ New flow</button>
+              <p class="muted">or pick a flow in the list, or <button type="button" class="linkish" data-import-flow>import a flow file</button>.</p>
+            </div>
+          </div>
+          <aside class="inspector" id="inspector" hidden></aside>
+        </div>
+        <section class="runs-panel" id="runs-panel" hidden>
+          <div class="dock-head">
+            <h2>Runs</h2>
+            <span class="muted">click a run to see it on the canvas; click a node for its output</span>
+            <span class="spacer"></span>
+            <button class="btn small" id="runs-clear">Clear history</button>
+          </div>
+          <div class="runs-list" id="runs-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <main class="layout sql-only" id="view-sql"></main>
+    <main class="layout wp6c-view" id="view-apiclient"></main>
+    <main class="layout wp6c-view" id="view-code"></main>
+    <main class="layout wp6c-view" id="view-debug"></main>
+    <main class="layout wp6c-view" id="view-quality"></main>
+    <main class="layout wp6c-view" id="view-nosql"></main>
+    <main class="layout wp6c-view" id="view-devtoys"></main>
+    <main class="layout" id="view-vault"></main>
+
+    <main class="layout services-only" id="view-services">
+      <section class="docker-main linux-main">
+        <div class="files-bar docker-bar linux-bar">
+          <span class="linux-logo" aria-hidden="true"></span>
+          <span class="type-dot" id="svc-dot"></span>
+          <select id="svc-host" title="A saved SSH server running Linux (or this machine, when Neximus runs on Linux)"></select>
+          <span class="status-text" id="svc-status"></span>
+          <code class="muted ellipsis" id="svc-info"></code>
+          <span class="spacer"></span>
+          <button class="btn small" id="svc-sudo" hidden title="Type the sudo password for changes that need root (kept in memory until you disconnect)">sudo</button>
+          <button class="btn small primary" id="svc-connect">Connect</button>
+        </div>
+        <div class="docker-offline" id="svc-offline" hidden></div>
+        <section class="dsection" id="svc-main">
+          <div class="dtools">
+            <input type="search" id="svc-search" placeholder="Search name or description...  ( / )" spellcheck="false" autocomplete="off" />
+            <select id="svc-scope" title="System services (root) or the SSH user's own services">
+              <option value="system">System services</option>
+              <option value="user">User services (--user)</option>
+            </select>
+            <div class="chips" id="svc-filters"></div>
+            <span class="spacer"></span>
+            <button class="btn small" id="svc-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small primary" id="svc-new">+ New service</button>
+          </div>
+          <p class="linux-note" id="svc-note" hidden></p>
+          <div class="bulk-bar" id="svc-bulk"></div>
+          <div class="dtable-wrap" id="svc-tablewrap"><table class="dtable" id="svc-table"></table></div>
+        </section>
+      </section>
+    </main>
+
+    <main class="layout cron-only" id="view-cron">
+      <section class="docker-main linux-main">
+        <div class="files-bar docker-bar linux-bar">
+          <span class="linux-logo" aria-hidden="true"></span>
+          <span class="type-dot" id="cron-dot"></span>
+          <select id="cron-host" title="A saved SSH server running Linux (or this machine, when Neximus runs on Linux)"></select>
+          <span class="status-text" id="cron-status"></span>
+          <code class="muted ellipsis" id="cron-info"></code>
+          <span class="spacer"></span>
+          <button class="btn small" id="cron-sudo" hidden title="Type the sudo password for changes that need root (kept in memory until you disconnect)">sudo</button>
+          <button class="btn small primary" id="cron-connect">Connect</button>
+        </div>
+        <div class="docker-offline" id="cron-offline" hidden></div>
+        <section class="dsection" id="cron-main">
+          <div class="dtools">
+            <select id="cron-source" title="Whose cron jobs"></select>
+            <input type="search" id="cron-search" placeholder="Search name, command, schedule...  ( / )" spellcheck="false" autocomplete="off" />
+            <span class="spacer"></span>
+            <button class="btn small" id="cron-log" title="What cron logged lately">Cron log</button>
+            <button class="btn small" id="cron-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small primary" id="cron-new">+ New job</button>
+          </div>
+          <p class="linux-note" id="cron-note" hidden></p>
+          <div class="dtable-wrap"><table class="dtable" id="cron-table"></table></div>
+        </section>
+      </section>
+    </main>
+
+    <main class="layout vms-only" id="view-vms"></main>
+    <main class="layout k8s-only" id="view-k8s"></main>
+    <main class="layout guard-only" id="view-guard"></main>
+    <main class="layout monitor-only" id="view-monitor">
+      <section class="docker-main mon-main">
+        <div class="files-bar docker-bar mon-bar">
+          <button class="btn small" id="mon-back" hidden title="All machines">&#8592; All</button>
+          <b class="mon-title" id="mon-title">All machines</b>
+          <nav class="chips mon-ranges" id="mon-ranges" hidden></nav>
+          <span class="spacer"></span>
+          <span class="mon-machine-tools" id="mon-machine-tools" hidden>
+            <button class="btn small" id="mon-sudo" hidden title="Type the sudo password (kept in memory until you disconnect)">sudo</button>
+            <label class="check small" title="Monitoring on: history and alerts, also when this page is closed"><input type="checkbox" id="mon-monitor-toggle" /><span>Monitoring</span></label>
+          </span>
+          <button class="btn small" id="mon-alerts" title="Alert rules and history">Alerts...</button>
+        </div>
+        <div class="mon-body" id="mon-body"></div>
+      </section>
+    </main>
+
+    <main class="layout firewall-only" id="view-firewall">
+      <section class="docker-main linux-main">
+        <div class="files-bar docker-bar linux-bar">
+          <span class="linux-logo" aria-hidden="true"></span>
+          <span class="type-dot" id="fw-dot"></span>
+          <select id="fw-host" title="A saved SSH server running Linux (or this machine, when Neximus runs on Linux)"></select>
+          <span class="status-text" id="fw-status"></span>
+          <code class="muted ellipsis" id="fw-info"></code>
+          <span class="spacer"></span>
+          <button class="btn small" id="fw-sudo" hidden title="Type the sudo password for changes that need root (kept in memory until you disconnect)">sudo</button>
+          <button class="btn small primary" id="fw-connect">Connect</button>
+        </div>
+        <div class="docker-offline" id="fw-offline" hidden></div>
+        <section class="dsection" id="fw-main">
+          <nav class="docker-tabs fw-tabs" id="fw-tabs"></nav>
+          <div class="dtools">
+            <input type="search" id="fw-search" placeholder="Search rules...  ( / )" spellcheck="false" autocomplete="off" />
+            <span class="fw-controls" id="fw-controls"></span>
+            <span class="spacer"></span>
+            <label class="check small fw-safety" title="Before each change the old rules are saved on the server. If a new SSH login fails after the change, they come back (at the latest after 45 s)."><input type="checkbox" id="fw-safety" /><span>Undo if I get locked out</span></label>
+            <button class="btn small" id="fw-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small primary" id="fw-new">+ Add rule</button>
+          </div>
+          <p class="linux-note" id="fw-note" hidden></p>
+          <div class="bulk-bar" id="fw-bulk"></div>
+          <div class="dtable-wrap" id="fw-tablewrap"><table class="dtable" id="fw-table"></table></div>
+        </section>
+      </section>
+    </main>
+
+    <main class="layout access-only" id="view-access"></main>
+    <main class="layout vps-only" id="view-vps"></main>
+    <main class="layout sshhelp-only" id="view-sshhelp"></main>
+    <main class="layout tools-only" id="view-tools"></main>
+    <main class="layout deps-only" id="view-deps"></main>
+    <main class="layout tasks-only" id="view-tasks"></main>
+
+    <main class="layout sites-only" id="view-sites">
+      <section class="docker-main linux-main">
+        <div class="files-bar docker-bar linux-bar">
+          <span class="linux-logo" aria-hidden="true"></span>
+          <span class="type-dot" id="st-dot"></span>
+          <select id="st-host" title="A saved SSH server running Linux (or this machine, when Neximus runs on Linux)"></select>
+          <span class="status-text" id="st-status"></span>
+          <code class="muted ellipsis" id="st-info"></code>
+          <span class="spacer"></span>
+          <button class="btn small" id="st-sudo" hidden title="Type the sudo password for changes that need root (kept in memory until you disconnect)">sudo</button>
+          <button class="btn small primary" id="st-connect">Connect</button>
+        </div>
+        <div class="docker-offline" id="st-offline" hidden></div>
+        <section class="dsection" id="st-main">
+          <nav class="docker-tabs" id="st-tabs"></nav>
+          <div class="dtools" id="st-tools">
+            <input type="search" id="st-search" placeholder="Search sites...  ( / )" spellcheck="false" autocomplete="off" />
+            <span class="spacer"></span>
+            <button class="btn small" id="st-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small primary" id="st-new">+ Site</button>
+          </div>
+          <p class="linux-note" id="st-note" hidden></p>
+          <div class="dtable-wrap" id="st-body"></div>
+        </section>
+      </section>
+    </main>
+
+    <main class="layout proxy-only" id="view-proxy">
+      <section class="docker-main linux-main">
+        <div class="files-bar docker-bar linux-bar">
+          <span class="linux-logo" aria-hidden="true"></span>
+          <span class="type-dot" id="px-dot"></span>
+          <select id="px-host" title="A saved SSH server running Linux (or this machine, when Neximus runs on Linux)"></select>
+          <span class="status-text" id="px-status"></span>
+          <code class="muted ellipsis" id="px-info"></code>
+          <span class="spacer"></span>
+          <span class="px-mode" id="px-mode"></span>
+          <button class="btn small" id="px-sudo" hidden title="Type the sudo password for changes that need root (kept in memory until you disconnect)">sudo</button>
+          <button class="btn small primary" id="px-connect">Connect</button>
+        </div>
+        <div class="docker-offline" id="px-offline" hidden></div>
+        <section class="dsection" id="px-main">
+          <div class="px-engines" id="px-engines" hidden></div>
+          <nav class="docker-tabs" id="px-tabs"></nav>
+          <div class="dtools" id="px-tools">
+            <input type="search" id="px-search" placeholder="Search...  ( / )" spellcheck="false" autocomplete="off" />
+            <span class="spacer"></span>
+            <button class="btn small" id="px-refresh" title="Refresh">&#8635;</button>
+            <button class="btn small primary" id="px-new">+ Add</button>
+          </div>
+          <p class="linux-note" id="px-note" hidden></p>
+          <div class="dtable-wrap" id="px-body"></div>
+        </section>
+      </section>
+    </main>
+
+    </div>
+    </div>
+
+    <dialog id="agent-dialog" class="dialog">
+      <form id="agent-form" method="dialog" autocomplete="off">
+        <h3 id="agent-dialog-title">Add agent</h3>
+        <label class="field">
+          <span>Folder</span>
+          <div class="input-row">
+            <input name="folder" required placeholder="D:\Projects\my-app" spellcheck="false" />
+            <button type="button" class="btn" id="btn-browse">Browse...</button>
+          </div>
+        </label>
+        <label class="field">
+          <span>Name</span>
+          <input name="name" maxlength="40" placeholder="Defaults to the folder name" />
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>Agent type</span>
+            <select name="type" id="type-select"></select>
+          </label>
+          <label class="field">
+            <span>Shell</span>
+            <select name="shell" id="shell-select"></select>
+          </label>
+        </div>
+        <label class="field">
+          <span id="command-label">Command</span>
+          <input name="command" id="command-input" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Extra arguments</span>
+          <input name="args" placeholder="e.g. --model opus" spellcheck="false" />
+        </label>
+        <label class="field" id="runas-row" hidden>
+          <span>Run as <small class="muted">(Linux: another user of this machine, through sudo; empty = you)</small></span>
+          <input name="runAs" list="runas-users" placeholder="e.g. root" spellcheck="false" autocomplete="off" />
+          <datalist id="runas-users"><option value="root"></option></datalist>
+        </label>
+        <label class="check" id="resume-row">
+          <input type="checkbox" name="resume" checked />
+          <span>Resume the previous chat when starting <code id="resume-flag"></code></span>
+        </label>
+        <div class="account-row" id="account-row" hidden>
+          <label class="field">
+            <span>Account <small class="muted">(the login it runs with; more in the Accounts menu)</small></span>
+            <select name="account" id="account-select"></select>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="autoSwitch" checked />
+            <span>When it hits the usage limit, go on with the next account</span>
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" name="autoStart" />
+          <span>Start automatically when Neximus starts</span>
+        </label>
+        <details class="appearance" open>
+          <summary>Appearance</summary>
+          <div class="appearance-body">
+            <div class="look-preview">
+              <div class="look-stage" id="look-stage"></div>
+              <div class="look-moods" id="look-moods">
+                <button type="button" class="btn small active" data-mood="working">Working</button>
+                <button type="button" class="btn small" data-mood="idle">Idle</button>
+                <button type="button" class="btn small" data-mood="waiting">Your turn</button>
+                <button type="button" class="btn small" data-mood="crashed">Crashed</button>
+                <button type="button" class="btn small" data-mood="off">Off</button>
+              </div>
+            </div>
+            <div class="look-fields">
+              <div class="grid-2">
+                <label class="field"><span>Accessory</span><select name="accessory" id="look-accessory"></select></label>
+                <label class="field"><span>Companion</span><select name="companion" id="look-companion"></select></label>
+              </div>
+              <div class="look-row">
+                <span class="look-row-label">LED / accent</span>
+                <div class="look-chips" id="accent-chips"></div>
+                <input type="color" name="accent" title="Any colour" />
+              </div>
+              <label class="check"><input type="checkbox" name="teamAccent" /><span>Accent uses the agent type colour</span></label>
+              <div class="look-row">
+                <span class="look-row-label">Body</span>
+                <div class="look-chips" id="body-chips"></div>
+                <input type="color" name="body" title="Any colour" />
+              </div>
+              <div class="look-actions">
+                <button type="button" class="btn small" id="btn-randomize">Randomize</button>
+                <button type="button" class="btn small" id="btn-look-reset">Reset to default</button>
+              </div>
+            </div>
+          </div>
+        </details>
+        <p class="preview">Runs: <code id="command-preview"></code></p>
+        <p class="form-error" id="agent-form-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="agent-submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="ko-dialog" class="dialog ko-dialog">
+      <form id="ko-form" method="dialog" autocomplete="off">
+        <h3 id="ko-dialog-title">New Konsole tab</h3>
+        <label class="field">
+          <span>CLI</span>
+          <select name="cli"></select>
+          <small class="muted ellipsis" id="ko-cli-path"></small>
+        </label>
+        <label class="field" id="ko-command-row">
+          <span>Command</span>
+          <input name="command" placeholder="e.g. npm run dev, tail -f /var/log/syslog" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Arguments <small class="muted">(optional)</small></span>
+          <input name="args" spellcheck="false" />
+        </label>
+        <div class="field">
+          <span>Folder</span>
+          <div class="ko-folder">
+            <input name="cwd" list="ko-folders" placeholder="~" spellcheck="false" />
+            <button type="button" class="btn" id="ko-browse">Browse...</button>
+          </div>
+          <datalist id="ko-folders"></datalist>
+        </div>
+        <div class="ko-grid">
+          <label class="field">
+            <span>Tab name <small class="muted">(optional)</small></span>
+            <input name="name" maxlength="60" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Theme</span>
+            <select name="theme"></select>
+          </label>
+        </div>
+        <label class="check small" id="ko-keep-row"><input type="checkbox" name="keepShell" /><span>Keep a shell open after the CLI exits</span></label>
+        <label class="check small" id="ko-save-profile-row"><input type="checkbox" name="saveProfile" /><span>Also save as a favorite</span></label>
+        <p class="form-error" id="ko-form-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="button" class="btn" id="ko-restart" hidden>Save &amp; restart</button>
+          <button type="submit" class="btn primary" id="ko-submit">Open</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="server-dialog" class="dialog">
+      <form id="server-form" method="dialog" autocomplete="off">
+        <h3 id="server-dialog-title">Add SSH server</h3>
+        <label class="field">
+          <span>Protocol</span>
+          <select name="protocol" id="server-protocol">
+            <option value="ssh">SSH (terminal + SFTP files)</option>
+            <option value="ftp">FTP</option>
+            <option value="ftps">FTPS (explicit TLS)</option>
+            <option value="ftps-implicit">FTPS (implicit TLS, port 990)</option>
+          </select>
+        </label>
+        <label class="field ssh-field" id="ssh-import-row">
+          <span>Fill in from <code>~/.ssh/config</code></span>
+          <select id="ssh-import"></select>
+        </label>
+        <div class="grid-host">
+          <label class="field">
+            <span>Host</span>
+            <input name="host" required placeholder="example.com, 10.0.0.5 or a ~/.ssh/config alias" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Port</span>
+            <input name="port" inputmode="numeric" placeholder="22" spellcheck="false" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>Username</span>
+            <input name="username" placeholder="e.g. root" spellcheck="false" autocomplete="off" />
+          </label>
+          <div class="field">
+            <span>Password <small class="muted">(optional)</small></span>
+            <div class="input-row">
+              <input type="password" name="password" id="ssh-password" autocomplete="new-password" spellcheck="false" />
+              <button type="button" class="btn small" id="ssh-password-show" title="Show / hide the password">Show</button>
+            </div>
+            <label class="check small" id="ssh-password-clear-row" hidden>
+              <input type="checkbox" name="clearPassword" />
+              <span>Remove the saved password</span>
+            </label>
+          </div>
+        </div>
+        <label class="field">
+          <span>Name</span>
+          <div class="input-row">
+            <input name="name" maxlength="40" placeholder="Defaults to user@host" />
+            <input type="color" name="color" class="color-mini" title="Colour" />
+          </div>
+        </label>
+        <label class="field ssh-field">
+          <span>Private key file <small class="muted">(optional; pick one of your keys, or ssh uses ~/.ssh/id_* and ssh-agent; manage them in Keys)</small></span>
+          <input name="identityFile" placeholder="~/.ssh/id_ed25519" spellcheck="false" list="server-key-files" /><datalist id="server-key-files"></datalist>
+        </label>
+        <label class="field ssh-field">
+          <span>Extra ssh options</span>
+          <input name="args" placeholder="e.g. -J bastion -L 8080:localhost:80 -o ServerAliveInterval=30" spellcheck="false" />
+        </label>
+        <label class="field ssh-field">
+          <span>Remote command <small class="muted">(optional, runs instead of the login shell)</small></span>
+          <input name="remoteCommand" placeholder="e.g. tmux new -A -s main" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Start folder for Files <small class="muted">(optional, e.g. /var/www; otherwise the login folder)</small></span>
+          <input name="remotePath" placeholder="/" spellcheck="false" />
+        </label>
+        <label class="check ftps-field">
+          <input type="checkbox" name="ftpInsecure" />
+          <span>Accept a self-signed TLS certificate</span>
+        </label>
+        <p class="hint">
+          A saved password is encrypted so that only your account on this machine can read it (Windows: DPAPI; Linux: a key in <code>~/.config/neximus</code>), and is typed in at ssh's login prompt.
+          Leave it empty to type it in the terminal yourself. A key or ssh-agent is safer than a password.
+        </p>
+        <p class="preview">Runs: <code id="ssh-preview"></code></p>
+        <p class="form-error" id="server-form-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn" id="server-save">Save</button>
+          <button type="submit" class="btn primary" id="server-save-connect" data-connect>Save &amp; connect</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="mon-alerts-dialog" class="dialog wide">
+      <form id="mon-alerts-form" method="dialog">
+        <h3>Monitor alerts</h3>
+        <p class="muted">Checked by the Neximus server on every sample of a monitored machine, also when this page is closed. A rule fires when the value stays above its limit for the given minutes; you get a message here and, when allowed, a desktop notification.</p>
+        <div id="mon-alerts-list" class="mrules"></div>
+        <p><button type="button" class="btn small" id="mon-alerts-add">+ Add rule</button></p>
+        <div class="grid-2">
+          <label class="field"><span>Keep history for (days)</span><input type="number" id="mon-alerts-retention" min="1" max="90" /></label>
+          <div class="field"><span>Desktop notifications</span><button type="button" class="btn" id="mon-alerts-notify"></button></div>
+        </div>
+        <p class="form-error" id="mon-alerts-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog" class="dialog">
+      <form id="settings-form" method="dialog">
+        <h3>Settings</h3>
+        <h4 class="ui-theme-head">Appearance</h4>
+        <div class="ui-theme-seg" id="ui-theme-seg" role="radiogroup" aria-label="Appearance">
+          <button type="button" role="radio" data-mode="light"><svg class="ico"><use href="#i-sun" /></svg><span>Light</span></button>
+          <button type="button" role="radio" data-mode="dark"><svg class="ico"><use href="#i-moon" /></svg><span>Dark</span></button>
+          <button type="button" role="radio" data-mode="system"><svg class="ico"><use href="#i-system" /></svg><span>System</span></button>
+        </div>
+        <p class="muted small ui-theme-note" id="ui-theme-note">Applies right away, on this device only. System follows the light / dark setting of this device.</p>
+
+        <h4>Shell</h4>
+        <p class="muted">Default shell used to host agent CLIs. Each agent can override it.</p>
+        <div id="shell-options" class="shell-options"></div>
+
+        <h4>Terminal</h4>
+        <div class="grid-2">
+          <label class="field">
+            <span>Colour theme</span>
+            <select name="terminalTheme" id="theme-select"></select>
+          </label>
+          <div class="field">
+            <span>Preview</span>
+            <div class="theme-preview" id="theme-preview"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>Font</span>
+            <select name="terminalFont" id="term-font-select"></select>
+          </label>
+          <label class="field">
+            <span>Font size</span>
+            <select name="terminalFontSize" id="term-size-select"></select>
+          </label>
+        </div>
+        <label class="field" id="term-font-custom-row" hidden>
+          <span>Font name <small class="muted">(as installed on the device you open Neximus on)</small></span>
+          <input name="terminalFontCustom" id="term-font-custom" maxlength="80" placeholder="e.g. Iosevka Term" autocomplete="off" />
+        </label>
+        <p class="muted small" id="term-font-note"></p>
+        <label class="field">
+          <span>Open terminal uses <small class="muted">(the Terminal button of an agent)</small></span>
+          <select name="desktopTerminal" id="desktop-terminal-select"></select>
+        </label>
+        <div class="field">
+          <span>Prompt style <small class="muted">(applies to agents started after saving)</small></span>
+          <div id="prompt-options" class="shell-options"></div>
+        </div>
+        <label class="field" id="omp-config-row">
+          <span>Oh My Posh theme <small class="muted">(optional: theme file path or URL)</small></span>
+          <input name="ohMyPoshConfig" placeholder="e.g. ~/themes/atomic.omp.json" spellcheck="false" />
+        </label>
+        <h4>Agent CLIs <button type="button" class="btn small" id="btn-cli-refresh" title="Look for installed CLIs again">Check again</button></h4>
+        <p class="muted">Install or update the AI CLIs your agents run. The installer runs in a terminal below; it may ask for input there.</p>
+        <div id="cli-list" class="cli-list"></div>
+        <div class="cli-term" id="cli-term" hidden>
+          <div class="cli-term-head"><b id="cli-term-title"></b><span class="spacer"></span><button type="button" class="btn small" id="cli-term-close">Close</button></div>
+          <div class="cli-term-body" id="cli-term-body"></div>
+        </div>
+
+        <h4>Projects folders</h4>
+        <p class="muted">Every agent's folder lives in one of these folders on the server, by name. The desktop app sends and gets a project's files with the same names: <code>work/shop</code> there is <code>work/shop</code> here. A new path moves the folder's projects there, with their agents (stopped first).</p>
+        <div id="projects-folders" class="projects-folders"></div>
+        <div class="projects-actions">
+          <button type="button" class="btn small" id="btn-projects-add">+ Add a folder</button>
+          <button type="button" class="btn small primary" id="btn-projects-save">Apply folders…</button>
+        </div>
+        <p class="form-error" id="projects-error"></p>
+
+        <!-- the Android app (js/mobile.js): pairing by QR, the paired phones, the APK; in the app also its own settings -->
+        <h4>Mobile app</h4>
+        <section class="mob" id="mobile-app">
+          <div class="mob-part mob-native" id="mob-native" hidden>
+            <b class="mob-title">This device</b>
+            <p class="muted" id="mob-this"></p>
+            <div class="mob-switches" id="mob-notify">
+              <label class="mob-row"><span><b>Notifications</b><small class="muted">from the server, as Android notifications</small></span><span class="switch"><input type="checkbox" data-notify="enabled" /><span class="track"></span></span></label>
+              <div class="mob-kinds" id="mob-kinds"></div>
+              <label class="mob-row"><span><b>Keep connected in the background</b><small class="muted">notifications also while the app is closed (a permanent "Connected" notification)</small></span><span class="switch"><input type="checkbox" data-notify="background" /><span class="track"></span></span></label>
+            </div>
+            <div class="mob-switches" id="mob-lock">
+              <label class="mob-row"><span><b>App lock</b><small class="muted">fingerprint, face or the device PIN to open the app</small></span><span class="switch"><input type="checkbox" data-lock="appLock" /><span class="track"></span></span></label>
+              <label class="mob-row mob-sub"><span><b>Lock after</b></span><select data-lock="lockAfterSeconds"><option value="0">at once</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></label>
+              <label class="mob-row"><span><b>Before Vault values</b><small class="muted">fingerprint before a Vault value is shown or copied</small></span><span class="switch"><input type="checkbox" data-lock="vaultBiometric" /><span class="track"></span></span></label>
+            </div>
+            <p class="form-error" id="mob-native-error"></p>
+            <div class="mob-actions"><button type="button" class="btn small" id="btn-mob-rescan" title="The server or PC has a new address (another Cloudflare Tunnel, another Wi-Fi): scan its new QR code, the phone stays paired">Scan a new QR code</button><button type="button" class="btn danger small" id="btn-mob-unpair">Disconnect from this server</button></div>
+          </div>
+
+          <div class="mob-part" id="mob-pair">
+            <b class="mob-title">Pair a phone</b>
+            <p class="muted">Install Neximus for Android, tap <b>Scan QR</b> and point it at the code. The phone gets its own key, which you can revoke below.</p>
+            <label class="field mob-origin">
+              <span>Address the phone opens</span>
+              <input id="mob-origin" type="url" spellcheck="false" autocomplete="off" placeholder="https://neximus.example.com" />
+            </label>
+            <p class="warn-text mob-warn" id="mob-origin-warn" hidden>The phone cannot reach this address: type the one it can (your domain, or this machine's address on the network).</p>
+            <div class="mob-actions"><button type="button" class="btn small primary" id="btn-mob-pair">Show the QR code</button></div>
+            <div class="mob-qr" id="mob-qr" hidden>
+              <div class="mob-qr-img" id="mob-qr-img" role="img" aria-label="Pairing QR code"></div>
+              <div class="mob-qr-info">
+                <p id="mob-qr-expires" class="muted"></p>
+                <p class="muted small">Or type the address and the password in the app.</p>
+              </div>
+            </div>
+            <p class="form-error" id="mob-pair-error"></p>
+          </div>
+
+          <div class="mob-part">
+            <b class="mob-title">Paired devices</b>
+            <div class="mob-devices" id="mob-devices"><p class="muted">…</p></div>
+          </div>
+
+          <div class="mob-part" id="mob-download" hidden>
+            <b class="mob-title">Download</b>
+            <div class="mob-dl"><p class="muted" id="mob-dl-text"></p><button type="button" class="btn small" id="btn-mob-download">Download the APK</button></div>
+          </div>
+        </section>
+
+        <div class="server-box plain">
+          <div>
+            <b>Backup &amp; restore</b>
+            <p class="muted">One file with your agents, servers, flows, SQL connections and settings, to keep safe or to move to another machine (Windows or Linux).</p>
+          </div>
+          <button type="button" class="btn" id="btn-backup">Backup &amp; restore...</button>
+        </div>
+        <div class="server-box plain" id="sudo-box" hidden>
+          <div>
+            <b>sudo</b>
+            <p class="muted" id="sudo-box-text"></p>
+          </div>
+          <button type="button" class="btn" id="btn-sudo"></button>
+        </div>
+        <div class="server-box">
+          <div>
+            <b>Server</b>
+            <p class="muted">Agents and SSH sessions keep running when you close the browser. Shutting down stops all of them and the server.</p>
+          </div>
+          <button type="button" class="btn danger" id="btn-shutdown">Shut down server</button>
+        </div>
+        <div class="server-box plain version-box">
+          <div>
+            <b>Version</b>
+            <dl class="version-list" id="version-list"></dl>
+          </div>
+          <button type="button" class="btn" id="btn-version-copy" title="Copy the version details (for a bug report)">Copy</button>
+        </div>
+        <div class="server-box plain about-box">
+          <div>
+            <b>About</b>
+            <p class="muted">Neximus Agent Coder <span id="about-version"></span>, made by <a href="https://github.com/rznurrochman" target="_blank" rel="noopener">rznurrochman</a> on GitHub.</p>
+          </div>
+          <a class="btn" href="https://github.com/rznurrochman" target="_blank" rel="noopener">GitHub profile</a>
+        </div>
+        <p class="form-error" id="settings-form-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="files-dialog" class="dialog">
+      <form id="files-dialog-form" method="dialog">
+        <h3 id="files-dialog-title"></h3>
+        <div id="files-dialog-body"></div>
+        <label class="field" id="files-dialog-field">
+          <span id="files-dialog-label"></span>
+          <input id="files-dialog-input" spellcheck="false" autocomplete="off" />
+        </label>
+        <div class="dialog-actions" id="files-dialog-actions"></div>
+      </form>
+    </dialog>
+
+    <dialog id="volume-dialog" class="dialog">
+      <form id="volume-form" method="dialog" autocomplete="off">
+        <h3>Create volume</h3>
+        <div class="grid-2">
+          <label class="field">
+            <span>Name <small class="muted">(optional)</small></span>
+            <input name="name" placeholder="e.g. pgdata" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Storage</span>
+            <select name="kind">
+              <option value="local">Local (the engine's own storage)</option>
+              <option value="bind">Folder on the host (bind)</option>
+              <option value="nfs">NFS share</option>
+              <option value="cifs">CIFS / SMB share</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-2" data-for="nfs cifs">
+          <label class="field">
+            <span>Server</span>
+            <input name="server" placeholder="IP or host name, e.g. 192.168.1.20" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span data-path-label>Path</span>
+            <input name="path" spellcheck="false" />
+          </label>
+        </div>
+        <label class="field" data-for="bind">
+          <span>Host folder</span>
+          <input name="hostPath" placeholder="/srv/data" spellcheck="false" />
+        </label>
+        <div class="grid-3" data-for="cifs">
+          <label class="field">
+            <span>Username</span>
+            <input name="username" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input name="password" type="password" autocomplete="new-password" />
+          </label>
+          <label class="field">
+            <span>Domain <small class="muted">(optional)</small></span>
+            <input name="domain" spellcheck="false" />
+          </label>
+        </div>
+        <label class="field" data-for="bind nfs cifs">
+          <span>Mount options <small class="muted">(comma-separated, optional)</small></span>
+          <input name="options" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Labels <small class="muted">(one key=value per line, optional)</small></span>
+          <textarea name="labels" rows="2" placeholder="backup=daily" spellcheck="false"></textarea>
+        </label>
+        <p class="hint" id="volume-hint"></p>
+        <p class="preview">Like: <code id="volume-preview"></code></p>
+        <p class="form-error" id="volume-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="volume-submit">Create</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="run-dialog" class="dialog">
+      <form id="run-form" method="dialog" autocomplete="off">
+        <h3>Run container</h3>
+        <div class="grid-2">
+          <label class="field">
+            <span>Image</span>
+            <input name="image" required placeholder="e.g. nginx:alpine" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Name <small class="muted">(optional)</small></span>
+            <input name="name" placeholder="Docker picks one" spellcheck="false" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Ports <small class="muted">(host:container, separated by commas)</small></span>
+          <input name="ports" placeholder="e.g. 8080:80, 127.0.0.1:5432:5432" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Environment <small class="muted">(one KEY=value per line)</small></span>
+          <textarea name="env" rows="3" placeholder="POSTGRES_PASSWORD=secret" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>Volumes <small class="muted">(one per line: host path or volume name : container path[:ro])</small></span>
+          <textarea name="volumes" rows="2" placeholder="pgdata:/var/lib/postgresql/data" spellcheck="false"></textarea>
+        </label>
+        <div class="vol-pick" id="run-vol-pick">
+          <select name="volPick" title="An existing volume"></select>
+          <input name="volPath" placeholder="Mount at, e.g. /data" spellcheck="false" title="Path inside the container" />
+          <label class="check small"><input type="checkbox" name="volRo" /><span>read-only</span></label>
+          <button type="button" class="btn small" data-vol-add>Add volume</button>
+        </div>
+        <label class="field">
+          <span>Command <small class="muted">(optional, replaces the image's default command)</small></span>
+          <input name="command" placeholder="e.g. sleep infinity" spellcheck="false" />
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>Restart policy</span>
+            <select name="restart">
+              <option value="no">no</option>
+              <option value="unless-stopped">unless-stopped</option>
+              <option value="always">always</option>
+              <option value="on-failure">on-failure</option>
+            </select>
+          </label>
+          <div class="field">
+            <span>Options</span>
+            <label class="check small"><input type="checkbox" name="interactive" /><span>Keep a terminal open (<code>-it</code>), for images like ubuntu</span></label>
+            <label class="check small"><input type="checkbox" name="autoRemove" /><span>Remove when it stops (<code>--rm</code>)</span></label>
+          </div>
+        </div>
+        <p class="hint">A missing image is pulled first. The new container starts right away.</p>
+        <p class="preview">Like: <code id="run-preview"></code></p>
+        <p class="form-error" id="run-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="run-submit">Run</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="editor-dialog" class="dialog">
+      <form id="editor-form" method="dialog">
+        <div class="editor-head">
+          <h3 id="editor-title"></h3>
+          <code class="muted ellipsis" id="editor-path"></code>
+          <span class="spacer"></span>
+          <span class="editor-state" id="editor-state"></span>
+        </div>
+        <div class="editor-body" id="editor-body"></div>
+        <p class="form-error" id="editor-error"></p>
+        <div class="dialog-actions">
+          <span class="muted editor-pos" id="editor-pos"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="editor-close">Close</button>
+          <button type="submit" class="btn primary" id="editor-save">Save <small>(Ctrl+S)</small></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="svc-dialog" class="dialog">
+      <form id="svc-form" method="dialog" autocomplete="off">
+        <h3 id="svc-dialog-title">New service</h3>
+        <div class="grid-2">
+          <label class="field">
+            <span>Name</span>
+            <input name="name" required placeholder="e.g. my-app" spellcheck="false" />
+          </label>
+          <div class="field">
+            <span>Edit as</span>
+            <div class="chips svc-modes" id="svc-modes">
+              <button type="button" class="chip active" data-mode="form">Form</button>
+              <button type="button" class="chip" data-mode="file">Unit file</button>
+            </div>
+          </div>
+        </div>
+        <div id="svc-fields">
+          <label class="field">
+            <span>Description</span>
+            <input name="description" placeholder="e.g. My Node.js app" />
+          </label>
+          <label class="field">
+            <span>Command <small class="muted">(ExecStart, with the full path of the program)</small></span>
+            <input name="execStart" placeholder="e.g. /usr/bin/node /srv/my-app/server.js" spellcheck="false" />
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Working directory <small class="muted">(optional)</small></span>
+              <input name="workingDirectory" placeholder="e.g. /srv/my-app" spellcheck="false" />
+            </label>
+            <label class="field" id="svc-user-field">
+              <span>Run as user <small class="muted">(empty: root)</small></span>
+              <input name="user" placeholder="e.g. www-data" spellcheck="false" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Environment <small class="muted">(one KEY=value per line)</small></span>
+            <textarea name="environment" rows="3" placeholder="NODE_ENV=production&#10;PORT=3000" spellcheck="false"></textarea>
+          </label>
+          <div class="grid-3">
+            <label class="field">
+              <span>Type</span>
+              <select name="type">
+                <option value="simple">simple</option>
+                <option value="exec">exec</option>
+                <option value="forking">forking</option>
+                <option value="oneshot">oneshot</option>
+                <option value="notify">notify</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Restart</span>
+              <select name="restart">
+                <option value="no">no</option>
+                <option value="on-failure">on-failure</option>
+                <option value="always">always</option>
+                <option value="on-abnormal">on-abnormal</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Restart after <small class="muted">(seconds)</small></span>
+              <input name="restartSec" placeholder="e.g. 5" spellcheck="false" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Start after <small class="muted">(After=)</small></span>
+              <input name="after" placeholder="network.target" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>Started by <small class="muted">(WantedBy=)</small></span>
+              <input name="wantedBy" placeholder="multi-user.target" spellcheck="false" />
+            </label>
+          </div>
+        </div>
+        <label class="field" id="svc-file" hidden>
+          <span id="svc-file-label">Unit file</span>
+          <textarea name="text" rows="18" class="code" spellcheck="false" wrap="off"></textarea>
+        </label>
+        <p class="hint" id="svc-hint"></p>
+        <div class="field">
+          <label class="check small"><input type="checkbox" name="enable" /><span>Start at boot (<code>systemctl enable</code>)</span></label>
+          <label class="check small"><input type="checkbox" name="start" /><span id="svc-start-label">Start it now</span></label>
+        </div>
+        <p class="form-error" id="svc-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="svc-save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="cron-dialog" class="dialog">
+      <form id="cron-form" method="dialog" autocomplete="off">
+        <h3 id="cron-dialog-title">New cron job</h3>
+        <label class="field">
+          <span>Name <small class="muted">(optional, saved as a comment line above the job)</small></span>
+          <input name="name" placeholder="e.g. Nightly backup" />
+        </label>
+        <label class="field">
+          <span>Schedule <small class="muted">(minute hour day month weekday, or @reboot, @daily, ...)</small></span>
+          <input name="schedule" required placeholder="e.g. 0 2 * * *" spellcheck="false" />
+        </label>
+        <div class="chips cron-presets" id="cron-presets"></div>
+        <p class="preview" id="cron-preview"></p>
+        <label class="field" id="cron-user-field">
+          <span>Run as user</span>
+          <select name="user"></select>
+        </label>
+        <label class="field">
+          <span>Command</span>
+          <input name="command" required placeholder="e.g. /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1" spellcheck="false" />
+        </label>
+        <label class="check small"><input type="checkbox" name="enabled" checked /><span>Enabled <small class="muted">(a disabled job stays in the file as a comment)</small></span></label>
+        <p class="hint">cron runs commands with a short <code>PATH</code> and without your shell profile, so use full paths. Write a literal <code>%</code> as <code>\%</code>.</p>
+        <p class="hint" id="cron-target"></p>
+        <p class="form-error" id="cron-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="cron-save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="fw-dialog" class="dialog">
+      <form id="fw-form" method="dialog" autocomplete="off">
+        <h3 id="fw-dialog-title"></h3>
+        <div id="fw-fields"></div>
+        <p class="hint" id="fw-hint"></p>
+        <p class="form-error" id="fw-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="fw-save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="st-dialog" class="dialog px-dialog st-dialog">
+      <form id="st-form" method="dialog" autocomplete="off">
+        <h3 id="st-dialog-title"></h3>
+        <nav class="px-dtabs" id="st-dtabs"></nav>
+        <div id="st-fields"></div>
+        <p class="form-error" id="st-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="st-save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="px-dialog" class="dialog px-dialog">
+      <form id="px-form" method="dialog" autocomplete="off">
+        <h3 id="px-dialog-title"></h3>
+        <nav class="px-dtabs" id="px-dtabs"></nav>
+        <div id="px-fields"></div>
+        <p class="form-error" id="px-error"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="px-save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="palette" class="dialog palette">
+      <input type="search" id="palette-search" placeholder="Add a node: search..." spellcheck="false" autocomplete="off" />
+      <div class="palette-list" id="palette-list"></div>
+    </dialog>
+
+    <dialog id="rbrowse" class="dialog rbrowse">
+      <h3 id="rbrowse-title">Folder on the server</h3>
+      <div class="input-row">
+        <button type="button" class="btn small" id="rbrowse-up" title="Up one folder">&#8593;</button>
+        <input id="rbrowse-path" spellcheck="false" autocomplete="off" title="Type a path and press Enter" />
+      </div>
+      <div class="rbrowse-list" id="rbrowse-list"></div>
+      <p class="fhelp" id="rbrowse-note"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="rbrowse-mkdir">New folder</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn primary" id="rbrowse-pick">Use this folder</button>
+        <button type="button" class="btn" id="rbrowse-cancel">Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="flow-import-dialog" class="dialog flow-import">
+      <form id="flow-import-form" method="dialog">
+        <h3>Import flows</h3>
+        <p class="muted">A flow file exported from Neximus, or one an AI agent wrote. Imported flows start inactive; servers are matched by name.</p>
+        <div class="server-box plain fi-agent">
+          <div>
+            <b>Let an agent write it</b>
+            <p class="muted">The agent gets a guide to the flow format (every node type and field) and writes <code>neximus-flows.json</code> in its folder.</p>
+            <div class="input-row">
+              <select id="flow-import-agent" title="The agent that writes the flow file"></select>
+              <button type="button" class="btn small" id="flow-import-prompt" title="Copy a prompt with the guide; paste it into the agent's CLI">Copy prompt</button>
+              <button type="button" class="btn small" id="flow-import-guide" title="Write NEXIMUS-PUBLISH.md into the agent's folder">Write guide file</button>
+              <button type="button" class="btn small" id="flow-import-load" title="Load neximus-flows.json from the agent's folder">Load its file</button>
+            </div>
+          </div>
+        </div>
+        <label class="field">
+          <span>Flow file (JSON)</span>
+          <textarea id="flow-import-text" class="code" rows="12" spellcheck="false" placeholder='{"format": "neximus.flows", "version": 1, "flows": [ ... ]}'></textarea>
+        </label>
+        <div class="input-row fi-tools">
+          <input type="file" id="flow-import-file" accept=".json,application/json,text/plain" hidden />
+          <button type="button" class="btn small" id="flow-import-pick">Choose file...</button>
+          <button type="button" class="btn small" id="flow-import-check">Check</button>
+          <span class="spacer"></span>
+          <a class="fhelp" href="/api/publish/agent-guide" target="_blank" rel="noopener">Format guide</a>
+          <a class="fhelp" href="/api/publish/schema" target="_blank" rel="noopener">JSON Schema</a>
+        </div>
+        <p class="form-error" id="flow-import-error"></p>
+        <div class="fi-result" id="flow-import-result"></div>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="flow-import-go">Import</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="ctx-menu" id="ctx-menu" role="menu" hidden></div>
+    <div class="ctx-menu" id="keys-menu" role="menu" hidden></div>
+    <dialog id="keys-dialog" class="dialog keys-dialog">
+      <form id="keys-dialog-form" autocomplete="off">
+        <h3 id="keys-dialog-title"></h3>
+        <div id="keys-dialog-body"></div>
+        <p class="form-error" id="keys-dialog-error"></p>
+        <div class="dialog-actions" id="keys-dialog-actions"></div>
+      </form>
+    </dialog>
+    <div class="toasts" id="toasts"></div>
+  </body>
+</html>

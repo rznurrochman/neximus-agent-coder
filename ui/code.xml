@@ -1,0 +1,193 @@
+<!-- The Code menu: a project at the top, then search & replace across it, diffs (two files, a file and a Git
+     revision, two folders, a 3-way merge), the snippets library and the problems the language servers found in the
+     files open in the agent window. src/views/code.rs fills it. -->
+<Border Class="panel" Padding="12" Name="code.root">
+    <VBox Spacing="10">
+        <HBox Spacing="8">
+            <Label Text="Project" Class="dim" Slot.VAlign="Center"/>
+            <ComboBox Name="code.project" Slot.Fill="1"/>
+            <Button Text="&#xf07c;" Style="Flat" Tooltip="Open the folder in the file manager" OnClicked="code.folder"/>
+        </HBox>
+        <TabView Name="code.tabs" Slot.Fill="1">
+
+            <!-- 1. search and replace -->
+            <VBox Slot.Title="Search" Spacing="8">
+                <HBox Spacing="6" Slot.Padding="0,8,0,0">
+                    <TextInput Name="code.s.q" Placeholder="Search the project (Enter)" Slot.Fill="1"/>
+                    <Button Name="code.s.go" Text="&#xf002; Search" Style="Primary" Tooltip="Search (Enter)" OnClicked="code.s.search"/>
+                </HBox>
+                <WrapBox Spacing="10">
+                    <Checkbox Name="code.s.regex" Text="Regex"/>
+                    <Checkbox Name="code.s.case" Text="Match case"/>
+                    <Checkbox Name="code.s.word" Text="Whole word"/>
+                    <TextInput Name="code.s.include" Placeholder="Include: *.rs, src/**" Width="190"/>
+                    <TextInput Name="code.s.exclude" Placeholder="Exclude: *.min.js, dist/**" Width="190"/>
+                </WrapBox>
+                <WrapBox Spacing="6">
+                    <TextInput Name="code.s.replace" Placeholder="Replace with ($1 = a group, with Regex)" Width="300"/>
+                    <Button Name="code.s.replace-all" Text="Replace all…" Tooltip="Shows every change before writing" OnClicked="code.s.replace-all"/>
+                    <Button Name="code.s.undo" Text="&#xf0e2; Undo replace all" Style="Flat" Tooltip="Puts back the files as they were before the last Replace all" OnClicked="code.s.undo"/>
+                </WrapBox>
+                <Label Name="code.s.status" Class="dim" Text="Search the files of the project (what .gitignore hides is left out)." Wrap="true"/>
+                <Custom Name="code.s.view" Clip="true" Slot.Fill="1"/>
+            </VBox>
+
+            <!-- 2. diff and merge -->
+            <VBox Slot.Title="Diff" Spacing="8">
+                <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+                    <ComboBox Name="code.d.mode" Items="Two files|File and a Git revision|Two folders|3-way merge (conflicts)" Selected="0" Width="230"/>
+                    <Label Name="code.d.summary" Class="dim" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+
+                <!-- two files -->
+                <VBox Name="code.d.bar-files" Spacing="6">
+                    <HBox Spacing="6">
+                        <TextInput Name="code.d.left" Placeholder="Left file (path, or relative to the project)" Slot.Fill="1"/>
+                        <Button Text="&#xf07c;" Style="Flat" Tooltip="Pick the left file" OnClicked="code.d.pick:left"/>
+                    </HBox>
+                    <HBox Spacing="6">
+                        <TextInput Name="code.d.right" Placeholder="Right file" Slot.Fill="1"/>
+                        <Button Text="&#xf07c;" Style="Flat" Tooltip="Pick the right file" OnClicked="code.d.pick:right"/>
+                        <Button Text="&#xf0ec;" Style="Flat" Tooltip="Swap the sides" OnClicked="code.d.swap"/>
+                        <Button Text="Compare" Style="Primary" OnClicked="code.d.compare"/>
+                    </HBox>
+                </VBox>
+                <!-- a file and a revision -->
+                <VBox Name="code.d.bar-git" Spacing="6" Visibility="Collapsed">
+                    <HBox Spacing="6">
+                        <TextInput Name="code.d.gfile" Placeholder="File (relative to the project)" Slot.Fill="1"/>
+                        <Button Text="&#xf07c;" Style="Flat" Tooltip="Pick the file" OnClicked="code.d.pick:git"/>
+                    </HBox>
+                    <WrapBox Spacing="6">
+                        <TextInput Name="code.d.rev" Text="HEAD" Placeholder="HEAD, a branch, a commit" Width="180"/>
+                        <ComboBox Name="code.d.revs" Width="240"/>
+                        <Button Text="Compare" Style="Primary" OnClicked="code.d.compare"/>
+                    </WrapBox>
+                </VBox>
+                <!-- two folders -->
+                <VBox Name="code.d.bar-dirs" Spacing="6" Visibility="Collapsed">
+                    <HBox Spacing="6">
+                        <TextInput Name="code.d.ldir" Placeholder="Left folder" Slot.Fill="1"/>
+                        <Button Text="&#xf07c;" Style="Flat" Tooltip="Pick the left folder" OnClicked="code.d.pick:ldir"/>
+                    </HBox>
+                    <HBox Spacing="6">
+                        <TextInput Name="code.d.rdir" Placeholder="Right folder" Slot.Fill="1"/>
+                        <Button Text="&#xf07c;" Style="Flat" Tooltip="Pick the right folder" OnClicked="code.d.pick:rdir"/>
+                        <Button Text="Compare" Style="Primary" OnClicked="code.d.compare"/>
+                    </HBox>
+                    <WrapBox Spacing="10">
+                        <Checkbox Name="code.d.same" Text="Show identical files"/>
+                    </WrapBox>
+                </VBox>
+                <!-- merge -->
+                <VBox Name="code.d.bar-merge" Spacing="6" Visibility="Collapsed">
+                    <HBox Spacing="6">
+                        <ComboBox Name="code.m.files" Slot.Fill="1"/>
+                        <Button Text="&#xf021;" Style="Flat" Tooltip="Find the conflicted files of the project again" OnClicked="code.m.refresh"/>
+                        <Button Text="Open a file…" Style="Flat" OnClicked="code.d.pick:merge"/>
+                    </HBox>
+                </VBox>
+
+                <!-- the body of the two files / git modes -->
+                <VBox Name="code.d.files" Spacing="6" Slot.Fill="1">
+                    <WrapBox Spacing="8">
+                        <ComboBox Name="code.d.view-mode" Items="Side by side|Unified" Selected="0" Width="140"/>
+                        <Checkbox Name="code.d.fold" Text="Hide unchanged lines" Checked="true"/>
+                        <Checkbox Name="code.d.edit" Text="Edit"/>
+                        <Button Text="&#xf062;" Style="Flat" Tooltip="Previous change" OnClicked="code.d.hunk:-1"/>
+                        <Button Text="&#xf063;" Style="Flat" Tooltip="Next change" OnClicked="code.d.hunk:1"/>
+                    </WrapBox>
+                    <Splitter Name="code.d.split" Orientation="Vertical" MinPaneSize="80" Slot.Fill="1">
+                        <Custom Name="code.d.view" Clip="true" Slot.Fill="0.55"/>
+                        <Splitter Name="code.d.editors" Orientation="Horizontal" MinPaneSize="120" Slot.Fill="0.45" Visibility="Collapsed">
+                            <VBox Spacing="4" Slot.Fill="1">
+                                <HBox Spacing="6">
+                                    <Label Name="code.d.lname" Class="mono" Text="Left" Slot.Fill="1" Slot.VAlign="Center"/>
+                                    <Button Name="code.d.lsave" Text="Save" OnClicked="code.d.save:left"/>
+                                </HBox>
+                                <TextEditor Name="code.d.ltext" LineNumbers="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="1"/>
+                            </VBox>
+                            <VBox Spacing="4" Slot.Fill="1">
+                                <HBox Spacing="6">
+                                    <Label Name="code.d.rname" Class="mono" Text="Right" Slot.Fill="1" Slot.VAlign="Center"/>
+                                    <Button Name="code.d.rsave" Text="Save" OnClicked="code.d.save:right"/>
+                                </HBox>
+                                <TextEditor Name="code.d.rtext" LineNumbers="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="1"/>
+                            </VBox>
+                        </Splitter>
+                    </Splitter>
+                </VBox>
+                <!-- folders -->
+                <Custom Name="code.d.fview" Clip="true" Slot.Fill="1" Visibility="Collapsed"/>
+                <!-- merge -->
+                <Splitter Name="code.m.body" Orientation="Vertical" MinPaneSize="90" Slot.Fill="1" Visibility="Collapsed">
+                    <ScrollBox Slot.Fill="0.5"><VBox Name="code.m.list" Spacing="8" Slot.Padding="0,0,6,6"/></ScrollBox>
+                    <VBox Spacing="6" Slot.Fill="0.5">
+                        <WrapBox Spacing="6">
+                            <Label Text="Result" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="code.m.left" Class="dim" Text="" Slot.VAlign="Center"/>
+                            <Button Text="All ours" Style="Flat" OnClicked="code.m.all:ours"/>
+                            <Button Text="All theirs" Style="Flat" OnClicked="code.m.all:theirs"/>
+                            <Button Text="&#xf0c7; Save" OnClicked="code.m.save:0"/>
+                            <Button Text="Save and git add" Style="Primary" OnClicked="code.m.save:1"/>
+                        </WrapBox>
+                        <TextEditor Name="code.m.result" LineNumbers="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="1"/>
+                    </VBox>
+                </Splitter>
+            </VBox>
+
+            <!-- 3. snippets -->
+            <VBox Slot.Title="Snippets" Spacing="8">
+                <WrapBox Name="code.sn.bar" Spacing="6" Slot.Padding="0,8,0,0">
+                    <TextInput Name="code.sn.q" Placeholder="Search snippets: title, tag, language, text" Width="260"/>
+                    <Checkbox Name="code.sn.project" Text="This project only"/>
+                    <Button Text="&#xf067; New" Style="Primary" OnClicked="code.sn.new"/>
+                    <Button Text="Import…" Style="Flat" Tooltip="A JSON file: Neximus snippets or VS Code snippets" OnClicked="code.sn.import"/>
+                    <Button Text="Export…" Style="Flat" Tooltip="The snippets listed, as Neximus or VS Code JSON" OnClicked="code.sn.export"/>
+                </WrapBox>
+                <Splitter Name="code.sn.split" Orientation="Horizontal" MinPaneSize="150" Slot.Fill="1">
+                    <ScrollBox Slot.Fill="0.36"><VBox Name="code.sn.list" Spacing="6" Slot.Padding="0,0,6,6"/></ScrollBox>
+                    <ScrollBox Slot.Fill="0.64">
+                        <VBox Name="code.sn.form" Spacing="8" Slot.Padding="4,0,6,8">
+                            <Label Name="code.sn.empty" Class="muted" Wrap="true" Text="Pick a snippet, or make a new one. Placeholders: $1, ${1:name}, ${2|a,b|}, $0 (the cursor), ${CURRENT_YEAR}, ${TM_FILENAME}, ${CLIPBOARD}."/>
+                            <VBox Name="code.sn.fields" Spacing="8" Visibility="Collapsed">
+                                <TextInput Name="code.sn.title" Placeholder="Title"/>
+                                <WrapBox Spacing="6">
+                                    <TextInput Name="code.sn.lang" Placeholder="Language (rust, typescript…)" Width="180"/>
+                                    <TextInput Name="code.sn.prefix" Placeholder="Prefix (what is typed)" Width="160"/>
+                                    <TextInput Name="code.sn.tags" Placeholder="Tags: web, db" Width="180"/>
+                                    <ComboBox Name="code.sn.scope" Items="Every project|This project" Selected="0" Width="150"/>
+                                </WrapBox>
+                                <TextInput Name="code.sn.desc" Placeholder="Description"/>
+                                <TextEditor Name="code.sn.body" LineNumbers="true" TabSize="4" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Height="260" Placeholder="The body of the snippet"/>
+                                <WrapBox Spacing="6">
+                                    <Button Text="&#xf0c7; Save" Style="Primary" OnClicked="code.sn.save"/>
+                                    <Button Text="&#xf0c5; Copy" Tooltip="Copies it with its placeholders filled in" OnClicked="code.sn.copy"/>
+                                    <Button Text="Insert into the editor" Tooltip="At the cursor of the file open in the agent window" OnClicked="code.sn.insert"/>
+                                    <Button Text="&#xf1d8; Send to the agent" Tooltip="Types it into the CLI of the open agent" OnClicked="code.sn.send"/>
+                                    <Button Text="Duplicate" Style="Flat" OnClicked="code.sn.dup"/>
+                                    <Button Text="&#xf1f8;" Style="Flat" Class="danger" Tooltip="Delete the snippet" OnClicked="code.sn.delete"/>
+                                </WrapBox>
+                                <Label Name="code.sn.info" Class="dim" Text="" Wrap="true"/>
+                            </VBox>
+                        </VBox>
+                    </ScrollBox>
+                </Splitter>
+            </VBox>
+
+            <!-- 4. problems -->
+            <VBox Slot.Title="Problems" Spacing="8">
+                <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+                    <Label Name="code.p.summary" TextSize="15" Text="No problems" Slot.VAlign="Center"/>
+                    <ComboBox Name="code.p.filter" Items="Errors and warnings|Errors|Warnings|Everything" Selected="0" Width="180"/>
+                    <Checkbox Name="code.p.open" Text="Open files only"/>
+                    <Button Text="&#xf021; Restart servers" Style="Flat" Tooltip="Stops the language servers and starts them again for the open files" OnClicked="code.p.restart"/>
+                    <Button Text="Language servers…" Style="Flat" Tooltip="Which are installed, and how to install the others" OnClicked="code.p.servers"/>
+                </WrapBox>
+                <Label Name="code.p.state" Class="dim" Wrap="true" Text="Open a file in the agent window: its language server starts, and what it finds is listed here."/>
+                <Label Class="muted" Wrap="true" Text="In the editor: Ctrl+Space completes · Ctrl + rest the pointer, or Alt+H, shows what a name is · F12 or Ctrl+click goes to the definition · F2 renames · Shift+Alt+F formats."/>
+                <Custom Name="code.p.view" Clip="true" Slot.Fill="1"/>
+            </VBox>
+        </TabView>
+    </VBox>
+</Border>

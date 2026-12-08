@@ -1,0 +1,71 @@
+/* Sites menu (Nginx Manager): static and PHP sites with releases. The tables, setup checks, dialog tabs and the
+   phone card layout come from proxy.css (.px-*); this adds what is Sites-only. */
+
+body[data-view='sites'] .agents-only { display: none !important; }
+body:not([data-view='sites']) .sites-only { display: none !important; }
+
+#st-tabs .dtab[disabled] { opacity: 0.4; cursor: not-allowed; }
+#st-body .empty { padding: 30px 10px; text-align: center; color: var(--muted); }
+#st-body .dtable a { color: var(--accent-2); text-decoration: none; }
+#st-body .dtable a:hover { text-decoration: underline; }
+.st-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.st-empty p { max-width: 520px; margin: 0; line-height: 1.5; }
+.st-empty b { color: var(--text); font-size: 15px; }
+.st-table td:first-child b { font-family: var(--mono); }
+.st-table .pill { margin-top: 3px; display: inline-block; }
+#view-sites .px-setup p { font-size: 12px; margin: 0; line-height: 1.5; }
+#view-sites .px-setup p code { font-size: 11px; }
+
+.st-folder { display: flex; gap: 6px; min-width: 0; }
+.st-folder input { flex: 1; min-width: 0; }
+.st-folder select { flex: none; max-width: 170px; }
+.st-dialog { width: min(780px, calc(100vw - 32px)); }
+.st-dialog .grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.st-dialog .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.st-dialog .px-checks [hidden], .st-dialog [data-for-preset][hidden], .st-dialog [data-for][hidden] { display: none !important; }
+#st-dtabs .dtab[hidden] { display: none; }
+
+.st-releases { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.st-release { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.st-release:last-child { border-bottom: none; }
+.st-release.live { background: var(--accent-soft); }
+.st-release code { font-size: 11px; }
+.st-kvs { margin-bottom: 10px; }
+.st-row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+
+.st-joblog { min-height: 240px; max-height: 55vh; }
+.st-jobstate { margin: 0 0 6px; font-size: 13px; }
+
+/* ---------- responsive ---------- */
+#view-sites, #view-sites .linux-main, #view-sites .dsection { min-width: 0; max-width: 100%; }
+#view-sites .dtable-wrap { overflow-x: auto; }
+.st-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
+
+@media (max-width: 900px) {
+  #view-sites .linux-bar { flex-wrap: wrap; row-gap: 6px; }
+  #view-sites .linux-bar select { flex: 1 1 200px; min-width: 0; }
+  #view-sites .linux-bar #st-info { flex: 1 1 100%; order: 10; }
+  #st-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+  #st-tabs .dtab { flex: none; }
+  #st-dtabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+  #st-dtabs .dtab { flex: none; }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  /* app.css hides the 4th and 5th column of every table here; the Sites table needs them (SSL, on/off) */
+  .st-table td:nth-child(4), .st-table th:nth-child(4), .st-table td:nth-child(5), .st-table th:nth-child(5) { display: table-cell; }
+}
+
+@media (max-width: 768px) {
+  #view-sites .dtools input[type='search'] { width: 100%; flex: 1 1 100%; }
+  #view-sites .dtools .spacer { display: none; }
+  #view-sites .btn.small, .st-dialog .btn.small, .st-dialog .btn { min-height: 32px; min-width: 32px; }
+  #view-sites .switch { min-height: 32px; }
+  .st-dialog { width: calc(100vw - 16px); max-width: none; padding: 16px 14px; }
+  .st-dialog .grid-2, .st-dialog .grid-3 { grid-template-columns: 1fr; }
+  .st-folder { flex-wrap: wrap; }
+  .st-folder input { flex: 1 1 100%; }
+  .st-folder select { flex: 1; max-width: none; }
+  .st-dialog .px-checks .check { min-height: 32px; display: inline-flex; align-items: center; }
+  .px-logbar select { flex: 1 1 140px; min-width: 0; }
+}

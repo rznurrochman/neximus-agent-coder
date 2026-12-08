@@ -1,0 +1,163 @@
+<!-- The Android (AVD) tab of the Virtual machines menu (src/views/vms_avd.rs fills it; vms.rs puts it under its host
+     bar when "Android (AVD)" is chosen). Always this machine. On top: what the SDK lacks (with the Dependencies install);
+     left: the AVDs and the devices adb sees; right: the AVD or device shown (overview and start options, the live
+     screen, logcat, adb shell, snapshots, hardware settings) or the system images. Below 700 px the list and the
+     right side take turns (a back button returns to the list). -->
+<VBox Spacing="0" Name="avd.root">
+    <Border Name="avd.sdk" Class="panel" Padding="10" Slot.Padding="10,0,10,6" Visibility="Collapsed">
+        <VBox Spacing="6">
+            <HBox Spacing="8">
+                <Label Class="warn" Text="&#xf071;"/>
+                <Label Name="avd.sdk.title" Text="The Android SDK is not complete" TextSize="14" Wrap="true" Slot.Fill="1"/>
+            </HBox>
+            <Label Name="avd.sdk.text" Class="dim" Wrap="true" Text=""/>
+            <WrapBox Spacing="8">
+                <Button Name="avd.sdk.install" Text="&#xf019; Install Android SDK + emulator" Style="Primary" Tooltip="Runs the Android items of Help › Dependencies (Android SDK, emulator) in one terminal" OnClicked="avd.sdk.install"/>
+                <Button Text="&#xf021; Look again" Style="Flat" Tooltip="Detect the SDK, Java and KVM again" OnClicked="avd.refresh"/>
+            </WrapBox>
+        </VBox>
+    </Border>
+    <Splitter Name="avd.split" MinPaneSize="200" Slot.Fill="1" Slot.Padding="10,0,10,10">
+        <Border Name="avd.side" Class="panel" Padding="10" Slot.Fill="0.34">
+            <VBox Spacing="8">
+                <WrapBox Spacing="6">
+                    <Label Text="Android devices" TextSize="15" Slot.VAlign="Center"/>
+                    <Label Name="avd.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <WrapBox Spacing="6">
+                    <Button Name="avd.newbtn" Text="&#xf067; New AVD" Style="Primary" OnClicked="avd.new"/>
+                    <Button Name="avd.imgbtn" Text="&#xf1c0; System images" Tooltip="Download and remove the Android system images the AVDs boot" OnClicked="avd.images"/>
+                    <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh: the AVDs, running emulators and devices" OnClicked="avd.refresh"/>
+                </WrapBox>
+                <TextInput Name="avd.search" Placeholder="Search name, Android version, device…"/>
+                <VBox Name="avd.jobs" Spacing="6" Visibility="Collapsed"/>
+                <VBox Name="avd.bulk"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="avd.list" Spacing="6" Slot.Padding="0,0,6,0"/></ScrollBox>
+            </VBox>
+        </Border>
+        <Border Name="avd.main" Class="panel" Padding="10" Slot.Fill="0.66">
+            <VBox Spacing="8">
+                <Label Name="avd.empty" Class="muted" Wrap="true" TextAlign="Center" Slot.Fill="1" Slot.HAlign="Center" Slot.VAlign="Center"
+                       Text="Choose an AVD or a device, or make one: + New AVD. Drop an .apk on a running device to install it."/>
+
+                <!-- the system images -->
+                <VBox Name="avd.imgs" Spacing="8" Slot.Fill="1" Visibility="Collapsed">
+                    <WrapBox Spacing="8">
+                        <Button Name="avd.i.back" Text="&#xf060;" Style="Flat" Tooltip="Back to the list" OnClicked="avd.back" Visibility="Collapsed" Slot.VAlign="Center"/>
+                        <Label Text="&#xf1c0;" TextSize="16" Slot.VAlign="Center"/>
+                        <Label Text="System images" TextSize="17" Slot.VAlign="Center"/>
+                        <Label Name="avd.i.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                        <Button Name="avd.i.reload" Text="&#xf021; Reload the list" Style="Flat" Tooltip="Ask sdkmanager for the packages again (a few MB; the list is kept for a day)" OnClicked="avd.i.reload"/>
+                    </WrapBox>
+                    <WrapBox Spacing="8">
+                        <ComboBox Name="avd.i.api" Width="190" Tooltip="Android version"/>
+                        <ComboBox Name="avd.i.tag" Width="160" Tooltip="Google Play, Google APIs, AOSP, ATD, TV, Wear, Automotive"/>
+                        <ComboBox Name="avd.i.abi" Width="150" Tooltip="CPU architecture: x86_64 runs fast on x86_64 machines, arm64-v8a on ARM machines"/>
+                        <Checkbox Name="avd.i.inst" Text="Installed only" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <HBox Spacing="6">
+                        <Label Name="avd.i.note" Class="muted" Wrap="true" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+                        <Button Text="&#xf15c; Licence" Style="Flat" Tooltip="The licence terms that installing accepts" OnClicked="avd.i.licence" Slot.VAlign="Center"/>
+                    </HBox>
+                    <Label Name="avd.i.status" Class="dim" Wrap="true" Text="" Visibility="Collapsed"/>
+                    <ScrollBox Slot.Fill="1"><VBox Name="avd.i.list" Spacing="6" Slot.Padding="0,0,6,0"/></ScrollBox>
+                </VBox>
+
+                <!-- an AVD or a device -->
+                <VBox Name="avd.detail" Spacing="8" Slot.Fill="1" Visibility="Collapsed">
+                    <WrapBox Spacing="8">
+                        <Button Name="avd.back" Text="&#xf060;" Style="Flat" Tooltip="Back to the list" OnClicked="avd.back" Visibility="Collapsed" Slot.VAlign="Center"/>
+                        <Label Name="avd.d.dot" Text="●" TextSize="16" Slot.VAlign="Center"/>
+                        <Label Name="avd.d.name" Text="" TextSize="17" Slot.VAlign="Center"/>
+                        <Border Name="avd.d.pill" CornerRadius="9" Padding="8,1" BorderWidth="1" Slot.VAlign="Center"><Label Name="avd.d.state" Text="" TextSize="11"/></Border>
+                        <Border Class="chip" Padding="8,1" Slot.VAlign="Center"><Label Name="avd.d.kind" Class="dim" Text="" TextSize="11"/></Border>
+                        <Label Name="avd.d.sub" Class="mono" Text="" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <WrapBox Name="avd.d.actions" Spacing="4"/>
+                    <ComboBox Name="avd.tabpick" Visibility="Collapsed"/>
+                    <TabView Name="avd.tabs" Slot.Fill="1">
+
+                        <!-- 1. what it is, how it starts, its log -->
+                        <ScrollBox Slot.Title="Overview">
+                            <VBox Name="avd.o.box" Spacing="10" Slot.Padding="0,8,8,8"/>
+                        </ScrollBox>
+
+                        <!-- 2. the screen: screenshots on demand or every second; a click taps -->
+                        <VBox Slot.Title="Screen" Spacing="6">
+                            <WrapBox Spacing="4" Slot.Padding="0,8,0,0">
+                                <Button Name="avd.s.shot" Text="&#xf030; Refresh" Style="Primary" Tooltip="Take a screenshot now" OnClicked="avd.s.shot"/>
+                                <Checkbox Name="avd.s.auto" Text="Live (every second)" Slot.VAlign="Center"/>
+                                <Button Text="&#xf053;" Style="Flat" Width="34" Tooltip="Back" OnClicked="avd.s.key:back"/>
+                                <Button Text="&#xf111;" Style="Flat" Width="34" Tooltip="Home" OnClicked="avd.s.key:home"/>
+                                <Button Text="&#xf0c9;" Style="Flat" Width="34" Tooltip="Recent apps" OnClicked="avd.s.key:recents"/>
+                                <Button Text="&#xf011;" Style="Flat" Width="34" Tooltip="Power" OnClicked="avd.s.key:power"/>
+                                <Button Text="&#xf0c7;" Style="Flat" Width="34" Tooltip="Save the screenshot as a PNG file" OnClicked="avd.s.save"/>
+                                <Label Name="avd.s.info" Class="dim" Text="" Slot.VAlign="Center"/>
+                            </WrapBox>
+                            <HBox Spacing="6">
+                                <TextInput Name="avd.s.text" Placeholder="Type text on the device (Enter sends)" Slot.Fill="1"/>
+                                <Button Text="&#xf1d8; Send" Style="Flat" OnClicked="avd.s.type"/>
+                            </HBox>
+                            <Overlay Name="avd.s.area" Clip="true" Slot.Fill="1">
+                                <Image Name="avd.s.img" Stretch="Fit" Slot.HAlign="Center" Slot.VAlign="Center" Tooltip="Click to tap · wheel to swipe"/>
+                                <Label Name="avd.s.empty" Class="muted" Wrap="true" TextAlign="Center" Slot.HAlign="Center" Slot.VAlign="Center"
+                                       Text="Start the emulator, then Refresh. A click on the screen taps there; the mouse wheel swipes. This is how a headless emulator is used."/>
+                            </Overlay>
+                        </VBox>
+
+                        <!-- 3. logcat, live -->
+                        <VBox Slot.Title="Logcat" Spacing="6">
+                            <WrapBox Spacing="4" Slot.Padding="0,8,0,0">
+                                <ComboBox Name="avd.l.level" Items="All levels|Verbose|Debug|Info|Warning|Error|Fatal" Selected="0" Width="120" Tooltip="This level and above"/>
+                                <TextInput Name="avd.l.tag" Placeholder="Tag" Width="120"/>
+                                <TextInput Name="avd.l.text" Placeholder="Text in tag or message" Width="170"/>
+                                <Button Name="avd.l.pause" Text="&#xf04c; Pause" Style="Flat" OnClicked="avd.l.pause"/>
+                                <Button Text="&#xf12d; Clear" Style="Flat" Tooltip="Clear the device's log buffer and this view" OnClicked="avd.l.clear"/>
+                                <Button Text="&#xf0c7; Save…" Style="Flat" Tooltip="Save the lines shown (with the filters) to a file" OnClicked="avd.l.save"/>
+                                <Label Name="avd.l.info" Class="dim" Text="" Slot.VAlign="Center"/>
+                            </WrapBox>
+                            <Overlay Slot.Fill="1">
+                                <Custom Name="avd.log" Clip="true"/>
+                                <Label Name="avd.log.empty" Class="muted" Wrap="true" TextAlign="Center" Slot.HAlign="Center" Slot.VAlign="Center"
+                                       Text="Logcat runs while this tab is shown, for a running emulator or a connected device."/>
+                            </Overlay>
+                        </VBox>
+
+                        <!-- 4. adb shell -->
+                        <VBox Slot.Title="Shell" Spacing="6">
+                            <WrapBox Spacing="4" Slot.Padding="0,8,0,0">
+                                <Button Name="avd.t.open" Text="&#xf120; adb shell" Style="Primary" OnClicked="avd.t.open"/>
+                                <Button Text="&#xf04d; Close" Style="Flat" Class="danger" OnClicked="avd.t.close"/>
+                                <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy (Ctrl+Shift+C)" OnClicked="avd.t.copy"/>
+                                <Label Name="avd.t.info" Class="dim" Text="" Slot.VAlign="Center"/>
+                            </WrapBox>
+                            <Overlay Slot.Fill="1">
+                                <Custom Name="avd.term" Clip="true"/>
+                                <Label Name="avd.term.empty" Class="muted" Wrap="true" TextAlign="Center" Slot.HAlign="Center" Slot.VAlign="Center"
+                                       Text="A shell on the device (adb shell), in a terminal here."/>
+                            </Overlay>
+                        </VBox>
+
+                        <!-- 5. snapshots -->
+                        <ScrollBox Slot.Title="Snapshots">
+                            <VBox Spacing="10" Slot.Padding="0,8,8,8">
+                                <WrapBox Spacing="6">
+                                    <Label Text="Snapshots" TextSize="15" Slot.VAlign="Center"/>
+                                    <Button Name="avd.n.save" Text="&#xf030; Save snapshot…" Style="Flat" OnClicked="avd.n.save"/>
+                                    <Button Text="&#xf021;" Style="Flat" Tooltip="Read the snapshots again" OnClicked="avd.n.list"/>
+                                </WrapBox>
+                                <Label Name="avd.n.note" Class="dim" Wrap="true" Text=""/>
+                                <VBox Name="avd.n.rows" Spacing="4"/>
+                            </VBox>
+                        </ScrollBox>
+
+                        <!-- 6. hardware settings -->
+                        <ScrollBox Slot.Title="Settings">
+                            <VBox Name="avd.e.box" Spacing="8" Slot.Padding="0,8,8,8"/>
+                        </ScrollBox>
+                    </TabView>
+                </VBox>
+            </VBox>
+        </Border>
+    </Splitter>
+</VBox>

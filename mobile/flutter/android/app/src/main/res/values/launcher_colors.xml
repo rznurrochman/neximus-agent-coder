@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget's colours (lib/core/theme.dart Nx.light), dark ones in values-night/launcher_colors.xml.
+     The launcher shortcuts' icon backgrounds are the menus' colours (lib/shell/menus.dart), the same in both. -->
+<resources>
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_line">#FFD5DEEC</color>
+    <color name="widget_text">#FF0F1A33</color>
+    <color name="widget_text2">#FF3B4964</color>
+    <color name="widget_accent">#FF2F6BFF</color>
+    <color name="widget_vault_bg">#FFFFF4DB</color>
+    <color name="widget_vault_text">#FF8A3F06</color>
+    <color name="widget_dot_waiting">#FFD97706</color>
+    <color name="widget_dot_working">#FF059669</color>
+    <color name="widget_dot_idle">#FF2F6BFF</color>
+    <color name="widget_dot_crashed">#FFDC2647</color>
+    <color name="widget_dot_off">#FF9AA6BD</color>
+
+    <color name="shortcut_agent_bg">#FF2F6BFF</color>
+    <color name="shortcut_konsole_bg">#FF0F9F6E</color>
+    <color name="shortcut_vault_bg">#FF16A34A</color>
+    <color name="shortcut_downloads_bg">#FF0284C7</color>
+</resources>

@@ -1,0 +1,43 @@
+<!-- The Accounts menu (legacy/public/index.html #view-accounts): several logins per agent CLI, their login terminal,
+     the rotation used at the usage limit. src/views/accounts.rs fills it. -->
+<Border Class="panel" Padding="0">
+    <VBox Spacing="0">
+        <WrapBox Spacing="8" Slot.Padding="14,10,14,6">
+            <Label Text="&#xf0c0;" TextSize="16" Slot.VAlign="Center"/>
+            <Label Text="Accounts" TextSize="15" Slot.VAlign="Center"/>
+            <HBox Name="acc.tools" Spacing="0" Slot.VAlign="Center"/>
+            <Button Text="Get usage" Tooltip="Runs each signed-in account's CLI for a moment to read its usage and reset times again (Claude Code: no request to a model)" OnClicked="acc.usage-all" Slot.VAlign="Center"/>
+            <Button Name="acc.refresh-btn" Text="&#xf021;" Tooltip="Read the logins and the usage again · drag an account to change its place in the rotation, double-click its name to rename it, right-click it for more" OnClicked="acc.refresh" Slot.VAlign="Center"/>
+        </WrapBox>
+        <ScrollBox Name="acc.scroll" Slot.Fill="1">
+            <VBox Spacing="12" Slot.Padding="16,4,16,24">
+                <Label Name="acc.root" Class="mono" Wrap="true" Text="" Tooltip="Profile folders of the accounts other than a CLI's default"/>
+                <Label Class="dim" Wrap="true" Text="Each account other than a CLI's default gets a profile folder in which the chats, memory, settings, skills and plugins are links to the CLI's normal folder: only the login differs. An agent picks its account in Edit agent, or from its card. When the CLI says the usage limit is reached, Neximus starts the agent again with the next account in the rotation and resumes the chat."/>
+                <VBox Spacing="4" MaxWidth="560">
+                    <Label Class="dim" Wrap="true" Text="After an automatic switch, type this into the CLI (empty: nothing)"/>
+                    <HBox Spacing="6">
+                        <TextInput Name="acc.continue" MaxLength="500" Placeholder="continue" Slot.Fill="1"/>
+                        <Button Text="Save" Style="Primary" OnClicked="acc.continue-save"/>
+                    </HBox>
+                </VBox>
+                <Border Name="acc.term" Class="card" Padding="0" Visibility="Collapsed">
+                    <VBox Spacing="6">
+                        <HBox Spacing="8" Slot.Padding="10,6,10,0">
+                            <Label Name="acc.term-title" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+                            <Button Name="acc.term-stop" Text="Stop" Class="danger" OnClicked="acc.term-stop"/>
+                            <Button Text="Close" OnClicked="acc.close"/>
+                        </HBox>
+                        <VBox Name="acc.links" Spacing="4" Slot.Padding="10,0"/>
+                        <Custom Name="acc.term-view" Clip="true" Height="300"/>
+                        <HBox Spacing="6" Slot.Padding="10,0,10,10">
+                            <TextInput Name="acc.code" Placeholder="Paste the code from the browser here" Slot.Fill="1"/>
+                            <Button Text="Send" Style="Primary" OnClicked="acc.send"/>
+                        </HBox>
+                    </VBox>
+                </Border>
+                <VBox Name="acc.bulk" Spacing="0"/>
+                <VBox Name="acc.body" Spacing="12"/>
+            </VBox>
+        </ScrollBox>
+    </VBox>
+</Border>

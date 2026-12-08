@@ -1,0 +1,38 @@
+[
+ {
+  "name": "shop",
+  "namespace": "shop",
+  "revision": "4",
+  "updated": "2026-11-14 18:22:10.123456 +0000 UTC",
+  "status": "deployed",
+  "chart": "shop-1.4.2",
+  "app_version": "1.4"
+ },
+ {
+  "name": "ingress-nginx",
+  "namespace": "ingress-nginx",
+  "revision": "1",
+  "updated": "2026-10-01 09:00:00.5 +0000 UTC",
+  "status": "deployed",
+  "chart": "ingress-nginx-4.11.3",
+  "app_version": "1.11.3"
+ },
+ {
+  "name": "monitoring",
+  "namespace": "monitoring",
+  "revision": "7",
+  "updated": "2026-11-15 07:10:00.1 +0000 UTC",
+  "status": "failed",
+  "chart": "kube-prometheus-stack-65.1.0",
+  "app_version": "v0.77.1"
+ },
+ {
+  "name": "cert-manager",
+  "namespace": "cert-manager",
+  "revision": "2",
+  "updated": "2026-11-15 09:59:00.1 +0000 UTC",
+  "status": "pending-upgrade",
+  "chart": "cert-manager-v1.16.1",
+  "app_version": "v1.16.1"
+ }
+]

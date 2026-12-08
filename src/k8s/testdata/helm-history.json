@@ -1,0 +1,34 @@
+[
+ {
+  "revision": 1,
+  "updated": "2026-11-01T10:00:00.1+00:00",
+  "status": "superseded",
+  "chart": "shop-1.3.0",
+  "app_version": "1.3",
+  "description": "Install complete"
+ },
+ {
+  "revision": 2,
+  "updated": "2026-11-05T10:00:00.1+00:00",
+  "status": "superseded",
+  "chart": "shop-1.4.0",
+  "app_version": "1.4",
+  "description": "Upgrade complete"
+ },
+ {
+  "revision": 3,
+  "updated": "2026-11-10T10:00:00.1+00:00",
+  "status": "superseded",
+  "chart": "shop-1.4.1",
+  "app_version": "1.4",
+  "description": "Upgrade complete"
+ },
+ {
+  "revision": 4,
+  "updated": "2026-11-14T18:22:10.1+00:00",
+  "status": "deployed",
+  "chart": "shop-1.4.2",
+  "app_version": "1.4",
+  "description": "Upgrade complete"
+ }
+]

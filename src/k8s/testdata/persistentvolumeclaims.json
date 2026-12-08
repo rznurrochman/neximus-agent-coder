@@ -1,0 +1,46 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "PersistentVolumeClaim",
+   "metadata": {
+    "name": "data-db-0",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-data-db-0",
+    "namespace": "shop"
+   },
+   "spec": {
+    "volumeName": "pvc-1a2b3c",
+    "storageClassName": "standard"
+   },
+   "status": {
+    "phase": "Bound",
+    "capacity": {
+     "storage": "10Gi"
+    },
+    "accessModes": [
+     "ReadWriteOnce"
+    ]
+   }
+  },
+  {
+   "kind": "PersistentVolumeClaim",
+   "metadata": {
+    "name": "data-cache-0",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-data-cache-0",
+    "namespace": "shop"
+   },
+   "spec": {
+    "storageClassName": "fast"
+   },
+   "status": {
+    "phase": "Pending"
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

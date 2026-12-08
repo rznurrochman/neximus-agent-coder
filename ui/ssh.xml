@@ -1,0 +1,67 @@
+<!-- The SSH menu (legacy/public/index.html #view-ssh): saved servers on the left, their terminal sessions as tabs on
+     the right, and the Help panel beside the terminal. src/views/ssh.rs fills it. On a narrow window the splitter stacks the two parts. -->
+<Splitter Name="ssh.split" MinPaneSize="150">
+    <Border Name="ssh.side" Class="panel" Padding="12" Slot.Fill="0.32">
+        <VBox Spacing="8">
+            <HBox Spacing="8">
+                <Label Text="SSH servers" TextSize="15" Slot.VAlign="Center"/>
+                <Label Name="ssh.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                <Spacer Slot.Fill="1"/>
+                <Button Text="&#xf021;" Style="Flat" Tooltip="Read the saved servers again" OnClicked="ssh.refresh"/>
+            </HBox>
+            <HBox Name="ssh.tools" Spacing="6">
+                <TextInput Name="ssh.search" Placeholder="Search name, host, user..." Tooltip="Enter connects to the first match" Slot.Fill="1"/>
+            </HBox>
+            <Label Name="ssh.missing" Class="bad" Wrap="true" Visibility="Collapsed"
+                   Text="No SSH client was found. Install OpenSSH Client with your package manager (e.g. sudo apt install openssh-client)."/>
+            <VBox Name="ssh.bulk"/>
+            <ScrollBox Slot.Fill="1"><VBox Name="ssh.list" Spacing="8"/></ScrollBox>
+        </VBox>
+    </Border>
+    <Border Name="ssh.main" Class="panel" Padding="0" Slot.Fill="0.68">
+        <VBox Spacing="0">
+            <WrapBox Name="ssh.tabs" Spacing="4" Slot.Padding="8,8,8,0"/>
+            <Splitter Name="ssh.hsplit" MinPaneSize="140" Slot.Fill="1">
+            <VBox Name="ssh.content" Spacing="0" Slot.Fill="0.62">
+            <VBox Name="ssh.pane" Spacing="0" Slot.Fill="1" Visibility="Collapsed">
+                <VBox Spacing="2" Slot.Padding="12,8,8,6">
+                    <HBox Spacing="8">
+                        <Label Name="ssh.dot" Text="●" Slot.VAlign="Center"/>
+                        <Label Name="ssh.title" TextSize="15" Text="" Slot.VAlign="Center"/>
+                        <Label Name="ssh.status" Class="dim" Text="" Slot.VAlign="Center"/>
+                        <Spacer Slot.Fill="1"/>
+                        <Button Name="ssh.toggle" Text="&#xf1e6;  Connect" Style="Primary" OnClicked="ssh.toggle" Slot.VAlign="Center"/>
+                    </HBox>
+                    <HBox Spacing="4">
+                        <Label Name="ssh.cmd" Class="mono" Text="" Slot.Fill="1" Slot.VAlign="Center"/>
+                        <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy the selection (Ctrl+Shift+C)" OnClicked="ssh.copy"/>
+                        <Button Text="&#xf0ea;" Style="Flat" Tooltip="Paste the clipboard into the session (Ctrl+Shift+V)" OnClicked="ssh.paste"/>
+                        <Button Text="&#xf07b;" Style="Flat" Tooltip="Browse and transfer files of this server (Files menu)" OnClicked="ssh.files-active"/>
+                        <Button Text="&#xf08e;" Style="Flat" Tooltip="Open this session in its own window" OnClicked="ssh.popout"/>
+                        <Button Text="&#xf065;" Style="Flat" Tooltip="Maximize / restore" OnClicked="ssh.max"/>
+                        <Button Name="ssh.helpbtn" Text="&#xf059;" Style="Flat" Tooltip="Help: commands, scripts and runbooks for server maintenance (F1)" OnClicked="sshhelp.toggle"/>
+                    </HBox>
+                </VBox>
+                <Overlay Slot.Fill="1">
+                    <Custom Name="ssh.term" Clip="true"/>
+                    <VBox Name="ssh.term-empty" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center">
+                        <Label Name="ssh.term-empty-text" Class="dim" Text="Not connected." Slot.HAlign="Center"/>
+                        <Button Text="&#xf1e6;  Connect" Style="Primary" OnClicked="ssh.toggle" Slot.HAlign="Center"/>
+                    </VBox>
+                </Overlay>
+            </VBox>
+            <VBox Name="ssh.empty" Spacing="8" Slot.Fill="1" Slot.Padding="24">
+                <Spacer Slot.Fill="1"/>
+                <Label Text="No session open" TextSize="16" Slot.HAlign="Center"/>
+                <Label Class="dim" Wrap="true" TextAlign="Center" Slot.HAlign="Center" Text="Pick a server on the left and click Connect, or prepare a fresh server in Setup VPS."/>
+                <Label Class="muted" Wrap="true" TextAlign="Center" Slot.HAlign="Center" Text="Sessions keep running when you switch menus."/>
+                <Spacer Slot.Fill="1"/>
+            </VBox>
+            <Border Name="ssh.vps" Padding="0" Slot.Fill="1" Visibility="Collapsed"/>
+            </VBox>
+            <!-- the Help panel (src/views/sshhelp.rs): commands, runbooks, health, several servers, AI -->
+            <Border Name="ssh.help" Padding="0" Slot.Fill="0.38" Visibility="Collapsed"/>
+            </Splitter>
+        </VBox>
+    </Border>
+</Splitter>

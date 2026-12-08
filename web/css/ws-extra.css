@@ -1,0 +1,101 @@
+/* The agent window's Terminals, History and Review tabs, its ⋯ menu, the replay, the plugins and the command
+   palette (web/js/ws-extra.js). Tokens of theme.css only; colours that are not tokens are light-dark(). */
+
+.nx-x-pane { gap: 10px; overflow: hidden; }
+.nx-x-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.nx-x-bar .spacer, .nx-x-dhead .spacer { flex: 1; }
+.nx-x-center { margin: auto; padding: 24px; text-align: center; max-width: 520px; }
+.nx-x-text { margin: 0 0 12px; font-size: 13px; overflow-wrap: anywhere; }
+.nx-x-h { margin: 6px 0 0; font: 700 11px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- Terminals ---------- */
+.nx-x-shells { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.nx-x-shtabs { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.nx-x-shtab { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-3); }
+.nx-x-shtab.active { border-color: var(--accent); background: var(--accent-soft); }
+.nx-x-shtab button { background: none; border: none; color: var(--text-2); font: 500 12px var(--ui); cursor: pointer; padding: 4px 8px; }
+.nx-x-shtab.active .nx-x-shname { color: var(--text); }
+.nx-x-shname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.nx-x-shname i { color: var(--muted); font-style: normal; }
+.nx-x-shclose { padding: 4px 7px !important; border-left: 1px solid var(--line) !important; }
+.nx-x-shclose:hover { color: var(--bad) !important; }
+.nx-x-shbody { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--term-bg); }
+.nx-x-term { flex: 1; min-height: 0; }
+
+/* ---------- History ---------- */
+.nx-x-history { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.nx-x-search input[type='search'] { flex: 1 1 220px; }
+.nx-x-scope { margin: 0; }
+.nx-x-results, .nx-x-recs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nx-x-results { max-height: 45%; overflow-y: auto; flex: none; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.nx-x-count { font-size: 12px; padding: 2px 4px; }
+.nx-x-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; min-width: 0; text-align: left; padding: 7px 9px; font: 13px var(--ui); color: var(--text); background: none; border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer; }
+.nx-x-row:hover { background: var(--hover); border-color: var(--edge); }
+.nx-x-row .nx-x-play { margin-left: auto; font-size: 12px; color: var(--accent-2); }
+/* the recordings' bulk selection (web/js/bulk.js): the bar above them, a selected row, the play button of a row */
+.nx-x-bulk { padding: 0 2px; }
+.nx-x-rec .nx-x-play { background: none; border: 0; padding: 4px 6px; cursor: pointer; font: inherit; font-size: 12px; }
+.nx-x-rec.bulk-selected { background: light-dark(#e6efff, #0f2147); border-color: var(--edge-strong); }
+.nx-x-live { font-size: 12px; color: light-dark(#047857, var(--good)); }
+.nx-x-hit { flex-direction: column; align-items: stretch; gap: 2px; }
+.nx-x-hit code { font: 12px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-2); }
+.nx-x-when { font-size: 11px; }
+
+/* ---------- Review ---------- */
+.nx-x-review { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.nx-x-sum { font-size: 12.5px; }
+.nx-x-keys { font-size: 11px; }
+.nx-x-hunks { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.nx-x-hunk { flex: none; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-3); min-width: 0; }
+.nx-x-hunk:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.nx-x-hunk[data-done] { opacity: 0.6; }
+.nx-x-hunk[data-done='accept'] { border-color: color-mix(in srgb, var(--good) 50%, var(--line)); }
+.nx-x-hunk[data-done='reject'] { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.nx-x-hunk header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; border-bottom: 1px solid var(--line); min-width: 0; }
+.nx-x-hunk header code { font: 12px var(--mono); max-width: 100%; }
+.nx-x-state { font-size: 12px; color: var(--muted); }
+.nx-x-diff { margin: 0; padding: 6px 0; font: 12px/1.45 var(--mono); overflow-x: auto; color: var(--text-2); }
+.nx-x-diff span { display: inline-block; min-width: 100%; padding: 0 10px; white-space: pre; }
+.nx-x-diff .add { color: light-dark(#065f46, #86efac); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.nx-x-diff .del { color: light-dark(#9a182c, #fca5a5); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.nx-x-commit input { flex: 1 1 220px; }
+
+/* ---------- dialogs: history, replay, plugins ---------- */
+.nx-x-dialog { max-height: 92dvh; overflow: hidden; display: none; flex-direction: column; }
+.nx-x-dialog[open] { display: flex; }
+.nx-x-dialog form { display: flex; flex-direction: column; }
+.nx-x-dialog input[type='text'] { width: 100%; margin-bottom: 8px; }
+.nx-x-wide { width: min(860px, 94vw); height: min(640px, 92dvh); }
+.nx-x-dhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.nx-x-dhead h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.nx-x-dbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.nx-x-player { width: min(1100px, 96vw); height: min(720px, 92dvh); padding: 12px 14px; }
+.nx-x-time { font: 12px var(--mono); }
+.nx-x-seek { width: 100%; margin: 0 0 8px; accent-color: var(--accent); }
+.nx-x-replay, .nx-x-plugterm { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.nx-x-replay .xterm, .nx-x-plugterm .xterm { height: 100%; padding: 6px 0 4px 8px; }
+.nx-x-dir { overflow-wrap: anywhere; }
+.nx-x-plugins { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.nx-x-plugin { cursor: default; border-color: var(--line); }
+.nx-x-plugin code { flex: 1 1 160px; font: 12px var(--mono); }
+.nx-x-plugin .btn { margin-left: auto; }
+
+/* ---------- the ⋯ menu ---------- */
+.nx-x-menu { min-width: 220px; max-width: calc(100vw - 16px); }
+.nx-x-menu .ctx-item small { margin-left: auto; color: var(--muted); font-size: 11px; }
+
+/* ---------- the command palette ---------- */
+.nx-x-palette { width: min(600px, 94vw); height: min(460px, 80dvh); margin-top: 12dvh; padding: 12px; gap: 8px; }
+.nx-x-pq { width: 100%; font-size: 14px !important; padding: 9px 11px !important; }
+.nx-x-plist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.nx-x-pitem { text-align: left; padding: 7px 10px; font: 13px var(--ui); color: var(--text); background: none; border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer; overflow-wrap: anywhere; }
+.nx-x-pitem:hover { background: var(--hover); }
+.nx-x-pitem.active { background: var(--accent-soft); border-color: var(--edge-strong); }
+.nx-x-phint { font-size: 11px; }
+
+@media (max-width: 600px) {
+  .nx-x-keys { display: none; }
+  .nx-x-player { padding: 10px; }
+  .nx-x-palette { margin-top: 6dvh; }
+  .nx-x-shname { max-width: 150px; }
+}

@@ -1,0 +1,53 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "CustomResourceDefinition",
+   "metadata": {
+    "name": "certificates.cert-manager.io",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-certificates.cert-manager.io"
+   },
+   "spec": {
+    "group": "cert-manager.io",
+    "names": {
+     "kind": "Certificate",
+     "plural": "certificates"
+    },
+    "scope": "Namespaced",
+    "versions": [
+     {
+      "name": "v1",
+      "served": true
+     }
+    ]
+   }
+  },
+  {
+   "kind": "CustomResourceDefinition",
+   "metadata": {
+    "name": "clusterissuers.cert-manager.io",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-clusterissuers.cert-manager.io"
+   },
+   "spec": {
+    "group": "cert-manager.io",
+    "names": {
+     "kind": "ClusterIssuer",
+     "plural": "clusterissuers"
+    },
+    "scope": "Cluster",
+    "versions": [
+     {
+      "name": "v1",
+      "served": true
+     }
+    ]
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

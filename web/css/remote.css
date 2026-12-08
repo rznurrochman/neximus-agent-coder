@@ -1,0 +1,39 @@
+/* The Remote pages of the web version (SSH, Files, Keys): what they add to the shared sheets. Loaded by ssh.js. */
+
+/* server cards: Test and Copy join the actions; on a narrow card they go to a second row instead of overflowing */
+.server-card .card-actions { flex-wrap: wrap; row-gap: 4px; }
+.server-card .card-actions .btn:first-child { min-width: 5em; }
+.server-card .name[data-rename] { cursor: text; }
+.server-card .rename-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-weight: 600;
+  padding: 1px 6px;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--r-sm);
+}
+
+/* Files: the buttons under a panel wrap on a phone; the selection count keeps its own line there */
+.fpane-foot { flex-wrap: wrap; row-gap: 4px; }
+.fpane-foot [data-sel] { min-width: 0; }
+@media (max-width: 600px) {
+  .fpane-foot [data-sel] { flex-basis: 100%; }
+  .fpane-foot .spacer { display: none; }
+}
+
+/* transfers: a Retry button, and the rows of uploads from this device (still on their way to the server) */
+.tjob .btn.tiny[data-retry] { flex: none; }
+.tjob.device { border-style: dashed; border-left-style: solid; }
+.tjob .tline .muted { min-width: 0; }
+
+/* Keys: files of this device dropped on My keys / authorized_keys */
+#keys-body.drop { outline: 2px dashed light-dark(rgba(47, 107, 255, 0.55), rgba(96, 165, 250, 0.7)); outline-offset: -6px; }
+#keys-import[hidden] { display: none; }
+
+/* bulk selection of the saved servers and the keys (web/js/bulk.js) */
+.server-card.bulk-selected, .key-card.bulk-selected { border-color: var(--edge-strong); background: light-dark(#e6efff, #0f2147); }
+.server-card .row .bulk-check { margin: -8px -4px -8px -6px; }
+.key-card header .bulk-check { margin: -8px -6px -8px -4px; }

@@ -1,0 +1,15 @@
+#!/bin/sh
+# A fake cloudflared for the live test: records its arguments, validates by a marker, pretends to run a tunnel.
+echo "$*" >> /var/log/fake-cloudflared.args
+case "$*" in
+  *--version*) echo "cloudflared version 2026.11.0 (fake)"; exit 0 ;;
+  *"ingress validate"*)
+    cfg=$(printf '%s\n' "$@" | sed -n '/^--config$/{n;p;q}')
+    if grep -q fail-validate "$cfg" 2>/dev/null; then echo "Validation failed: fail-validate.example.com is refused"; exit 1; fi
+    echo "OK"; exit 0 ;;
+  *run*)
+    trap 'exit 0' TERM INT
+    # wait is cut short by a signal: stops at once like the real one
+    while :; do sleep 1 & wait $!; done ;;
+esac
+exit 0

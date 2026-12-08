@@ -1,0 +1,44 @@
+{
+ "kind": "Config",
+ "apiVersion": "v1",
+ "current-context": "kind-dev",
+ "contexts": [
+  {
+   "name": "kind-dev",
+   "context": {
+    "cluster": "kind-dev",
+    "user": "kind-dev",
+    "namespace": "shop"
+   }
+  },
+  {
+   "name": "prod-eu",
+   "context": {
+    "cluster": "prod-eu",
+    "user": "admin@prod"
+   }
+  }
+ ],
+ "clusters": [
+  {
+   "name": "kind-dev",
+   "cluster": {
+    "server": "https://127.0.0.1:6443"
+   }
+  },
+  {
+   "name": "prod-eu",
+   "cluster": {
+    "server": "https://k8s.example.com"
+   }
+  }
+ ],
+ "users": [
+  {
+   "name": "kind-dev",
+   "user": {
+    "client-certificate-data": "DATA+OMITTED"
+   }
+  }
+ ]
+}

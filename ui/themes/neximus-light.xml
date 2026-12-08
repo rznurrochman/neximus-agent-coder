@@ -1,0 +1,35 @@
+<!-- Neximus, light: the tokens of legacy/public/css/theme.css (:root[data-theme='light']) -->
+<Theme Name="NeximusLight" Look="RavenGlassLight" Dark="false" Accent="#2F6BFF" Material="FrostedGlass" CornerRadius="7"
+       Wallpaper="#EDF2FA,#F5F8FD,#DCE7FA">
+    <Colors Window="#EDF2FA" Panel="#FFFFFF" Border="#C2D0E6" Text="#0F1A33" TextDisabled="#687792" TextPlaceholder="#687792"
+            AccentText="#FFFFFF" Control="#EEF3FB" ControlHovered="#E2EBFA" ControlPressed="#D5E3FA" ControlBorder="#C2D0E6"
+            Input="#FFFFFF" Focus="#2F6BFF" Selection="#2F6BFF33" RowHovered="#E2EBFA" Separator="#D8E1EF"
+            Header="#F4F7FC" HeaderHovered="#E2EBFA" TabActive="#FFFFFF" Popup="#FFFFFF" PopupBorder="#C2D0E6"
+            Tooltip="#0F1A33" TooltipText="#FFFFFF" Success="#059669" Warning="#B45309" Danger="#E11D48" Link="#2F6BFF" Code="#FBFCFF"/>
+    <Metrics FontSize="13" ControlHeight="30" Spacing="8" RowHeight="28" PopupRadius="12"/>
+    <Glass Frost="1" Refraction="0.5" Saturation="1" Rim="0.6" Shadow="0.6"/>
+    <Syntax Keyword="#0A58CA" String="#047857" Comment="#687792" Number="#B45309" Type="#6D28D9" Function="#2F6BFF"/>
+
+    <Style Class="panel" Panel="#FFFFFFE6" CornerRadius="12"/>
+    <Style Widget="Border" Class="panel" BorderColor="#2F6BFF33"/>
+    <Style Class="rail" Panel="#F5F8FDF2" CornerRadius="14"/>
+    <Style Class="card" Panel="#FFFFFF" CornerRadius="12" Material="Solid"/>
+    <Style Widget="Border" Class="card" BorderColor="#C2D0E6"/>
+    <Style Widget="Border" Class="card selected" BorderColor="#2F6BFF6B"/>
+    <Style Widget="Label" Class="title" Text="#2F6BFF" FontSize="22"/>
+    <Style Widget="Label" Class="muted" Text="#687792"/>
+    <Style Widget="Label" Class="dim" Text="#3B4964"/>
+    <Style Widget="Label" Class="mono" Text="#3B4964" FontSize="12"/>
+    <Style Widget="Label" Class="good" Text="#059669"/>
+    <Style Widget="Label" Class="bad" Text="#E11D48"/>
+    <Style Widget="Label" Class="warn" Text="#B45309"/>
+    <Style Widget="Label" Class="run" Text="#2563EB"/>
+    <Style Widget="Button" Class="rail-btn" CornerRadius="10"/>
+    <Style Widget="Button" Class="rail-btn" State="Selected" Background="#2F6BFF24"/>
+    <Style Class="danger" Accent="#E11D48" AccentHovered="#F43F5E" AccentPressed="#BE123C"/>
+    <Style Widget="Border" Class="chip" Background="#FFFFFFCC" BorderColor="#C2D0E6" BorderWidth="1" CornerRadius="12"/>
+    <Style Widget="Border" Class="chip-run" BorderColor="#2F6BFF55"/>
+    <Style Widget="Border" Class="chip-work" BorderColor="#05966966"/>
+    <Style Widget="Border" Class="chip-turn" BorderColor="#B4530966"/>
+    <Style Widget="Border" Class="topbar" BorderColor="#2F6BFF33" CornerRadius="14"/>
+</Theme>

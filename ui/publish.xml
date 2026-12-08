@@ -1,0 +1,83 @@
+<!-- The Publish menu (Flows Studio): the flows on the left, the canvas of the open flow with its inspector on the
+     right, the run history under it (legacy/public/index.html #view-publish). src/views/publish.rs fills it.
+     Below 700 px the list and the open flow take turns (the menu button of the studio's bar shows the list). -->
+<Splitter Name="publish.split" MinPaneSize="150">
+    <VBox Name="publish.side" Spacing="8" Slot.Fill="0.2" Slot.Padding="10,6,8,0">
+        <HBox Spacing="6">
+            <Label Text="Flows" TextSize="16" Slot.VAlign="Center"/>
+            <Label Name="publish.count" Class="muted" Text="" Slot.VAlign="Center"/>
+            <Label Name="publish.live" Class="good" Text="" Slot.VAlign="Center" Tooltip="Flows running"/>
+            <Spacer Slot.Fill="1"/>
+            <Button Text="&#xf019;  Import" Style="Flat" OnClicked="publish.import" Tooltip="Import a flow file, pasted JSON, or the file an agent wrote"/>
+        </HBox>
+        <HBox Name="publish.tools" Spacing="6"><TextInput Name="publish.search" Placeholder="Search flows..." Slot.Fill="1"/></HBox>
+        <ScrollBox Slot.Fill="1">
+            <VBox Name="publish.flows" Spacing="6"/>
+        </ScrollBox>
+    </VBox>
+    <Overlay Name="publish.main" Slot.Fill="0.8">
+        <VBox Name="publish.studio" Spacing="6" Visibility="Collapsed">
+            <WrapBox Spacing="6">
+                <Button Text="&#xf0c9;" Style="Flat" Tooltip="Show / hide the list of flows" OnClicked="publish.toggle-list"/>
+                <TextInput Name="publish.name" Width="220" MaxLength="60" Placeholder="Flow name" Tooltip="Flow name"/>
+                <Checkbox Name="publish.active" Style="Switch" Text="Inactive" OnChanged="publish.active" Tooltip="Active: Schedule and File change triggers start the flow on their own" Slot.VAlign="Center"/>
+                <Label Name="publish.save" Class="muted" Text="" MinWidth="44" Slot.VAlign="Center"/>
+                <Spacer Width="8"/>
+                <Button Name="publish.undo" Text="↶" Style="Flat" Tooltip="Undo (Ctrl+Z)" OnClicked="publish.undo"/>
+                <Button Name="publish.redo" Text="↷" Style="Flat" Tooltip="Redo (Ctrl+Y)" OnClicked="publish.redo"/>
+                <Button Text="&#xf067;  Node" Tooltip="Add a node (Tab)" OnClicked="publish.add-node"/>
+                <Button Name="publish.runs-toggle" Text="&#xf1da;  Runs" Tooltip="Show the run history" OnClicked="publish.runs-toggle"/>
+                <Button Text="&#xf24d;" Tooltip="Duplicate this flow" OnClicked="publish.duplicate"/>
+                <Button Text="&#xf093;" Tooltip="Export: save this flow as a file (passwords and tokens are left out)" OnClicked="publish.export"/>
+                <Button Text="&#xf1f8;" Class="danger" Tooltip="Delete this flow" OnClicked="publish.delete"/>
+                <Button Text="&#xf1de;" Tooltip="Show / hide the settings panel" OnClicked="publish.toggle-inspector"/>
+                <Button Name="publish.run" Text="&#xf04b;  Run" Style="Primary" OnClicked="publish.run" Tooltip="Run the flow from its Manual trigger"/>
+            </WrapBox>
+            <Border Name="publish.banner" Class="card" Padding="6,4" Visibility="Collapsed">
+                <HBox Spacing="8">
+                    <Label Name="publish.banner-state" Text="" Slot.VAlign="Center"/>
+                    <Label Name="publish.banner-running" Text="running" Color="#60a5fa" Slot.VAlign="Center" Visibility="Collapsed"/>
+                    <VBox Spacing="2" Slot.Fill="1" Slot.VAlign="Center">
+                        <Label Name="publish.banner-text" Class="dim" Text="" Wrap="true"/>
+                        <Label Name="publish.banner-error" Class="bad" Text="" Wrap="true"/>
+                    </VBox>
+                    <Button Text="&#xf070;  Hide" Style="Flat" Tooltip="Hide the run results on the canvas" OnClicked="publish.banner-hide" Slot.VAlign="Center"/>
+                </HBox>
+            </Border>
+            <Splitter Name="publish.body" MinPaneSize="140" Slot.Fill="1">
+                <Overlay Slot.Fill="0.62">
+                    <NodeGraph Name="publish.graph" Grid="true" LinkShape="Bezier" Flow="Auto"/>
+                    <HBox Spacing="4" Slot.HAlign="Right" Slot.VAlign="Bottom" Slot.Padding="8">
+                        <Button Text="−" Tooltip="Zoom out" OnClicked="publish.zoom-out"/>
+                        <Label Name="publish.zoom" Class="muted" Text="100%" Slot.VAlign="Center"/>
+                        <Button Text="+" Tooltip="Zoom in" OnClicked="publish.zoom-in"/>
+                        <Button Text="Fit" Tooltip="Fit the flow (0)" OnClicked="publish.zoom-fit"/>
+                    </HBox>
+                    <Label Name="publish.hint" Class="muted" Wrap="true" Slot.HAlign="Left" Slot.VAlign="Bottom" Slot.Padding="10,8,200,10"
+                           Text="Drag from a node's output onto another node to wire them · dropping it on empty space adds a node · Del removes"/>
+                </Overlay>
+                <ScrollBox Name="publish.inspector-pane" Slot.Fill="0.38">
+                    <VBox Name="publish.inspector" Spacing="8" Slot.Padding="10"/>
+                </ScrollBox>
+            </Splitter>
+            <VBox Name="publish.runs" Spacing="4" Height="210" Visibility="Collapsed">
+                <HBox Spacing="8">
+                    <Label Text="Runs" TextSize="15" Slot.VAlign="Center"/>
+                    <Label Class="muted" Text="click a run to see it on the canvas; click a node for its output" Slot.Fill="1" Slot.VAlign="Center"/>
+                    <Button Text="&#xf1f8;  Clear history" OnClicked="publish.runs-clear"/>
+                </HBox>
+                <Table Name="publish.runs-table" Columns="State|Started|Trigger|Duration|Release|Error" Striped="true" Slot.Fill="1"/>
+                <Label Name="publish.runs-empty" Class="muted" Text="No runs yet. Click ▶ Run." Visibility="Collapsed"/>
+            </VBox>
+        </VBox>
+        <VBox Name="publish.empty" Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="460" Slot.Padding="16">
+            <Label Text="Flows Studio" TextSize="20" Slot.HAlign="Center"/>
+            <Label Class="dim" Wrap="true" TextAlign="Center" Text="A flow publishes an app: triggers start it, nodes build, upload and deploy it over SSH, and a failed step can roll back."/>
+            <Button Text="+ New flow" Style="Primary" OnClicked="publish.new" Slot.HAlign="Center"/>
+            <HBox Spacing="4" Slot.HAlign="Center">
+                <Label Class="muted" Text="or pick a flow on the left, or" Slot.VAlign="Center"/>
+                <Button Text="import a flow file" Style="Flat" OnClicked="publish.import"/>
+            </HBox>
+        </VBox>
+    </Overlay>
+</Splitter>

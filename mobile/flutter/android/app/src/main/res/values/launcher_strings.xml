@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the launcher's ways into the app: the widget, the Quick Settings tile, the app icon's shortcuts. -->
+<resources>
+    <string name="widget_label">Neximus agents</string>
+    <string name="widget_description">Your agents and the Vault requests waiting for you</string>
+    <string name="widget_placeholder">Your agents appear here</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="tile_label">Neximus</string>
+    <string name="shortcut_konsole">Konsole</string>
+    <string name="shortcut_konsole_long">Open Konsole</string>
+    <string name="shortcut_vault">Vault</string>
+    <string name="shortcut_vault_long">Open the Vault</string>
+    <string name="shortcut_downloads">Downloads</string>
+    <string name="shortcut_downloads_long">Downloads of the app</string>
+    <string name="shortcut_disabled">Open Neximus first</string>
+</resources>

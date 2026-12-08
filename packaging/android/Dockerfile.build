@@ -1,0 +1,33 @@
+# The Android build environment of the Neximus app (Tauri 2): JDK 17, the Android SDK + NDK, Rust with the Android
+# targets and the Tauri CLI. Used by scripts/build-android.sh; nothing of it is installed on the host.
+#
+# The SDK pieces are downloaded on the host first (fetch.sh, with resume and sha1 checks: a slow line drops long
+# downloads inside a build), and this is built with that folder as the context:
+#   docker build -t neximus-android-build -f packaging/android/Dockerfile.build ~/.cache/neximus-build/android-dl
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+      openjdk-17-jdk-headless curl ca-certificates unzip zip git build-essential pkg-config libssl-dev file xz-utils \
+      nodejs npm >/dev/null && rm -rf /var/lib/apt/lists/*
+ENV ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+# (platform 36 and build-tools 36.0.0: the barcode scanner plugin compiles against SDK 36, and AGP 9 of Tauri's
+# Android template needs build-tools 36.0.0 at least; the SDK is read-only for the build user, so nothing is fetched later)
+COPY cmdline-tools.zip platform-tools.zip platform-35.zip platform-36.zip build-tools-35.zip build-tools-36.zip /tmp/sdk/
+RUN set -e; cd /tmp/sdk; mkdir -p $ANDROID_HOME/cmdline-tools $ANDROID_HOME/platforms $ANDROID_HOME/build-tools \
+ && unzip -q cmdline-tools.zip && mv cmdline-tools $ANDROID_HOME/cmdline-tools/latest \
+ && unzip -q platform-tools.zip -d $ANDROID_HOME \
+ && unzip -q platform-35.zip && mv android-35* $ANDROID_HOME/platforms/android-35 \
+ && unzip -q platform-36.zip && mv android-36* $ANDROID_HOME/platforms/android-36 \
+ && unzip -q build-tools-35.zip && mv android-* $ANDROID_HOME/build-tools/35.0.0 \
+ && unzip -q build-tools-36.zip && mv android-* $ANDROID_HOME/build-tools/36.0.0 \
+ && rm -rf /tmp/sdk \
+ && yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null
+COPY ndk-r27c.zip /tmp/ndk.zip
+RUN mkdir -p $ANDROID_HOME/ndk && cd /tmp && unzip -q ndk.zip && mv android-ndk-r27c $ANDROID_HOME/ndk/27.2.12479018 && rm ndk.zip
+ENV NDK_HOME=/opt/android-sdk/ndk/27.2.12479018
+ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:/opt/android-sdk/platform-tools:/opt/android-sdk/cmdline-tools/latest/bin:$PATH
+RUN curl -fsSL --retry 10 --retry-all-errors --retry-delay 5 https://sh.rustup.rs -o /tmp/rustup.sh \
+ && RUSTUP_MAX_RETRIES=20 sh /tmp/rustup.sh -y --profile minimal --default-toolchain stable \
+ && RUSTUP_MAX_RETRIES=20 rustup target add aarch64-linux-android x86_64-linux-android \
+ && rm /tmp/rustup.sh && chmod -R a+rwX /opt/cargo /opt/rustup
+RUN npm install -g @tauri-apps/cli@2 >/dev/null 2>&1 && tauri --version

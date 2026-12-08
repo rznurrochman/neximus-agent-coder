@@ -1,0 +1,469 @@
+<!-- The API menu: an API client (collections, environments, history, request tabs and their answers), the
+     collection runner, a WebSocket / SSE client, a webhook catcher and mock server, and a load tester.
+     src/views/api.rs and src/api/view/ fill it. -->
+<Border Class="panel" Padding="10" Name="api.root">
+    <VBox Spacing="6">
+    <!-- below 700 px the rows of tabs do not fit: dropdowns pick them (src/views/responsive.rs) -->
+    <ComboBox Name="api.main.pick" Visibility="Collapsed"/>
+    <TabView Name="api.main" Slot.Fill="1">
+
+        <!-- 1. requests: the sidebar (collections, history, environments) and the open requests -->
+        <Splitter Slot.Title="Requests" Name="api.split" Orientation="Horizontal" MinPaneSize="160">
+            <TabView Name="api.side" Slot.Fill="0.3">
+                <VBox Slot.Title="Collections" Spacing="6" Slot.Padding="0,6,4,0">
+                    <HBox Spacing="6">
+                        <ComboBox Name="api.ws" Slot.Fill="1" Tooltip="Workspace"/>
+                        <Button Text="&#xf013;" Style="Flat" Tooltip="Workspaces: new, rename, delete" OnClicked="api.ws.menu"/>
+                    </HBox>
+                    <WrapBox Name="api.col.bar" Spacing="6">
+                        <Button Text="&#xf067; Collection" OnClicked="api.col.new"/>
+                        <Button Text="&#xf019; Import" Style="Flat" Tooltip="Postman, Insomnia, OpenAPI file, or a pasted curl command" OnClicked="api.import"/>
+                        <Button Text="&#xf0ee; Paste" Style="Flat" Tooltip="Import what the clipboard holds (curl, JSON, YAML)" OnClicked="api.import.paste"/>
+                    </WrapBox>
+                    <TextInput Name="api.tree.q" Placeholder="Filter requests…"/>
+                    <Overlay Slot.Fill="1">
+                        <TreeView Name="api.tree"/>
+                        <Label Name="api.tree.empty" Class="muted" Wrap="true" TextAlign="Center" Text="No collection yet. Make one, or import a Postman / Insomnia / OpenAPI file or a curl command." Slot.HAlign="Fill" Slot.Padding="12,0" Slot.VAlign="Center" Visibility="Collapsed"/>
+                    </Overlay>
+                    <Label Class="muted" Text="Right click for more · drag to move" TextSize="11"/>
+                </VBox>
+                <VBox Slot.Title="History" Spacing="6" Slot.Padding="0,6,4,0">
+                    <HBox Spacing="6">
+                        <TextInput Name="api.hist.q" Placeholder="Search URL, method, status…" Slot.Fill="1"/>
+                        <Button Text="&#xf1f8;" Style="Flat" Class="danger" Tooltip="Clear the history" OnClicked="api.hist.clear"/>
+                    </HBox>
+                    <HBox Name="api.hist.bar" Spacing="6"><Spacer Slot.Fill="1"/></HBox>
+                    <Table Name="api.hist" Striped="true" Slot.Fill="1">
+                        <Column Header="When" Width="86" Sortable="false"/>
+                        <Column Header="Method" Width="64" Sortable="false"/>
+                        <Column Header="Status" Width="56" Sortable="false"/>
+                        <Column Header="URL" Width="200" Fill="1" Sortable="false"/>
+                    </Table>
+                    <Label Class="muted" Text="Double click to open it again" TextSize="11"/>
+                </VBox>
+                <ScrollBox Slot.Title="Environments">
+                    <VBox Spacing="8" Slot.Padding="0,6,8,8">
+                        <HBox Spacing="6">
+                            <ComboBox Name="api.env.edit" Slot.Fill="1" Tooltip="The environment shown below"/>
+                            <Button Text="&#xf067;" Tooltip="New environment" OnClicked="api.env.new"/>
+                            <Button Text="&#xf142;" Style="Flat" Tooltip="Rename, duplicate, export, delete" OnClicked="api.env.menu"/>
+                        </HBox>
+                        <Label Class="dim" Wrap="true" TextSize="12" Text="Initial values are shared when exported; current values are what requests use. Secret values are kept encrypted."/>
+                        <VBox Name="api.env.vars" Spacing="4"/>
+                        <WrapBox Spacing="6">
+                            <Button Text="&#xf067; Variable" Style="Flat" OnClicked="api.env.add"/>
+                            <Button Text="&#xf0c7; Save" Style="Primary" OnClicked="api.env.save"/>
+                            <Button Text="Reset current values" Style="Flat" Tooltip="Current values back to the initial ones" OnClicked="api.env.reset"/>
+                        </WrapBox>
+                        <Separator/>
+                        <HBox Spacing="6">
+                            <Label Text="&#xf0e7; Dynamic variables" TextSize="14" Slot.VAlign="Center"/>
+                        </HBox>
+                        <Label Name="api.env.dynamic" Class="mono" Wrap="true" Text=""/>
+                        <Separator/>
+                        <HBox Spacing="6">
+                            <Label Text="Cookies" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="api.cookies.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                            <Spacer Slot.Fill="1"/>
+                            <Button Text="&#xf067;" Style="Flat" Tooltip="Add a cookie" OnClicked="api.cookie.add"/>
+                            <Button Text="Clear" Style="Flat" Class="danger" OnClicked="api.cookies.clear"/>
+                        </HBox>
+                        <Label Class="dim" Wrap="true" TextSize="12" Text="Kept per environment (the globals when none is picked) and sent with the requests that match."/>
+                        <VBox Name="api.cookies" Spacing="4"/>
+                    </VBox>
+                </ScrollBox>
+            </TabView>
+
+            <VBox Slot.Fill="0.7" Spacing="6" Slot.Padding="4,0,0,0">
+                <WrapBox Name="api.tabstrip" Spacing="4"/>
+                <Overlay Slot.Fill="1">
+                    <VBox Name="api.editor" Spacing="6">
+                        <HBox Spacing="6">
+                            <ComboBox Name="api.r.method" Items="GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS" Selected="0" Width="104"/>
+                            <TextInput Name="api.r.url" Placeholder="https://api.example.com/users/{{id}}   ·   {{vault:NAME.field}} = a Vault value" Slot.Fill="1"/>
+                            <Button Name="api.r.send" Text="&#xf1d8; Send" Style="Primary" Tooltip="Send (Enter in the URL)" OnClicked="api.r.send"/>
+                        </HBox>
+                        <WrapBox Spacing="6">
+                            <TextInput Name="api.r.name" Placeholder="Request name" Width="200"/>
+                            <Button Text="&#xf0c7; Save" OnClicked="api.r.save" Tooltip="Save (Ctrl+S; into a collection the first time)"/>
+                            <Button Text="&#xf121; Code" Style="Flat" Tooltip="curl, fetch, axios, Python, Go, PHP" OnClicked="api.r.code"/>
+                            <Button Text="&#xf0c5; curl" Style="Flat" Tooltip="Copy as curl, variables filled in" OnClicked="api.r.curl"/>
+                            <Button Text="&#xf1e6; Load test" Style="Flat" Tooltip="Load-test this request" OnClicked="api.r.load"/>
+                            <WrapBox Name="api.r.vars" Spacing="4"/>
+                        </WrapBox>
+                        <Splitter Name="api.r.split" Orientation="Vertical" MinPaneSize="90" Slot.Fill="1">
+                            <VBox Slot.Fill="0.45" Spacing="4">
+                            <ComboBox Name="api.r.pick" Visibility="Collapsed"/>
+                            <TabView Name="api.r.tabs" Slot.Fill="1">
+                                <ScrollBox Slot.Title="Params">
+                                    <VBox Spacing="4" Slot.Padding="0,6,8,6">
+                                        <Label Class="dim" TextSize="12" Text="Query parameters: kept in step with the URL. Unticked rows are not sent."/>
+                                        <VBox Name="api.r.params" Spacing="4"/>
+                                    </VBox>
+                                </ScrollBox>
+                                <ScrollBox Slot.Title="Headers">
+                                    <VBox Spacing="4" Slot.Padding="0,6,8,6">
+                                        <VBox Name="api.r.headers" Spacing="4"/>
+                                        <Label Name="api.r.autoheaders" Class="muted" Wrap="true" TextSize="12" Text=""/>
+                                    </VBox>
+                                </ScrollBox>
+                                <ScrollBox Slot.Title="Auth">
+                                    <VBox Spacing="8" Slot.Padding="0,6,8,6">
+                                        <HBox Spacing="8">
+                                            <Label Text="Type" Class="dim" Slot.VAlign="Center" Width="90"/>
+                                            <ComboBox Name="api.r.authkind" Slot.Fill="1"/>
+                                        </HBox>
+                                        <VBox Name="api.r.auth" Spacing="6"/>
+                                        <WrapBox Name="api.r.oauth" Spacing="8" Visibility="Collapsed">
+                                            <Button Name="api.r.oauth.get" Text="&#xf084; Get new access token" Style="Primary" OnClicked="api.r.oauth"/>
+                                            <Label Name="api.r.oauth.state" Class="dim" Wrap="true" Text="" Slot.VAlign="Center"/>
+                                        </WrapBox>
+                                    </VBox>
+                                </ScrollBox>
+                                <VBox Slot.Title="Body" Spacing="6" Slot.Padding="0,6,0,0">
+                                    <WrapBox Spacing="8">
+                                        <ComboBox Name="api.r.bodymode" Width="210"/>
+                                        <ComboBox Name="api.r.rawlang" Width="120"/>
+                                        <Button Name="api.r.beautify" Text="Beautify" Style="Flat" OnClicked="api.r.beautify"/>
+                                    </WrapBox>
+                                    <Switcher Name="api.r.body" Slot.Fill="1">
+                                        <Label Class="muted" Text="This request has no body."/>
+                                        <TextEditor Name="api.r.raw" Language="JSON" LineNumbers="true" TabSize="2" TabSpaces="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="{ &quot;name&quot;: &quot;{{name}}&quot; }"/>
+                                        <ScrollBox><VBox Name="api.r.urlencoded" Spacing="4" Slot.Padding="0,0,8,6"/></ScrollBox>
+                                        <ScrollBox>
+                                            <VBox Spacing="4" Slot.Padding="0,0,8,6">
+                                                <Label Class="dim" TextSize="12" Text="Tick &#xf15b; to send a file: its value is the path (Pick… chooses one)."/>
+                                                <VBox Name="api.r.formdata" Spacing="4"/>
+                                            </VBox>
+                                        </ScrollBox>
+                                        <VBox Spacing="6">
+                                            <HBox Spacing="6">
+                                                <TextInput Name="api.r.file" Placeholder="/path/to/file (sent as it is)" Slot.Fill="1"/>
+                                                <Button Text="Pick…" OnClicked="api.r.pickfile"/>
+                                            </HBox>
+                                            <Label Name="api.r.fileinfo" Class="dim" Text=""/>
+                                        </VBox>
+                                        <Splitter Orientation="Vertical" MinPaneSize="50">
+                                            <VBox Slot.Fill="0.65" Spacing="2">
+                                                <Label Class="dim" TextSize="12" Text="Query"/>
+                                                <TextEditor Name="api.r.gql" Language="None" LineNumbers="true" TabSize="2" TabSpaces="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="query { me { id name } }" Slot.Fill="1"/>
+                                            </VBox>
+                                            <VBox Slot.Fill="0.35" Spacing="2">
+                                                <Label Class="dim" TextSize="12" Text="Variables (JSON)"/>
+                                                <TextEditor Name="api.r.gqlvars" Language="JSON" LineNumbers="false" TabSize="2" TabSpaces="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="{ }" Slot.Fill="1"/>
+                                            </VBox>
+                                        </Splitter>
+                                    </Switcher>
+                                </VBox>
+                                <VBox Slot.Title="Pre-request" Spacing="4" Slot.Padding="0,6,0,0">
+                                    <WrapBox Spacing="6">
+                                        <Label Class="dim" TextSize="12" Text="Runs before the request is sent." Slot.VAlign="Center"/>
+                                        <Button Text="+ header" Style="Flat" OnClicked="api.snip:pre-header"/>
+                                        <Button Text="+ variable" Style="Flat" OnClicked="api.snip:pre-var"/>
+                                        <Button Text="+ timestamp" Style="Flat" OnClicked="api.snip:pre-ts"/>
+                                        <Button Text="&#xf059; Syntax" Style="Flat" OnClicked="api.script.help"/>
+                                    </WrapBox>
+                                    <TextEditor Name="api.r.pre" Language="None" LineNumbers="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="set header X-Request-Id = {{$guid}}" Slot.Fill="1"/>
+                                </VBox>
+                                <VBox Slot.Title="Tests" Spacing="4" Slot.Padding="0,6,0,0">
+                                    <WrapBox Spacing="6">
+                                        <Label Class="dim" TextSize="12" Text="Runs on the answer." Slot.VAlign="Center"/>
+                                        <Button Text="+ status 200" Style="Flat" OnClicked="api.snip:status"/>
+                                        <Button Text="+ time" Style="Flat" OnClicked="api.snip:time"/>
+                                        <Button Text="+ JSON value" Style="Flat" OnClicked="api.snip:json"/>
+                                        <Button Text="+ header" Style="Flat" OnClicked="api.snip:header"/>
+                                        <Button Text="+ save token" Style="Flat" OnClicked="api.snip:token"/>
+                                        <Button Text="&#xf059; Syntax" Style="Flat" OnClicked="api.script.help"/>
+                                    </WrapBox>
+                                    <TextEditor Name="api.r.test" Language="None" LineNumbers="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="assert status == 200" Slot.Fill="1"/>
+                                </VBox>
+                                <ScrollBox Slot.Title="Settings">
+                                    <VBox Spacing="10" Slot.Padding="0,8,8,8">
+                                        <HBox Spacing="8">
+                                            <Label Text="Timeout (ms)" Class="dim" Width="120" Slot.VAlign="Center"/>
+                                            <SpinBox Name="api.r.timeout" Min="100" Max="600000" Step="1000" Value="30000" Width="140"/>
+                                        </HBox>
+                                        <Checkbox Name="api.r.follow" Text="Follow redirects" Checked="true"/>
+                                        <Checkbox Name="api.r.verify" Text="Verify TLS certificates" Checked="true"/>
+                                        <Label Class="dim" Text="Description" TextSize="12"/>
+                                        <TextEditor Name="api.r.desc" Height="110" Markdown="true" Placeholder="What this request is for (Markdown)"/>
+                                    </VBox>
+                                </ScrollBox>
+                            </TabView>
+                            </VBox>
+
+                            <VBox Slot.Fill="0.55" Spacing="6">
+                                <WrapBox Spacing="10" Slot.Padding="0,6,0,0">
+                                    <Label Name="api.resp.status" TextSize="15" Text="No answer yet" Slot.VAlign="Center"/>
+                                    <Label Name="api.resp.time" Class="dim" Text="" Slot.VAlign="Center"/>
+                                    <Label Name="api.resp.size" Class="dim" Text="" Slot.VAlign="Center"/>
+                                    <Label Name="api.resp.tests" Text="" Slot.VAlign="Center"/>
+                                </WrapBox>
+                                <Label Name="api.resp.timing" Class="mono" Wrap="true" Text="" Visibility="Collapsed"/>
+                                <WrapBox Spacing="6">
+                                    <TextInput Name="api.resp.q" Placeholder="Find in the body" Width="170"/>
+                                    <Label Name="api.resp.found" Class="dim" Text="" Slot.VAlign="Center"/>
+                                    <Button Text="&#xf0c5; Copy" Style="Flat" Tooltip="Copy the body" OnClicked="api.resp.copy"/>
+                                    <Button Text="&#xf0c7; File" Style="Flat" Tooltip="Save the body to a file" OnClicked="api.resp.file"/>
+                                    <Button Text="&#xf02e; Example" Style="Flat" Tooltip="Keep this answer as an example of the request (and a mock route source)" OnClicked="api.resp.example"/>
+                                </WrapBox>
+                                <ComboBox Name="api.resp.pick" Visibility="Collapsed"/>
+                                <TabView Name="api.resp.tabs" Slot.Fill="1">
+                                    <Overlay Slot.Title="Pretty">
+                                        <TreeView Name="api.resp.tree"/>
+                                        <TextEditor Name="api.resp.pretty" ReadOnly="true" LineNumbers="true" Wrap="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Visibility="Collapsed"/>
+                                    </Overlay>
+                                    <TextEditor Slot.Title="Raw" Name="api.resp.raw" ReadOnly="true" LineNumbers="true" Wrap="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                                    <ScrollBox Slot.Title="Preview">
+                                        <Label Name="api.resp.preview" Wrap="true" Selectable="true" Text="" Slot.Padding="4,6,8,6"/>
+                                    </ScrollBox>
+                                    <Table Slot.Title="Headers" Name="api.resp.headers" Striped="true">
+                                        <Column Header="Header" Width="200" Sortable="false"/>
+                                        <Column Header="Value" Width="300" Fill="1" Sortable="false"/>
+                                    </Table>
+                                    <Table Slot.Title="Cookies" Name="api.resp.cookies" Striped="true">
+                                        <Column Header="Name" Width="140" Sortable="false"/>
+                                        <Column Header="Value" Width="200" Fill="1" Sortable="false"/>
+                                        <Column Header="Domain" Width="140" Sortable="false"/>
+                                        <Column Header="Path" Width="70" Sortable="false"/>
+                                        <Column Header="Expires" Width="150" Sortable="false"/>
+                                    </Table>
+                                    <ScrollBox Slot.Title="Tests">
+                                        <VBox Name="api.resp.testlist" Spacing="4" Slot.Padding="0,6,8,6"/>
+                                    </ScrollBox>
+                                    <TextEditor Slot.Title="Console" Name="api.resp.console" ReadOnly="true" LineNumbers="false" Wrap="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                                </TabView>
+                            </VBox>
+                        </Splitter>
+                    </VBox>
+                    <VBox Name="api.noreq" Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="420" Visibility="Collapsed">
+                        <Label Text="No request open" TextSize="17" TextAlign="Center"/>
+                        <Label Class="dim" Wrap="true" TextAlign="Center" Text="Open one from a collection or the history, or start a new one."/>
+                        <Button Text="+ New request" Style="Primary" OnClicked="api.r.new" Slot.HAlign="Center"/>
+                    </VBox>
+                </Overlay>
+            </VBox>
+        </Splitter>
+
+        <!-- 2. the collection runner -->
+        <Splitter Slot.Title="Runner" Name="api.run.split" Orientation="Vertical" MinPaneSize="120">
+            <ScrollBox Slot.Fill="0.36">
+                <VBox Spacing="8" Slot.Padding="0,8,8,8">
+                    <WrapBox Spacing="8">
+                        <ComboBox Name="api.run.col" Width="220" Tooltip="Collection"/>
+                        <ComboBox Name="api.run.folder" Width="220" Tooltip="The whole collection or one folder"/>
+                    </WrapBox>
+                    <WrapBox Spacing="12">
+                        <HBox Spacing="6"><Label Text="Iterations" Class="dim" Slot.VAlign="Center"/><SpinBox Name="api.run.iter" Min="1" Max="10000" Value="1" Width="100"/></HBox>
+                        <HBox Spacing="6"><Label Text="Delay (ms)" Class="dim" Slot.VAlign="Center"/><SpinBox Name="api.run.delay" Min="0" Max="600000" Step="100" Value="0" Width="110"/></HBox>
+                        <Checkbox Name="api.run.stopfail" Text="Stop at the first failure"/>
+                        <Checkbox Name="api.run.keep" Text="Keep variable changes" Checked="true" Tooltip="Save what the scripts set in the environment, globals and collection"/>
+                    </WrapBox>
+                    <HBox Spacing="6">
+                        <TextInput Name="api.run.data" Placeholder="Data file (CSV or JSON array): one iteration per row, columns as {{variables}}" Slot.Fill="1"/>
+                        <Button Text="Pick…" OnClicked="api.run.pickdata"/>
+                    </HBox>
+                    <WrapBox Spacing="8">
+                        <Button Name="api.run.go" Text="&#xf04b; Run" Style="Primary" OnClicked="api.run.go"/>
+                        <Button Name="api.run.stop" Text="&#xf04d; Stop" Class="danger" OnClicked="api.run.stop" Enabled="false"/>
+                        <Button Text="Export JSON" Style="Flat" OnClicked="api.run.export:json"/>
+                        <Button Text="Export CSV" Style="Flat" OnClicked="api.run.export:csv"/>
+                        <Label Name="api.run.state" Class="dim" Text="" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <Label Name="api.run.summary" TextSize="15" Text="" Wrap="true"/>
+                </VBox>
+            </ScrollBox>
+            <Splitter Slot.Fill="0.64" Name="api.run.split2" Orientation="Horizontal" MinPaneSize="150">
+                <Table Name="api.run.rows" Striped="true" Slot.Fill="0.62">
+                    <Column Header="#" Width="40" Sortable="false"/>
+                    <Column Header="Request" Width="170" Fill="1" Sortable="false"/>
+                    <Column Header="Status" Width="60" Sortable="false"/>
+                    <Column Header="ms" Width="66" Sortable="false"/>
+                    <Column Header="Tests" Width="70" Sortable="false"/>
+                    <Column Header="Error" Width="160" Sortable="false"/>
+                </Table>
+                <TextEditor Name="api.run.detail" Slot.Fill="0.38" ReadOnly="true" Wrap="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="Select a row to see its URL and failed tests"/>
+            </Splitter>
+        </Splitter>
+
+        <!-- 3. WebSocket and Server-Sent Events -->
+        <VBox Slot.Title="WS · SSE" Spacing="8" Slot.Padding="0,8,0,0">
+            <HBox Spacing="8">
+                <ComboBox Name="api.rt.mode" Items="WebSocket|Server-Sent Events" Selected="0" Width="150"/>
+                <TextInput Name="api.rt.url" Placeholder="wss://echo.example.com/socket   ·   {{variables}} work" Slot.Fill="1"/>
+            </HBox>
+            <WrapBox Spacing="8">
+                <Button Name="api.rt.connect" Text="&#xf0c1; Connect" Style="Primary" OnClicked="api.rt.connect"/>
+                <Button Name="api.rt.close" Text="Disconnect" Class="danger" OnClicked="api.rt.close" Enabled="false"/>
+                <Label Name="api.rt.state" Class="dim" Text="Not connected" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Expander Title="Headers of the handshake" Expanded="false">
+                <TextEditor Name="api.rt.headers" Height="70" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="Authorization: Bearer {{token}}"/>
+            </Expander>
+            <Splitter Name="api.rt.split" Orientation="Horizontal" MinPaneSize="160" Slot.Fill="1">
+                <VBox Slot.Fill="0.6" Spacing="6">
+                    <HBox Spacing="6">
+                        <Label Text="Messages" TextSize="14" Slot.VAlign="Center"/>
+                        <Label Name="api.rt.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                        <Spacer Slot.Fill="1"/>
+                        <Button Text="Clear" Style="Flat" OnClicked="api.rt.clear"/>
+                        <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy the log" OnClicked="api.rt.copy"/>
+                    </HBox>
+                    <Table Name="api.rt.log" Striped="true" Slot.Fill="1">
+                        <Column Header="Time" Width="96" Sortable="false"/>
+                        <Column Header="" Width="34" Sortable="false"/>
+                        <Column Header="Message" Width="300" Fill="1" Sortable="false"/>
+                    </Table>
+                </VBox>
+                <VBox Slot.Fill="0.4" Spacing="6">
+                    <TextEditor Name="api.rt.msg" Language="JSON" LineNumbers="false" TabSize="2" TabSpaces="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="Message to send (text or JSON)" Slot.Fill="0.5"/>
+                    <WrapBox Spacing="6">
+                        <Button Name="api.rt.send" Text="&#xf1d8; Send text" Style="Primary" OnClicked="api.rt.send:text"/>
+                        <Button Text="Send JSON" OnClicked="api.rt.send:json" Tooltip="Checks and compacts the JSON first"/>
+                        <Button Text="Ping" Style="Flat" OnClicked="api.rt.send:ping"/>
+                    </WrapBox>
+                    <Label Class="dim" Text="Selected message" TextSize="12"/>
+                    <TextEditor Name="api.rt.view" ReadOnly="true" Wrap="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="0.5"/>
+                </VBox>
+            </Splitter>
+        </VBox>
+
+        <!-- 4. webhook catcher and mock server -->
+        <Splitter Slot.Title="Mock" Name="api.mock.split0" Orientation="Vertical" MinPaneSize="120">
+            <VBox Slot.Fill="0.58" Spacing="8" Slot.Padding="0,8,0,0">
+                <WrapBox Spacing="8">
+                    <ComboBox Name="api.mock.bind" Items="127.0.0.1 (this machine)|0.0.0.0 (the network)" Selected="0" Width="200"/>
+                    <HBox Spacing="6"><Label Text="Port" Class="dim" Slot.VAlign="Center"/><SpinBox Name="api.mock.port" Min="1" Max="65535" Value="8099" Width="100"/></HBox>
+                    <Button Name="api.mock.start" Text="&#xf04b; Start" Style="Primary" OnClicked="api.mock.start"/>
+                    <Button Name="api.mock.stop" Text="&#xf04d; Stop" Class="danger" OnClicked="api.mock.stop" Enabled="false"/>
+                    <Label Name="api.mock.state" Class="dim" Text="Stopped" Slot.VAlign="Center"/>
+                    <Button Text="&#xf0c5; URL" Style="Flat" Tooltip="Copy the address" OnClicked="api.mock.copyurl"/>
+                </WrapBox>
+                <Splitter Name="api.mock.split" Orientation="Horizontal" MinPaneSize="160" Slot.Fill="1">
+                    <VBox Slot.Fill="0.5" Spacing="6">
+                        <HBox Spacing="6">
+                            <Label Text="Received" TextSize="14" Slot.VAlign="Center"/>
+                            <Label Name="api.mock.count" Class="dim" Text="0" Slot.VAlign="Center"/>
+                            <Spacer Slot.Fill="1"/>
+                            <Button Text="Export" Style="Flat" Tooltip="Save the requests as JSON" OnClicked="api.mock.export"/>
+                            <Button Text="Clear" Style="Flat" OnClicked="api.mock.clear"/>
+                        </HBox>
+                        <Table Name="api.mock.list" Striped="true" Slot.Fill="1">
+                            <Column Header="#" Width="40" Sortable="false"/>
+                            <Column Header="Time" Width="80" Sortable="false"/>
+                            <Column Header="Method" Width="64" Sortable="false"/>
+                            <Column Header="Path" Width="160" Fill="1" Sortable="false"/>
+                            <Column Header="Answer" Width="110" Sortable="false"/>
+                        </Table>
+                    </VBox>
+                    <VBox Slot.Fill="0.5" Spacing="6">
+                        <TextEditor Name="api.mock.detail" ReadOnly="true" Wrap="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Placeholder="Select a request to see its headers and body" Slot.Fill="1"/>
+                        <HBox Spacing="6">
+                            <TextInput Name="api.mock.replayurl" Placeholder="Replay to: http://localhost:3000" Slot.Fill="1"/>
+                            <Button Text="&#xf01e; Replay" OnClicked="api.mock.replay"/>
+                        </HBox>
+                        <WrapBox Spacing="6">
+                            <Button Text="Open as request" Style="Flat" OnClicked="api.mock.open"/>
+                            <Button Text="Mock this path" Style="Flat" Tooltip="A route that answers this method and path" OnClicked="api.mock.route-from"/>
+                            <Label Name="api.mock.replaystate" Class="dim" Text="" Wrap="true" Slot.VAlign="Center"/>
+                        </WrapBox>
+                    </VBox>
+                </Splitter>
+            </VBox>
+            <VBox Slot.Fill="0.42" Spacing="6">
+                <WrapBox Spacing="6">
+                    <Label Text="Mock routes" TextSize="14" Slot.VAlign="Center"/>
+                    <Label Class="dim" TextSize="12" Text="first match answers · /users/:id, *, /files/** · {{id}} in the answer" Slot.VAlign="Center"/>
+                    <Spacer Slot.Fill="1"/>
+                    <Button Text="&#xf067; Route" OnClicked="api.route.add"/>
+                    <Button Text="From examples…" Style="Flat" Tooltip="One route per saved example of a collection" OnClicked="api.route.examples"/>
+                    <Button Text="&#xf040;" Style="Flat" Tooltip="Edit" OnClicked="api.route.edit"/>
+                    <Button Text="On / off" Style="Flat" OnClicked="api.route.toggle"/>
+                    <Button Text="&#xf062;" Style="Flat" Tooltip="Move up (earlier routes win)" OnClicked="api.route.up"/>
+                    <Button Text="&#xf1f8;" Style="Flat" Class="danger" Tooltip="Delete" OnClicked="api.route.delete"/>
+                </WrapBox>
+                <Table Name="api.routes" Striped="true" Slot.Fill="1">
+                    <Column Header="On" Width="40" Sortable="false"/>
+                    <Column Header="Method" Width="70" Sortable="false"/>
+                    <Column Header="Path" Width="180" Fill="1" Sortable="false"/>
+                    <Column Header="Status" Width="60" Sortable="false"/>
+                    <Column Header="Delay" Width="70" Sortable="false"/>
+                    <Column Header="Name" Width="140" Sortable="false"/>
+                </Table>
+            </VBox>
+        </Splitter>
+
+        <!-- 5. load test -->
+        <ScrollBox Slot.Title="Load">
+            <VBox Spacing="10" Slot.Padding="0,8,8,10">
+                <HBox Spacing="6">
+                    <ComboBox Name="api.load.method" Items="GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS" Selected="0" Width="104"/>
+                    <TextInput Name="api.load.url" Placeholder="http://localhost:3000/health" Slot.Fill="1"/>
+                </HBox>
+                <Label Name="api.load.source" Class="dim" Wrap="true" Text="" Visibility="Collapsed"/>
+                <WrapBox Spacing="12">
+                    <HBox Spacing="6"><Label Text="Users" Class="dim" Slot.VAlign="Center"/><SpinBox Name="api.load.users" Min="1" Max="1000" Value="10" Width="90"/></HBox>
+                    <ComboBox Name="api.load.mode" Items="For a duration (s)|For a number of requests" Selected="0" Width="200"/>
+                    <SpinBox Name="api.load.amount" Min="1" Max="1000000" Value="10" Width="110"/>
+                    <HBox Spacing="6"><Label Text="Ramp-up (s)" Class="dim" Slot.VAlign="Center"/><SpinBox Name="api.load.ramp" Min="0" Max="3600" Value="0" Width="90"/></HBox>
+                    <HBox Spacing="6"><Label Text="Pause (ms)" Class="dim" Slot.VAlign="Center" Tooltip="Each user waits this long between its requests"/><SpinBox Name="api.load.think" Min="0" Max="60000" Step="50" Value="0" Width="100"/></HBox>
+                </WrapBox>
+                <WrapBox Spacing="8">
+                    <Button Text="From a request…" Style="Flat" Tooltip="A request of a collection, variables filled in" OnClicked="api.load.pick"/>
+                    <Button Name="api.load.go" Text="&#xf04b; Start" Style="Primary" OnClicked="api.load.go"/>
+                    <Button Name="api.load.stop" Text="&#xf04d; Stop" Class="danger" OnClicked="api.load.stop" Enabled="false"/>
+                    <Label Name="api.load.state" Class="dim" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <Label Class="muted" Wrap="true" TextSize="12" Text="Only load-test servers you own or may test. Each user opens a new connection for each request."/>
+                <WrapBox Spacing="8">
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="Requests/s"/><Label Name="api.load.rps" TextSize="18" Text="–"/></VBox></Border>
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="Requests"/><Label Name="api.load.total" TextSize="18" Text="–"/></VBox></Border>
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="p50"/><Label Name="api.load.p50" TextSize="18" Text="–"/></VBox></Border>
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="p90"/><Label Name="api.load.p90" TextSize="18" Text="–"/></VBox></Border>
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="p95"/><Label Name="api.load.p95" TextSize="18" Text="–"/></VBox></Border>
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="p99"/><Label Name="api.load.p99" TextSize="18" Text="–"/></VBox></Border>
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="Errors"/><Label Name="api.load.errors" TextSize="18" Text="–"/></VBox></Border>
+                    <Border Class="card" Padding="10,6"><VBox><Label Class="dim" TextSize="11" Text="Users"/><Label Name="api.load.active" TextSize="18" Text="–"/></VBox></Border>
+                </WrapBox>
+                <Plot Name="api.load.plot" Height="230"/>
+                <WrapBox Spacing="10">
+                    <VBox Spacing="4" Width="260">
+                        <Label Text="Status codes" TextSize="14"/>
+                        <Table Name="api.load.codes" Striped="true" Height="130">
+                            <Column Header="Status" Width="90" Sortable="false"/>
+                            <Column Header="Count" Width="90" Fill="1" Sortable="false"/>
+                        </Table>
+                    </VBox>
+                    <VBox Spacing="4" Width="260">
+                        <Label Text="Errors by kind" TextSize="14"/>
+                        <Table Name="api.load.errs" Striped="true" Height="130">
+                            <Column Header="Kind" Width="110" Sortable="false"/>
+                            <Column Header="Count" Width="90" Fill="1" Sortable="false"/>
+                        </Table>
+                    </VBox>
+                </WrapBox>
+                <HBox Spacing="6">
+                    <Label Text="Earlier runs" TextSize="14" Slot.VAlign="Center"/>
+                    <Spacer Slot.Fill="1"/>
+                    <Button Text="Forget" Style="Flat" Class="danger" Tooltip="Delete the selected run" OnClicked="api.load.forget"/>
+                </HBox>
+                <Table Name="api.load.runs" Striped="true" Height="150">
+                    <Column Header="When" Width="120" Sortable="false"/>
+                    <Column Header="URL" Width="200" Fill="1" Sortable="false"/>
+                    <Column Header="Users" Width="56" Sortable="false"/>
+                    <Column Header="Req/s" Width="70" Sortable="false"/>
+                    <Column Header="p95" Width="70" Sortable="false"/>
+                    <Column Header="Errors" Width="60" Sortable="false"/>
+                </Table>
+                <Label Text="Compared with the selected earlier run" Class="dim" TextSize="12"/>
+                <Table Name="api.load.compare" Striped="true" Height="190">
+                    <Column Header="" Width="110" Sortable="false"/>
+                    <Column Header="This run" Width="90" Sortable="false"/>
+                    <Column Header="Earlier" Width="90" Sortable="false"/>
+                    <Column Header="Change" Width="110" Fill="1" Sortable="false"/>
+                </Table>
+            </VBox>
+        </ScrollBox>
+    </TabView>
+    </VBox>
+</Border>

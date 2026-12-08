@@ -1,0 +1,175 @@
+<!-- The Virtual machines menu: where VMs run (this machine or a saved SSH server) at the top, the VMs (run by
+     Neximus with QEMU, or by libvirt) on the left, the VM shown on the right: overview and live graphs, its screen,
+     its serial console and SSH, disks, CD, snapshots and USB, network and shared folders, settings. Under the bar, a
+     switch to the Android (AVD) tab (ui/vms_avd.xml, src/views/vms_avd.rs), which takes the place of the list and the VM.
+     src/views/vms.rs fills it. Below 700 px the list and the VM take turns (a back button returns to the list). -->
+<VBox Spacing="0" Name="vms.root">
+    <Border Class="panel" Padding="10" Slot.Padding="10,10,10,6">
+        <VBox Spacing="6">
+            <WrapBox Spacing="8">
+                <Label Name="vms.dot" Text="●" TextSize="16" Slot.VAlign="Center"/>
+                <ComboBox Name="vms.host" Width="280" Tooltip="Where the VMs run: this machine or a saved SSH server"/>
+                <Label Name="vms.status" Class="muted" Text="" Slot.VAlign="Center"/>
+                <Button Name="vms.connect" Text="Connect" Style="Primary" OnClicked="vms.connect"/>
+                <Button Name="vms.refresh" Text="&#xf021;" Style="Flat" Tooltip="Refresh (and look again for QEMU, libvirt and the tools)" OnClicked="vms.refresh"/>
+                <Label Name="vms.info" Class="mono" Text="" Slot.VAlign="Center"/>
+                <Label Name="vms.avdnote" Class="dim" Text="" Visibility="Collapsed" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Name="vms.missing" Class="dim" Wrap="true" Text="" Visibility="Collapsed"/>
+        </VBox>
+    </Border>
+    <!-- the VMs or the Android Virtual Devices (src/views/vms_avd.rs, ui/vms_avd.xml: always this machine) -->
+    <WrapBox Name="vms.modebar" Spacing="4" Slot.Padding="10,0,10,6">
+        <Button Name="vms.mode.vm" Text="&#xf108; Virtual machines" Style="Primary" OnClicked="vms.mode:vm"/>
+        <Button Name="vms.mode.avd" Text="&#xe70e; Android (AVD)" Style="Flat" Tooltip="Android Virtual Devices: emulators, system images, device tools (this machine)" OnClicked="vms.mode:avd"/>
+    </WrapBox>
+    <Splitter Name="vms.split" MinPaneSize="200" Slot.Fill="1" Slot.Padding="10,0,10,10">
+        <Border Name="vms.side" Class="panel" Padding="10" Slot.Fill="0.34">
+            <VBox Spacing="8">
+                <WrapBox Spacing="6">
+                    <Label Text="Virtual machines" TextSize="15" Slot.VAlign="Center"/>
+                    <Label Name="vms.count" Class="dim" Text="" Slot.VAlign="Center"/>
+                    <HBox Name="vms.sortbox" Slot.VAlign="Center"/>
+                </WrapBox>
+                <WrapBox Spacing="6">
+                    <Button Text="&#xf067; New VM" Style="Primary" OnClicked="vms.new"/>
+                    <Button Text="&#xf0ed; Templates" Tooltip="Ubuntu, Debian, Arch, Fedora cloud images, ready to boot" OnClicked="vms.templates"/>
+                    <Button Text="&#xf07c; Add existing disk…" Style="Flat" Tooltip="A VM for a disk image you already have" OnClicked="vms.import"/>
+                </WrapBox>
+                <TextInput Name="vms.search" Placeholder="Search name, OS, state…"/>
+                <VBox Name="vms.jobs" Spacing="6" Visibility="Collapsed"/>
+                <VBox Name="vms.bulk"/>
+                <ScrollBox Slot.Fill="1"><VBox Name="vms.list" Spacing="6" Slot.Padding="0,0,6,0"/></ScrollBox>
+            </VBox>
+        </Border>
+        <Border Name="vms.main" Class="panel" Padding="10" Slot.Fill="0.66">
+            <VBox Spacing="8">
+                <Label Name="vms.empty" Class="muted" Wrap="true" TextAlign="Center" Slot.Fill="1" Slot.HAlign="Center" Slot.VAlign="Center"
+                       Text="Choose a VM, or make one: + New VM, or a template."/>
+                <VBox Name="vms.detail" Spacing="8" Slot.Fill="1" Visibility="Collapsed">
+                    <WrapBox Spacing="8">
+                        <Button Name="vms.back" Text="&#xf060;" Style="Flat" Tooltip="Back to the list" OnClicked="vms.back" Visibility="Collapsed" Slot.VAlign="Center"/>
+                        <Label Name="vms.d.dot" Text="●" TextSize="16" Slot.VAlign="Center"/>
+                        <Label Name="vms.d.name" Text="" TextSize="17" Slot.VAlign="Center"/>
+                        <Border Name="vms.d.pill" CornerRadius="9" Padding="8,1" BorderWidth="1" Slot.VAlign="Center"><Label Name="vms.d.state" Text="" TextSize="11"/></Border>
+                        <Border Class="chip" Padding="8,1" Slot.VAlign="Center"><Label Name="vms.d.backend" Class="dim" Text="" TextSize="11"/></Border>
+                        <Label Name="vms.d.sub" Class="mono" Text="" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <WrapBox Name="vms.d.actions" Spacing="4"/>
+                    <ComboBox Name="vms.tabpick" Visibility="Collapsed"/>
+                    <TabView Name="vms.tabs" Slot.Fill="1">
+
+                        <!-- 1. overview and live graphs -->
+                        <ScrollBox Slot.Title="Overview">
+                            <VBox Spacing="10" Slot.Padding="0,8,8,8">
+                                <WrapBox Name="vms.o.facts" Spacing="8"/>
+                                <WrapBox Name="vms.o.badges" Spacing="8"/>
+                                <Label Name="vms.o.note" Class="dim" Wrap="true" Text=""/>
+                                <Label Text="CPU and memory" Class="dim"/>
+                                <Plot Name="vms.o.cpu" Height="150"/>
+                                <Label Text="Disk and network (≈ for user-mode NAT)" Class="dim"/>
+                                <Plot Name="vms.o.io" Height="150"/>
+                                <Label Name="vms.o.log" Class="mono" Wrap="true" Text=""/>
+                            </VBox>
+                        </ScrollBox>
+
+                        <!-- 2. the screen -->
+                        <VBox Slot.Title="Display" Spacing="6">
+                            <WrapBox Name="vms.v.bar" Spacing="4" Slot.Padding="0,8,0,0">
+                                <Button Name="vms.v.connect" Text="&#xf26c; Connect" Style="Primary" OnClicked="vms.v.connect"/>
+                                <Button Text="&#xf065; Fit" Style="Flat" Tooltip="Scale the screen to the window / one pixel per pixel" OnClicked="vms.v.fit" Name="vms.v.fit"/>
+                                <Button Text="Ctrl+Alt+Del" Style="Flat" OnClicked="vms.v.cad"/>
+                                <Button Text="&#xf0ea; Paste" Style="Flat" Tooltip="Give your clipboard to the guest (needs spice-vdagent in the guest)" OnClicked="vms.v.paste"/>
+                                <Button Text="&#xf11c; Type clipboard" Style="Flat" Tooltip="Type your clipboard as key presses (any guest, ASCII)" OnClicked="vms.v.type"/>
+                                <Button Text="&#xf2d2; Pop out" Style="Flat" Tooltip="The screen in a window of its own" OnClicked="vms.v.popout"/>
+                                <Button Name="vms.v.focus" Text="&#xf0b2; Focus" Style="Flat" Tooltip="Hide the list and the bar: only the screen" OnClicked="vms.v.focusmode"/>
+                                <Label Name="vms.v.info" Class="mono" Text="" Slot.VAlign="Center"/>
+                            </WrapBox>
+                            <Custom Name="vms.display" Clip="true" Slot.Fill="1"/>
+                        </VBox>
+
+                        <!-- 3. serial console and SSH -->
+                        <VBox Slot.Title="Console" Spacing="6">
+                            <WrapBox Spacing="4" Slot.Padding="0,8,0,0">
+                                <Button Name="vms.c.serial" Text="&#xf120; Serial console" OnClicked="vms.c.serial"/>
+                                <Button Name="vms.c.ssh" Text="&#xf489; SSH" Tooltip="ssh into the guest through its forwarded SSH port" OnClicked="vms.c.ssh"/>
+                                <Button Text="&#xf04d; Close" Style="Flat" Class="danger" OnClicked="vms.c.close"/>
+                                <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy (Ctrl+Shift+C)" OnClicked="vms.c.copy"/>
+                                <Label Name="vms.c.info" Class="dim" Text="" Slot.VAlign="Center"/>
+                            </WrapBox>
+                            <Overlay Slot.Fill="1">
+                                <Custom Name="vms.term" Clip="true"/>
+                                <Label Name="vms.term.empty" Class="muted" Wrap="true" TextAlign="Center" Slot.HAlign="Center" Slot.VAlign="Center"
+                                       Text="Open the serial console (Linux guests print their boot and a login on ttyS0), or SSH into the guest."/>
+                            </Overlay>
+                        </VBox>
+
+                        <!-- 4. disks, CD, snapshots, USB -->
+                        <ScrollBox Slot.Title="Storage">
+                            <VBox Spacing="10" Slot.Padding="0,8,8,8">
+                                <WrapBox Spacing="6">
+                                    <Label Text="Disks" TextSize="15" Slot.VAlign="Center"/>
+                                    <Button Text="&#xf067; New disk" Style="Flat" OnClicked="vms.s.newdisk"/>
+                                    <Button Text="&#xf07c; Attach a disk file…" Style="Flat" OnClicked="vms.s.adddisk"/>
+                                </WrapBox>
+                                <VBox Name="vms.s.disks" Spacing="6"/>
+                                <Separator/>
+                                <WrapBox Spacing="6">
+                                    <Label Text="CD / DVD" TextSize="15" Slot.VAlign="Center"/>
+                                    <Label Name="vms.s.iso" Class="mono" Text="" Slot.VAlign="Center"/>
+                                    <Button Text="&#xf07c; Insert ISO…" Style="Flat" OnClicked="vms.s.iso"/>
+                                    <Button Text="&#xf052; Eject" Style="Flat" OnClicked="vms.s.eject"/>
+                                </WrapBox>
+                                <Separator/>
+                                <WrapBox Spacing="6">
+                                    <Label Text="Snapshots" TextSize="15" Slot.VAlign="Center"/>
+                                    <Button Text="&#xf030; Take snapshot" Style="Flat" OnClicked="vms.s.snap"/>
+                                    <Button Text="&#xf021;" Style="Flat" Tooltip="Read the snapshots again" OnClicked="vms.s.snaps"/>
+                                </WrapBox>
+                                <Label Name="vms.s.snapnote" Class="dim" Wrap="true" Text=""/>
+                                <VBox Name="vms.s.snaplist" Spacing="4"/>
+                                <Separator/>
+                                <WrapBox Spacing="6">
+                                    <Label Text="USB devices" TextSize="15" Slot.VAlign="Center"/>
+                                    <Button Text="&#xf021;" Style="Flat" Tooltip="List the USB devices of the host again" OnClicked="vms.s.usb"/>
+                                </WrapBox>
+                                <Label Name="vms.s.usbnote" Class="dim" Wrap="true" Text=""/>
+                                <VBox Name="vms.s.usblist" Spacing="4"/>
+                            </VBox>
+                        </ScrollBox>
+
+                        <!-- 5. network, port forwards, shared folders, agents in the VM -->
+                        <ScrollBox Slot.Title="Network">
+                            <VBox Spacing="10" Slot.Padding="0,8,8,8">
+                                <Label Name="vms.n.mode" Class="dim" Wrap="true" Text=""/>
+                                <WrapBox Spacing="6">
+                                    <Label Text="Port forwards" TextSize="15" Slot.VAlign="Center"/>
+                                    <Button Text="&#xf067; Add" Style="Flat" OnClicked="vms.n.addfwd"/>
+                                    <Button Name="vms.n.sshbtn" Text="&#xf489; SSH into the VM" Style="Primary" OnClicked="vms.c.ssh"/>
+                                </WrapBox>
+                                <VBox Name="vms.n.fwds" Spacing="4"/>
+                                <Separator/>
+                                <WrapBox Spacing="6">
+                                    <Label Text="Shared folders" TextSize="15" Slot.VAlign="Center"/>
+                                    <Button Text="&#xf067; Share a folder…" Style="Flat" OnClicked="vms.n.addshare"/>
+                                </WrapBox>
+                                <Label Name="vms.n.sharenote" Class="dim" Wrap="true" Text=""/>
+                                <VBox Name="vms.n.shares" Spacing="4"/>
+                                <Separator/>
+                                <Label Text="Agents in this VM (sandbox)" TextSize="15"/>
+                                <Label Class="dim" Wrap="true" Text="Run an agent's CLI inside the VM instead of on your machine: its project folder is shared into the VM and the CLI runs there over SSH, in that folder. The CLI must be installed in the guest."/>
+                                <VBox Name="vms.n.agents" Spacing="4"/>
+                            </VBox>
+                        </ScrollBox>
+
+                        <!-- 6. settings -->
+                        <ScrollBox Slot.Title="Settings">
+                            <VBox Name="vms.e.box" Spacing="8" Slot.Padding="0,8,8,8"/>
+                        </ScrollBox>
+                    </TabView>
+                </VBox>
+            </VBox>
+        </Border>
+    </Splitter>
+    <Border Name="vms.avdhost" Slot.Fill="1" Visibility="Collapsed"/>
+</VBox>

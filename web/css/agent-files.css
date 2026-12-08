@@ -1,0 +1,215 @@
+/* The file manager beside an agent's CLI (public/js/agent-files.js): a folder tree | the editor over the terminal.
+   Below 720px of width (agent-files.js toggles .narrow) the tree is a drawer over the terminal and the editor takes
+   the whole area. */
+
+.afm-split { --afm-w: 260px; position: relative; flex: 1; min-height: 0; display: flex; gap: 0; }
+.afm { flex: none; width: var(--afm-w); min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.afm-sash { flex: none; width: 8px; cursor: col-resize; position: relative; touch-action: none; }
+.afm-sash::after { content: ''; position: absolute; top: 20%; bottom: 20%; left: 3px; width: 2px; border-radius: 2px; background: transparent; transition: background 0.15s; }
+.afm-sash:hover::after, .afm-sash.dragging::after { background: var(--accent); }
+.afm-main { --afm-ed-h: 55%; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.afm-main > .drawer, .afm-main > .aw-empty { flex: 1; min-height: 0; }
+.afm-split.panel-hidden .afm, .afm-split.panel-hidden .afm-sash { display: none; }
+.afm-scrim { display: none; }
+
+/* ----- the panel ----- */
+.afm-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 8px; border-bottom: 1px solid var(--line); background: light-dark(rgba(225, 231, 245, 0.95), rgba(8, 15, 32, 0.95)); }
+.afm-sides { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.afm-sides button { font: 600 11px var(--ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: transparent; border: none; padding: 4px 10px; cursor: pointer; min-height: 26px; }
+.afm-sides button + button { border-left: 1px solid var(--line); }
+.afm-sides button.active { color: var(--text); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+.afm-ico { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-2); cursor: pointer; padding: 0; }
+.afm-ico:hover { background: var(--hover); border-color: var(--line); color: var(--text); }
+.afm-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.afm-ico svg .f { fill: currentColor; stroke: none; }
+.afm-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.afm-body[hidden] { display: none; }
+.afm-rootbar { flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 10px; border-bottom: 1px solid var(--line); }
+.afm-rootname { font: 600 11px var(--mono); color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; }
+.afm-tree { flex: 1; min-height: 0; overflow: auto; padding: 4px 0 12px; outline: none; }
+.afm-tree:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
+.afm.drop-root .afm-tree { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.afm-row { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px 0 calc(6px + var(--d, 0) * 13px); font: 12.5px var(--ui); color: var(--text-2); cursor: pointer; user-select: none; white-space: nowrap; position: relative; }
+.afm-row:hover { background: var(--hover); color: var(--text); }
+.afm-row.selected { background: var(--accent-soft); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.afm-tree:focus .afm-row.selected { background: rgba(47, 107, 255, 0.26); }
+.afm-row.opened .afm-name { color: var(--text); }
+.afm-row.dot .afm-name { opacity: 0.75; }
+.afm-row.outside .afm-name { font-style: italic; opacity: 0.6; }
+.afm-row.drop { background: rgba(47, 107, 255, 0.3); box-shadow: inset 0 0 0 1px var(--accent); }
+.afm-row.afm-note { color: var(--muted); font-style: italic; cursor: default; padding-left: calc(25px + var(--d, 0) * 13px); }
+.afm-row.flash { animation: afm-flash 4s ease-out; }
+@keyframes afm-flash { 0%, 30% { background: rgba(52, 211, 153, 0.24); } 100% { background: transparent; } }
+.afm-tw { flex: none; width: 12px; text-align: center; color: var(--muted); font-size: 10px; }
+.afm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.afm-badge { flex: none; font: 700 10.5px var(--mono); min-width: 14px; text-align: center; border-radius: 3px; }
+.afm-row.git-modified .afm-name, .afm-row.git-modified .afm-badge { color: var(--warn); }
+.afm-row.git-added .afm-name, .afm-row.git-added .afm-badge, .afm-row.git-untracked .afm-name, .afm-row.git-untracked .afm-badge { color: var(--good); }
+.afm-row.git-deleted .afm-badge { color: var(--bad); }
+.afm-row.git-conflict .afm-name, .afm-row.git-conflict .afm-badge { color: var(--signal); }
+.afm-row.is-dir .afm-name { color: inherit; }
+.afm-row.is-dir.git-modified .afm-name, .afm-row.is-dir.git-added .afm-name, .afm-row.is-dir.git-untracked .afm-name { color: var(--text-2); }
+
+/* small file-type icons, drawn in CSS */
+.afm-icon { flex: none; width: 13px; height: 14px; border-radius: 2px; background: #5b6b8c; position: relative; }
+.afm-icon.dir { height: 10px; margin-top: 1px; background: #c8a24a; border-radius: 1px 2px 2px 2px; }
+.afm-icon.dir::before { content: ''; position: absolute; left: 0; top: -2px; width: 6px; height: 3px; background: inherit; border-radius: 1px 1px 0 0; }
+.afm-icon.dir.heavy { background: #6b6250; }
+.afm-icon.f-js { background: #e2c541; }
+.afm-icon.f-md { background: #6ea2ff; }
+.afm-icon.f-conf { background: #a78bfa; }
+.afm-icon.f-img { background: #f472b6; }
+.afm-icon.f-code { background: #34d399; }
+.afm-icon:not(.dir)::after { content: ''; position: absolute; right: 0; top: 0; border-style: solid; border-width: 0 4px 4px 0; border-color: transparent var(--panel) transparent transparent; }
+
+.afm-msg { padding: 14px 12px; font-size: 12.5px; color: var(--text-2); }
+.afm-msg b { display: block; margin-bottom: 4px; color: var(--text); }
+.afm-msg p { margin: 0 0 10px; overflow-wrap: anywhere; }
+
+/* ----- search in files ----- */
+.afm-search-box { flex: none; display: flex; gap: 4px; padding: 6px; border-bottom: 1px solid var(--line); }
+.afm-search-box input { flex: 1; min-width: 0; font-size: 12.5px; }
+.afm-opt { flex: none; min-width: 30px; height: 30px; font: 600 11px var(--mono); color: var(--muted); background: var(--field); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.afm-opt.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.afm-results { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
+.afm-res-sum { padding: 6px 10px; font-size: 11px; }
+.afm-res-name { display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; min-width: 0; }
+.afm-res-name:hover, .afm-res-line:hover { background: var(--hover); }
+.afm-res-name .muted { font-size: 11px; min-width: 0; flex: 1; }
+.afm-count { flex: none; font: 600 10px var(--mono); color: var(--text-2); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; }
+.afm-res-line { display: flex; gap: 8px; padding: 2px 10px 2px 30px; cursor: pointer; min-width: 0; }
+.afm-res-line code { font: 11.5px var(--mono); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.afm-res-line mark { background: rgba(251, 191, 36, 0.3); color: var(--text); border-radius: 2px; }
+.afm-ln { flex: none; font: 10.5px var(--mono); color: var(--muted); min-width: 24px; text-align: right; }
+
+/* ----- the editor above the terminal ----- */
+.afm-editor { flex: none; height: var(--afm-ed-h); min-height: 120px; display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--term-bg); }
+.afm-editor[hidden] { display: none; }
+.afm-hsash { flex: none; height: 8px; cursor: row-resize; position: relative; touch-action: none; }
+.afm-hsash::after { content: ''; position: absolute; left: 30%; right: 30%; top: 3px; height: 2px; border-radius: 2px; background: transparent; }
+.afm-hsash:hover::after, .afm-hsash.dragging::after { background: var(--accent); }
+.afm-hsash[hidden] { display: none; }
+.afm-tabs { flex: none; display: flex; align-items: stretch; gap: 6px; background: light-dark(rgba(225, 231, 245, 0.95), rgba(8, 15, 32, 0.95)); border-bottom: 1px solid var(--line); min-width: 0; }
+.afm-tablist { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: thin; }
+.afm-tab { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 6px 6px 6px 10px; font: 12px var(--ui); color: var(--muted); background: transparent; border: none; border-right: 1px solid var(--line); cursor: pointer; min-height: 32px; }
+.afm-tab:hover { color: var(--text); background: var(--hover); }
+.afm-tab.active { color: var(--text); background: var(--term-bg); box-shadow: inset 0 2px 0 var(--accent); }
+.afm-tab.preview .afm-tab-name { font-style: italic; }
+.afm-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.afm-dirty { color: var(--warn); font-size: 10px; }
+.afm-x { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; color: var(--muted); font-size: 14px; line-height: 1; }
+.afm-x:hover { background: var(--hover-2); color: var(--text); }
+.afm-tabtools { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px; }
+.afm-stale { font-size: 11px; color: var(--warn); white-space: nowrap; }
+.afm-editor-body { flex: 1; min-height: 0; position: relative; }
+.afm-ed-host { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.afm-ed-host[hidden] { display: none; }
+.afm-ed-host > .nx-editor { flex: 1; min-height: 0; }
+
+/* dropping a file from the tree into the terminal types its path */
+.drawer-body.afm-drop-term { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.aw-foot .afm-toggle { display: inline-flex; align-items: center; gap: 5px; }
+.aw-foot .afm-toggle.active { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+
+/* ----- Ctrl+P ----- */
+.afm-quick { position: absolute; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-start; padding: 56px 12px 12px; background: light-dark(rgba(236, 242, 251, 0.45), rgba(1, 3, 10, 0.45)); }
+.afm-quick-card { width: min(560px, 100%); max-height: min(70vh, 520px); display: flex; flex-direction: column; background: var(--panel-2); border: 1px solid var(--edge-strong); border-radius: 10px; box-shadow: 0 20px 50px light-dark(rgba(22, 38, 74, 0.168), rgba(0, 0, 0, 0.6)); overflow: hidden; }
+.afm-quick-card input { margin: 8px; font-size: 14px; }
+.afm-quick-list { flex: 1; min-height: 0; overflow: auto; }
+.afm-quick-item { display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer; min-width: 0; font-size: 13px; min-height: 32px; }
+.afm-quick-item.active, .afm-quick-item:hover { background: var(--accent-soft); }
+.afm-quick-name { flex: none; color: var(--text); white-space: nowrap; }
+.afm-quick-name b, .afm-quick-dir b { color: var(--accent-2); }
+.afm-quick-dir { min-width: 0; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.afm-quick-foot { padding: 6px 12px; font-size: 11px; border-top: 1px solid var(--line); }
+
+/* ----- narrow: the tree is a drawer over the terminal, the editor takes the whole area ----- */
+.afm-split.narrow { overflow: hidden; }
+.afm-split.narrow .afm-sash { display: none; }
+.afm-split.narrow:not(.drawer-open) .afm { visibility: hidden; box-shadow: none; transition: transform 0.18s ease, visibility 0s linear 0.18s; }
+.afm-split.narrow .afm { position: absolute; z-index: 12; top: 0; bottom: 0; left: 0; width: min(86%, 330px); box-shadow: 12px 0 30px light-dark(rgba(22, 38, 74, 0.14), rgba(0, 0, 0, 0.5)); transform: translateX(-104%); transition: transform 0.18s ease; display: flex; }
+.afm-split.narrow.drawer-open .afm { transform: none; }
+.afm-split.narrow.panel-hidden .afm { display: flex; }
+.afm-split.narrow .afm-scrim:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 11; background: light-dark(rgba(236, 242, 251, 0.5), rgba(1, 3, 10, 0.5)); }
+.afm-split.narrow.has-editor .afm-editor { flex: 1; height: auto; }
+.afm-split.narrow.has-editor .afm-main > .drawer, .afm-split.narrow.has-editor .afm-main > .aw-empty { display: none; }
+.afm-split.narrow .afm-row { height: 32px; }
+.afm-split.narrow .afm-ico { width: 32px; height: 32px; }
+@media (pointer: coarse) {
+  .afm-row { height: 32px; }
+  .afm-ico { width: 32px; height: 32px; }
+  .afm-sash { width: 12px; }
+  .afm-hsash { height: 12px; }
+}
+
+/* ---------- many tabs: dragging to reorder, the unsaved list ---------- */
+.afm-tab.dragging { opacity: 0.45; }
+.afm-tab.drop-before { box-shadow: inset 2px 0 0 var(--accent); }
+.afm-tab.drop-after { box-shadow: inset -2px 0 0 var(--accent); }
+.afm-tab.active.drop-before { box-shadow: inset 0 2px 0 var(--accent), inset 2px 0 0 var(--accent); }
+.afm-tab.active.drop-after { box-shadow: inset 0 2px 0 var(--accent), inset -2px 0 0 var(--accent); }
+.afm-dirty-list { margin: 6px 0 0; padding-left: 18px; max-height: 40vh; overflow-y: auto; font: 12px var(--mono); color: var(--text-2); overflow-wrap: anywhere; }
+
+/* ---------- Workspace: the terminal full, minimized (title bar only) or absent (not started) ---------- */
+.afm-split.term-min .afm-editor, .afm-split.term-none .afm-editor { flex: 1; height: auto; }
+.afm-split.term-min .afm-hsash, .afm-split.term-none .afm-hsash { display: none; }
+.afm-split.term-min .afm-main > .drawer { flex: none; margin-top: 8px; }
+.afm-split.term-min .drawer-body { display: none; }
+.afm-split.term-min .drawer-head { cursor: pointer; border-bottom: none; }
+.afm-split.term-min .drawer-head:hover { background: var(--hover); }
+.afm-split.term-none .afm-main > .drawer { display: none; }
+/* the start bar of an agent that is not running */
+.aw-empty.aw-startbar { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 10px; margin-top: 8px; padding: 8px 12px; text-align: left; border-style: solid; border-color: var(--line-strong); background: light-dark(rgba(225, 231, 245, 0.95), rgba(8, 15, 32, 0.95)); }
+.aw-empty.aw-startbar b { font: 600 13px var(--ui); }
+.aw-empty.aw-startbar .muted { font-size: 12px; min-width: 0; }
+.aw-startbar .type-dot { background: var(--c); }
+.aw-startbar .spacer { flex: 1; }
+/* the editor with no file open */
+.afm-welcome { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; color: var(--muted); }
+.afm-editor.empty .afm-welcome { display: flex; }
+.afm-editor.empty .afm-editor-body, .afm-editor.empty .afm-tabs:empty { display: none; }
+.afm-welcome svg { width: 42px; height: 42px; fill: none; stroke: var(--line-strong); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.afm-welcome b { font: 600 15px var(--display); color: var(--text); }
+.afm-welcome p { margin: 0 0 6px; font-size: 13px; }
+.afm-welcome-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.afm-welcome kbd { margin-left: 6px; font: 10px var(--mono); color: var(--muted); }
+/* narrow: the editor fills the tab; the minimized terminal / start bar stay under it */
+.afm-split.narrow.term-min .afm-main > .drawer, .afm-split.narrow.term-none .afm-main > .aw-empty { display: flex; }
+.afm-split.narrow.term-none .afm-main > .drawer { display: none; }
+
+/* ---------- buttons on a tree row: new file / folder (folders), rename, delete ---------- */
+.afm-row-acts { display: none; flex: none; align-items: center; gap: 1px; margin-left: auto; }
+.afm-row:hover .afm-row-acts, .afm-row.selected .afm-row-acts, .afm-row:focus-within .afm-row-acts { display: inline-flex; }
+.afm-rowbtn { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: none; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
+.afm-rowbtn:hover, .afm-rowbtn:focus-visible { color: var(--text); background: var(--hover-2); outline: none; }
+.afm-rowbtn[data-row-act='delete']:hover { color: var(--bad); }
+.afm-rowbtn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.afm-row .afm-row-acts + .afm-badge { margin-left: 2px; }
+.afm-row:not(:hover):not(.selected):not(:focus-within) .afm-badge { margin-left: auto; }
+/* touch screens have no hover: the buttons stay, and are bigger */
+@media (hover: none) {
+  .afm-row { height: 32px; }
+  .afm-row-acts { display: inline-flex; }
+  .afm-rowbtn { width: 28px; height: 28px; }
+  .afm-row .afm-badge { margin-left: 2px; }
+}
+
+/* narrow window: a started terminal stays under the editor (both visible); it can be minimized to its title bar */
+.afm-split.narrow.has-editor.term-full .afm-main > .drawer { display: flex; flex: 1; min-height: 140px; margin-top: 8px; }
+.afm-split.narrow.has-editor.term-full .afm-editor { flex: 1; height: auto; min-height: 140px; }
+
+/* ---------- image and PDF viewers ---------- */
+.afm-viewer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.afm-viewer[hidden] { display: none; }
+.afm-vbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.afm-vinfo { font: 11px var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.afm-vzoom { min-width: 64px; text-align: center; font: 11px var(--mono); color: var(--text-2); }
+.afm-vstage { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 12px; }
+.afm-vstage img { display: block; max-width: none; image-rendering: auto; box-shadow: 0 0 0 1px var(--line); }
+.afm-vstage.fit img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.afm-vstage[data-bg='dark'] { background: light-dark(#ebedf2, #05070c); }
+.afm-vstage[data-bg='light'] { background: #f4f6fa; }
+.afm-vstage[data-bg='check'] { background: repeating-conic-gradient(light-dark(#d4dbeb, #1a2338) 0% 25%, light-dark(#dde4f1, #0e1526) 0% 50%) 50% / 18px 18px; }
+.afm-pdf { flex: 1; min-height: 0; width: 100%; border: none; background: light-dark(#d1d5dd, #2a2f3a); }

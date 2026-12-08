@@ -1,0 +1,4 @@
+[{"Name":"/cf-local","Path":"cloudflared","Args":["tunnel","--no-autoupdate","--config","/etc/cfd/config.yml","run"],
+  "Config":{"Image":"cloudflare/cloudflared:latest","Env":["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"]},
+  "State":{"Running":true,"Pid":0},"HostConfig":{"NetworkMode":"host"},"NetworkSettings":{"Networks":{"host":{"Gateway":""}}},
+  "Mounts":[{"Type":"bind","Source":"/srv/cfd","Destination":"/etc/cfd","RW":true}]}]

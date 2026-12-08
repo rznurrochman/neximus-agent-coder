@@ -1,0 +1,185 @@
+<!-- The Kubernetes menu: kubectl and helm against a context of a kubeconfig. The bar picks the kubeconfig, the
+     context and the namespace; the tabs browse the cluster, edit and apply YAML, follow logs, open shells, run
+     port-forwards, show CPU / memory and manage Helm releases. src/k8s/ fills it. -->
+<VBox Spacing="0" Name="k8s.root">
+    <Border Class="panel" Padding="10,8" Slot.Padding="10,10,10,6">
+        <WrapBox Spacing="8">
+            <Label Name="k8s.dot" Text="●" TextSize="16" Class="muted" Slot.VAlign="Center"/>
+            <ComboBox Name="k8s.kc" Width="200" Tooltip="Kubeconfig file: $KUBECONFIG or ~/.kube/config, or one you added"/>
+            <Button Text="&#xf067;" Tooltip="Add a kubeconfig file" OnClicked="k8s.kc-add"/>
+            <Button Name="k8s.kc-del" Text="&#xf1f8;" Tooltip="Forget this kubeconfig file (the file is not deleted)" OnClicked="k8s.kc-del" Visibility="Collapsed"/>
+            <ComboBox Name="k8s.ctx" Width="200" Tooltip="Context: the cluster and user to use (your kubeconfig is not changed)"/>
+            <ComboBox Name="k8s.ns" Width="190" Tooltip="Namespace"/>
+            <Checkbox Name="k8s.auto" Text="Auto-refresh" Style="Switch" Tooltip="Refresh the list every 5 s while this menu is shown" Slot.VAlign="Center"/>
+            <Button Name="k8s.reload-btn" Text="&#xf021;" Tooltip="Refresh (contexts, namespaces and the list)" OnClicked="k8s.reload"/>
+            <Label Name="k8s.status" Class="muted" Text="" Slot.VAlign="Center"/>
+        </WrapBox>
+    </Border>
+    <VBox Name="k8s.missing" Spacing="6" Slot.Padding="10,0,10,6"/>
+    <!-- below 900 px the tabs do not fit in a row: this dropdown picks them (src/views/responsive.rs) -->
+    <ComboBox Name="k8s.tabpick" Visibility="Collapsed" Slot.Padding="10,0,10,6"/>
+    <TabView Name="k8s.tabs" Slot.Fill="1" Slot.Padding="10,0,10,10">
+
+        <Splitter Name="k8s.split" Slot.Title="Cluster" MinPaneSize="140">
+            <VBox Name="k8s.side" Spacing="6" Slot.Fill="0.18" Slot.Padding="6">
+                <Label Text="Resources" Class="muted"/>
+                <ListView Name="k8s.kinds" Slot.Fill="1"/>
+            </VBox>
+            <VBox Name="k8s.listsec" Spacing="6" Slot.Fill="0.82" Slot.Padding="6">
+                <WrapBox Spacing="6">
+                    <ComboBox Name="k8s.kindpick" Width="200" Visibility="Collapsed" Tooltip="Kind of resource"/>
+                    <Label Name="k8s.kindtitle" Text="Pods" TextSize="16" Slot.VAlign="Center"/>
+                    <TextInput Name="k8s.search" Placeholder="Filter name, namespace, status…" Width="240"/>
+                    <Label Name="k8s.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <Label Name="k8s.error" Class="bad" Wrap="true" Selectable="true" Text="" Visibility="Collapsed"/>
+                <VBox Name="k8s.bulk" Visibility="Collapsed"/>
+                <Splitter Orientation="Vertical" Slot.Fill="1" MinPaneSize="90">
+                    <Overlay Slot.Fill="0.58">
+                        <Table Name="k8s.table" Striped="true"/>
+                        <ScrollBox Name="k8s.skel" Visibility="Collapsed"/>
+                    </Overlay>
+                    <Border Class="card" Padding="8" Slot.Fill="0.42">
+                        <VBox Spacing="6">
+                            <Label Name="k8s.sel" Class="dim" Wrap="true" Text="Select a row for its details and actions (right-click a row for them too). Double-click: logs of a pod, the objects of a CRD, switch to a namespace."/>
+                            <VBox Name="k8s.actions"/>
+                            <TextEditor Name="k8s.detail" ReadOnly="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="1"/>
+                        </VBox>
+                    </Border>
+                </Splitter>
+            </VBox>
+        </Splitter>
+
+        <VBox Name="k8s.tab-yaml" Slot.Title="YAML" Spacing="6" Slot.Padding="10">
+            <WrapBox Spacing="6">
+                <Label Name="k8s.y-title" Text="New manifest" TextSize="15" Slot.VAlign="Center"/>
+                <Button Text="&#xf021; Reload" Tooltip="Load the resource from the cluster again" OnClicked="k8s.y:reload"/>
+                <Button Text="Diff" Tooltip="kubectl diff: what applying would change" OnClicked="k8s.y:diff"/>
+                <Button Text="Dry run" Tooltip="kubectl apply --dry-run=server: checked by the API server, nothing saved" OnClicked="k8s.y:dry"/>
+                <Button Text="&#xf00c; Apply" Style="Primary" Tooltip="kubectl apply -f" OnClicked="k8s.y:apply"/>
+                <Button Text="Open file…" OnClicked="k8s.y:open"/>
+                <Button Text="Save as…" OnClicked="k8s.y:save"/>
+                <Button Text="New" Tooltip="An empty manifest" OnClicked="k8s.y:new"/>
+            </WrapBox>
+            <Border Class="card" Padding="8">
+                <WrapBox Spacing="6">
+                    <Label Text="From disk" Class="muted" Slot.VAlign="Center"/>
+                    <TextInput Name="k8s.y-path" Placeholder="A manifest file, a folder, or a kustomization folder" Width="320"/>
+                    <Button Text="File…" OnClicked="k8s.y:pickfile"/>
+                    <Button Text="Folder…" OnClicked="k8s.y:pickdir"/>
+                    <Checkbox Name="k8s.y-kustomize" Text="Kustomize (-k)" Slot.VAlign="Center"/>
+                    <Checkbox Name="k8s.y-recursive" Text="Subfolders (-R)" Slot.VAlign="Center"/>
+                    <Button Text="Diff" OnClicked="k8s.y:pdiff"/>
+                    <Button Text="Dry run" OnClicked="k8s.y:pdry"/>
+                    <Button Text="Apply" Style="Primary" OnClicked="k8s.y:papply"/>
+                </WrapBox>
+            </Border>
+            <Splitter Orientation="Vertical" Slot.Fill="1" MinPaneSize="80">
+                <TextEditor Name="k8s.y-editor" LineNumbers="true" TabSize="2" TabSpaces="true" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="13" Slot.Fill="0.68"/>
+                <VBox Spacing="4" Slot.Fill="0.32">
+                    <Label Name="k8s.y-outtitle" Class="muted" Text="Output"/>
+                    <TextEditor Name="k8s.y-out" ReadOnly="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="1"/>
+                </VBox>
+            </Splitter>
+        </VBox>
+
+        <VBox Name="k8s.tab-logs" Slot.Title="Logs" Spacing="6" Slot.Padding="10">
+            <WrapBox Spacing="6">
+                <Label Name="k8s.l-title" Text="No pod chosen" TextSize="15" Slot.VAlign="Center"/>
+                <ComboBox Name="k8s.l-container" Width="170" Tooltip="Container"/>
+                <Checkbox Name="k8s.l-follow" Text="Follow" Style="Switch" Checked="true" Slot.VAlign="Center"/>
+                <Checkbox Name="k8s.l-previous" Text="Previous" Tooltip="The logs of the container before its last restart" Slot.VAlign="Center"/>
+                <Checkbox Name="k8s.l-ts" Text="Timestamps" Slot.VAlign="Center"/>
+                <TextInput Name="k8s.l-tail" Text="500" Width="70" Tooltip="Lines from the end (empty: all)"/>
+                <Button Text="&#xf04b; Load" Style="Primary" OnClicked="k8s.l:start"/>
+                <Button Name="k8s.l-stop" Text="&#xf04d; Stop" OnClicked="k8s.l:stop"/>
+            </WrapBox>
+            <WrapBox Spacing="6">
+                <TextInput Name="k8s.l-search" Placeholder="Search: only the lines that contain it" Width="280"/>
+                <Button Text="Copy" Tooltip="Copy the lines shown" OnClicked="k8s.l:copy"/>
+                <Button Text="Clear" OnClicked="k8s.l:clear"/>
+                <Label Name="k8s.l-status" Class="muted" Text="" Slot.VAlign="Center"/>
+            </WrapBox>
+            <TextEditor Name="k8s.l-text" ReadOnly="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="1"/>
+        </VBox>
+
+        <VBox Name="k8s.tab-term" Slot.Title="Terminal" Spacing="6" Slot.Padding="10">
+            <Border Name="k8s.t-head" Class="card" Padding="8" Visibility="Collapsed">
+                <WrapBox Spacing="8">
+                    <Label Name="k8s.t-title" Text="" TextSize="14" Slot.VAlign="Center"/>
+                    <Label Name="k8s.t-status" Text="" Slot.VAlign="Center"/>
+                    <Button Name="k8s.t-stop" Text="&#xf04d; Stop" OnClicked="k8s.t:stop"/>
+                    <Button Text="&#xf0c5;" Style="Flat" Tooltip="Copy the selection" OnClicked="k8s.t:copy"/>
+                    <Button Text="&#xf0ea;" Style="Flat" Tooltip="Paste the clipboard into the terminal" OnClicked="k8s.t:paste"/>
+                </WrapBox>
+            </Border>
+            <Overlay Slot.Fill="1">
+                <TabView Name="k8s.t-tabs"/>
+                <VBox Name="k8s.t-empty" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="460">
+                    <Label Text="No shell open" TextSize="16"/>
+                    <Label Class="dim" Wrap="true" Text="Select a pod in the Cluster tab and click Shell: a shell (bash, else sh) opens in its container here."/>
+                    <Label Class="muted" Wrap="true" Text="Shells keep running when you switch menus. Closing a tab ends its shell."/>
+                </VBox>
+            </Overlay>
+        </VBox>
+
+        <VBox Name="k8s.tab-pf" Slot.Title="Port-forwards" Spacing="8" Slot.Padding="10">
+            <Border Class="card" Padding="10">
+                <VBox Spacing="6">
+                    <Label Text="New port-forward" TextSize="15"/>
+                    <WrapBox Spacing="6">
+                        <ComboBox Name="k8s.pf-target" Width="320" Tooltip="A service or a running pod of the namespace"/>
+                        <Button Text="&#xf021;" Tooltip="Load the services and pods again" OnClicked="k8s.pf:targets"/>
+                        <TextInput Name="k8s.pf-remote" Placeholder="Port in the cluster" Width="140"/>
+                        <TextInput Name="k8s.pf-local" Placeholder="Local port (empty: same)" Width="170"/>
+                        <Button Text="&#xf04b; Start" Style="Primary" OnClicked="k8s.pf:start"/>
+                    </WrapBox>
+                    <Label Class="muted" Wrap="true" Text="Forwards listen on 127.0.0.1 only and stop when Neximus quits."/>
+                </VBox>
+            </Border>
+            <Label Name="k8s.pf-empty" Class="dim" Wrap="true" Text="No port-forward running."/>
+            <ScrollBox Slot.Fill="1"><VBox Name="k8s.pf-list" Spacing="6" Slot.Padding="0,0,8,0"/></ScrollBox>
+        </VBox>
+
+        <VBox Name="k8s.tab-metrics" Slot.Title="Metrics" Spacing="8" Slot.Padding="10">
+            <WrapBox Spacing="6">
+                <Label Text="CPU and memory (kubectl top)" TextSize="15" Slot.VAlign="Center"/>
+                <Button Text="&#xf021;" Tooltip="Refresh" OnClicked="k8s.m:refresh"/>
+                <Label Name="k8s.m-status" Class="muted" Text="" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Name="k8s.m-error" Class="bad" Wrap="true" Selectable="true" Text="" Visibility="Collapsed"/>
+            <ScrollBox Slot.Fill="1"><VBox Name="k8s.m-list" Spacing="8" Slot.Padding="0,0,8,0"/></ScrollBox>
+        </VBox>
+
+        <VBox Name="k8s.tab-helm" Slot.Title="Helm" Spacing="6" Slot.Padding="10">
+            <VBox Name="k8s.h-missing" Spacing="6"/>
+            <WrapBox Spacing="6">
+                <TextInput Name="k8s.h-search" Placeholder="Filter releases…" Width="220"/>
+                <Checkbox Name="k8s.h-all" Text="All namespaces" Checked="true" Slot.VAlign="Center"/>
+                <Button Text="&#xf021;" Tooltip="Refresh" OnClicked="k8s.h:refresh"/>
+                <Button Text="Repositories…" OnClicked="k8s.h:repos"/>
+                <Button Text="+ Install chart" Style="Primary" OnClicked="k8s.h:install"/>
+                <Label Name="k8s.h-count" Class="muted" Text="" Slot.VAlign="Center"/>
+            </WrapBox>
+            <Label Name="k8s.h-error" Class="bad" Wrap="true" Selectable="true" Text="" Visibility="Collapsed"/>
+            <Splitter Orientation="Vertical" Slot.Fill="1" MinPaneSize="90">
+                <Table Name="k8s.h-table" Striped="true" Slot.Fill="0.5"/>
+                <Border Class="card" Padding="8" Slot.Fill="0.5">
+                    <VBox Spacing="6">
+                        <Label Name="k8s.h-sel" Class="dim" Wrap="true" Text="Select a release for its status, values and history."/>
+                        <WrapBox Name="k8s.h-actions" Spacing="6" Visibility="Collapsed">
+                            <Button Text="Status" OnClicked="k8s.h:status"/>
+                            <Button Text="Values" Tooltip="The values given at install / upgrade" OnClicked="k8s.h:values"/>
+                            <Button Text="All values" Tooltip="Every value, chart defaults included" OnClicked="k8s.h:allvalues"/>
+                            <Button Text="History" OnClicked="k8s.h:history"/>
+                            <Button Text="Upgrade…" Style="Primary" OnClicked="k8s.h:upgrade"/>
+                            <Button Text="Rollback…" OnClicked="k8s.h:rollback"/>
+                            <Button Text="&#xf1f8; Uninstall" Class="danger" OnClicked="k8s.h:uninstall"/>
+                        </WrapBox>
+                        <TextEditor Name="k8s.h-out" ReadOnly="true" LineNumbers="false" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12" Slot.Fill="1"/>
+                    </VBox>
+                </Border>
+            </Splitter>
+        </VBox>
+    </TabView>
+</VBox>

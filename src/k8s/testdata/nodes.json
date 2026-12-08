@@ -1,0 +1,121 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "Node",
+   "metadata": {
+    "name": "kind-control-plane",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-kind-control-plane",
+    "labels": {
+     "node-role.kubernetes.io/control-plane": ""
+    }
+   },
+   "spec": {},
+   "status": {
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ],
+    "addresses": [
+     {
+      "type": "InternalIP",
+      "address": "172.18.0.2"
+     }
+    ],
+    "nodeInfo": {
+     "kubeletVersion": "v1.31.2"
+    }
+   }
+  },
+  {
+   "kind": "Node",
+   "metadata": {
+    "name": "kind-worker",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-kind-worker",
+    "labels": {}
+   },
+   "spec": {},
+   "status": {
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ],
+    "addresses": [
+     {
+      "type": "InternalIP",
+      "address": "172.18.0.3"
+     }
+    ],
+    "nodeInfo": {
+     "kubeletVersion": "v1.31.2"
+    }
+   }
+  },
+  {
+   "kind": "Node",
+   "metadata": {
+    "name": "kind-worker2",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-kind-worker2",
+    "labels": {}
+   },
+   "spec": {
+    "unschedulable": true
+   },
+   "status": {
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "True"
+     }
+    ],
+    "addresses": [
+     {
+      "type": "InternalIP",
+      "address": "172.18.0.4"
+     }
+    ],
+    "nodeInfo": {
+     "kubeletVersion": "v1.31.2"
+    }
+   }
+  },
+  {
+   "kind": "Node",
+   "metadata": {
+    "name": "kind-worker3",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-kind-worker3",
+    "labels": {}
+   },
+   "spec": {},
+   "status": {
+    "conditions": [
+     {
+      "type": "Ready",
+      "status": "False"
+     }
+    ],
+    "addresses": [
+     {
+      "type": "InternalIP",
+      "address": "172.18.0.5"
+     }
+    ],
+    "nodeInfo": {
+     "kubeletVersion": "v1.31.2"
+    }
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

@@ -1,0 +1,86 @@
+[package]
+name = "neximus"
+version = "0.5.5"
+edition = "2021"
+description = "Neximus Agent Coder: a native Linux desktop app for AI coding agents, servers and databases"
+license = "UNLICENSED"
+publish = false
+default-run = "neximus"
+
+# the root helper of the guard (src/guard/helper.rs, std and libc only): copied to /usr/local/libexec, run by pkexec
+[[bin]]
+name = "neximus-guard-helper"
+path = "src/guard/helper_bin.rs"
+
+[dependencies]
+aes = "0.9.4"
+aes-gcm = "0.11.1"
+alacritty_terminal = "0.26.0"
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+base64 = "0.23.1"
+ignore = "0.4.34"
+crc32fast = "1.5.5"
+libc = "0.2.191"
+md-5 = "0.11.0"
+mysql = { version = "28.0.4", default-features = false, features = ["minimal", "native-tls"] }
+num-bigint = "0.5.1"
+native-tls = "0.2.18"
+openssl = "0.10"
+openssl-sys = "0.9"
+# (the version openssl 0.10 itself uses: its types must match)
+foreign-types = "0.3"
+qrcodegen = "1.8"
+parking_lot = "0.13.0"
+portable-pty = "0.9.0"
+postgres = "0.19.14"
+quick-xml = "0.42"
+raven-gui = { path = "vendor/raven/bindings/rust" }
+regex = "1.13.1"
+# terminal ligatures: OpenType shaping (calt / liga) of the terminal font
+rustybuzz = "0.20.1"
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+# Redis & MongoDB menu: SASLprep for SCRAM-SHA-256 (already in the tree through postgres)
+stringprep = "0.1.5"
+similar = "3.2.1"
+ssh2 = { version = "0.9.7", features = ["vendored-openssl"] }
+suppaftp = { version = "13.1.0", features = ["native-tls"] }
+toml = { version = "1.2", features = ["preserve_order"] }
+walkdir = "3.0.0"
+
+# SQL menu phase 2
+calamine = "0.40.0"
+hmac = "0.13.0"
+postgres-native-tls = "0.5.3"
+tiberius = { version = "0.13.0", default-features = false, features = ["tds73", "native-tls"] }
+tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "net", "io-util", "time", "sync", "macros", "fs", "process"] }
+# the web version (neximus --serve): HTTP and WebSocket
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio", "ws", "form"] }
+tokio-util = { version = "0.7.20", features = ["compat", "io"] }
+# the SQL menu streams answers (statement results as they finish, downloads, uploads): the Stream trait (already in the tree through axum)
+futures-core = "0.3"
+# the native Android app's connection to its server (src/os/link.rs): a blocking WebSocket client
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+# set by mobile/build.rs for the Android app's library (src/android.rs)
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(nx_mobile)"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+# (codegen-units = 1 was tried: 6.6 % smaller, for a release build of 18.5 minutes instead of a few and 6 GB of
+# memory in one compiler process on a 15 GB machine. Not worth it here.)
+
+# Development builds: line numbers for backtraces, without the full debug information that made a 590 MB binary and
+# most of the link time. `cargo build --profile dev-full` (or a debugger) when variables are wanted.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev-full]
+inherits = "dev"
+debug = true

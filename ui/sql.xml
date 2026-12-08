@@ -1,0 +1,70 @@
+<!-- The SQL menu (legacy/public/index.html #view-sql, built by public/js/sql.js): saved connections and their
+     navigator on the left, tabs on the right (SQL editors, tables, ER diagrams, tools). src/views/sql.rs fills it. -->
+<!-- Below 700 px (src/views/responsive.rs) the navigator is a drawer: it takes the whole width while it is open
+     and the tabs come back when it closes (its button, or opening a table or a script). -->
+<Splitter Name="sql.split" MinPaneSize="40">
+    <Border Name="sql.sidebar" Class="panel" Padding="8" Slot.Fill="0.25" MinWidth="200">
+        <VBox Spacing="6">
+            <HBox Spacing="6">
+                <Label Text="Databases" TextSize="15" Slot.VAlign="Center"/>
+                <Label Name="sql.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                <Spacer Slot.Fill="1"/>
+                <Button Text="+ Connection" Style="Primary" Tooltip="Add a database connection" OnClicked="sql.add"/>
+                <Button Text="⋯" Style="Flat" Tooltip="Folders, export and import of connections" OnClicked="sql.conn-menu"/>
+                <Button Name="sql.side-close" Text="&#xf00d;" Style="Flat" Tooltip="Close the navigator" OnClicked="sql.toggle-side" Visibility="Collapsed"/>
+            </HBox>
+            <TextInput Name="sql.search" Placeholder="Filter tables, views..."/>
+            <TabView Name="sql.side" Slot.Fill="1">
+                <VBox Slot.Title="Navigator" Spacing="4">
+                    <WrapBox Name="sql.conn-sort" Spacing="4"/>
+                    <TreeView Name="sql.tree" Slot.Fill="1"/>
+                    <Label Name="sql.tree-empty" Class="muted" Wrap="true" Text="No database connections yet. Click + Connection to add MySQL / MariaDB, PostgreSQL, SQLite, SQL Server, DuckDB, ClickHouse, CockroachDB, TiDB or libSQL / Turso."/>
+                </VBox>
+                <VBox Slot.Title="Scripts" Spacing="6">
+                    <WrapBox Name="sql.script-sort" Spacing="4">
+                        <Button Text="+ New script" Style="Primary" OnClicked="sql.script-new"/>
+                        <Button Text="Open" OnClicked="sql.script-open"/>
+                        <Button Text="Rename…" Tooltip="Rename (F2)" OnClicked="sql.script-rename"/>
+                        <Button Text="Delete" Class="danger" Tooltip="Delete the script (Undo brings it back)" OnClicked="sql.script-delete"/>
+                        <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh" OnClicked="sql.script-reload"/>
+                    </WrapBox>
+                    <TreeView Name="sql.scripts" Slot.Fill="1" Tooltip="Double-click opens · F2 or a click on the selected script renames · drop .sql files here to save them"/>
+                    <Label Name="sql.scripts-empty" Class="muted" Wrap="true" Text="No saved scripts yet. Write a script and click Save as… (Ctrl+S)."/>
+                </VBox>
+                <VBox Slot.Title="History" Spacing="6">
+                    <HBox Spacing="4">
+                        <ComboBox Name="sql.hconn" Slot.Fill="1" Tooltip="Connection"/>
+                        <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh" OnClicked="sql.hist-reload"/>
+                        <Button Name="sql.hist-clear" Text="Clear" Class="danger" OnClicked="sql.hist-clear"/>
+                    </HBox>
+                    <ListView Name="sql.history" Slot.Fill="1"/>
+                    <Label Name="sql.history-empty" Class="muted" Wrap="true" Text="Statements you run on this connection show up here."/>
+                </VBox>
+                <VBox Name="sql.saved" Slot.Title="Saved" Spacing="6"/>
+            </TabView>
+        </VBox>
+    </Border>
+    <Border Name="sql.main" Class="panel" Padding="0" Slot.Fill="0.75">
+        <VBox Spacing="0">
+            <HBox Spacing="4" Slot.Padding="6,4,6,0">
+                <Button Text="&#xf0c9;" Style="Flat" Tooltip="Show / hide the navigator" OnClicked="sql.toggle-side"/>
+                <Spacer Slot.Fill="1"/>
+                <Button Text="+ Script" Style="Flat" Tooltip="New SQL script" OnClicked="sql.new-script"/>
+                <Button Text="⋯" Style="Flat" Tooltip="Close tabs" OnClicked="sql.tabs-menu"/>
+            </HBox>
+            <Overlay Slot.Fill="1">
+                <TabView Name="sql.tabs"/>
+                <VBox Name="sql.welcome" Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="520">
+                    <Label Text="SQL" TextSize="20" Slot.HAlign="Center"/>
+                    <Label Name="sql.welcome-text" Class="dim" Wrap="true" TextAlign="Center" Text=""/>
+                    <HBox Spacing="8" Slot.HAlign="Center">
+                        <Button Name="sql.welcome-script" Text="New SQL script" Style="Primary" OnClicked="sql.new-script"/>
+                        <Button Text="+ Connection" OnClicked="sql.add"/>
+                    </HBox>
+                    <Button Name="sql.welcome-side" Text="&#xf1c0;  Databases" Tooltip="The navigator: connections, scripts, history" OnClicked="sql.toggle-side" Visibility="Collapsed" Slot.HAlign="Center"/>
+                    <Label Class="muted" Wrap="true" TextAlign="Center" Text="Ctrl+Enter runs the statement at the cursor · Alt+X runs the whole script · Ctrl+Space completes names"/>
+                </VBox>
+            </Overlay>
+        </VBox>
+    </Border>
+</Splitter>

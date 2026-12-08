@@ -1,0 +1,23 @@
+<!-- The Proxy menu (legacy/public/index.html #view-proxy): the server bar (added by code), the engines found on the
+     server (one is chosen; several show side by side), the tabs of the chosen engine (hosts, redirections, 404 hosts,
+     static sites, streams, access lists, certificates, log, setup), the tools, a note and the body. -->
+<VBox Spacing="10">
+    <VBox Name="px.barhost"/>
+    <Border Name="px.offline" Class="card" Padding="18" Visibility="Collapsed"/>
+    <Border Name="px.main" Class="panel" Padding="12" Slot.Fill="1">
+        <VBox Spacing="8">
+            <VBox Name="px.engines" Spacing="4"/>
+            <WrapBox Name="px.tabs" Spacing="4"/>
+            <WrapBox Spacing="8">
+                <TextInput Name="px.search" Placeholder="Search..." Width="220" Tooltip="Search this tab (Ctrl+F)"/>
+                <HBox Name="px.sortbox" Slot.VAlign="Center"/>
+                <Button Name="px.refreshbtn" Text="&#xf021;" Tooltip="Read the server again and detect its engines (F5)" OnClicked="px.refresh"/>
+                <Button Name="px.new" Text="+ Add" Style="Primary" Tooltip="Add to this tab (Ctrl+N)" OnClicked="px.new"/>
+            </WrapBox>
+            <Label Name="px.note" Class="dim" Wrap="true" Text="" Visibility="Collapsed"/>
+            <ScrollBox Slot.Fill="1">
+                <VBox Name="px.body" Spacing="6"/>
+            </ScrollBox>
+        </VBox>
+    </Border>
+</VBox>

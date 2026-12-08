@@ -1,0 +1,82 @@
+<!-- The Help menu: a search over every topic, the ID / EN switch and the tour at the top, then three tabs (Start with
+     the welcome screen and the critical checks, Dependencies grouped by function with a checkbox per item, presets
+     and "Install the selected" (one terminal for the whole selection) plus an Install button per item, Tutorials with
+     a table of contents and the Markdown pages of ui/help/<lang>/), and the terminal of the installer under them.
+     src/views/help.rs fills it; {{key}} are its texts in the chosen language (src/help/text.rs). -->
+<Border Class="panel" Padding="12" Name="help.root">
+    <VBox Spacing="10">
+        <WrapBox Spacing="8">
+            <TextInput Name="help.q" Placeholder="{{search}}" Width="300" Tooltip="Ctrl+F"/>
+            <HBox Spacing="0">
+                <Button Name="help.lang-id" Text="ID" Tooltip="{{lang.tip}}" OnClicked="help.lang:id"/>
+                <Button Name="help.lang-en" Text="EN" Tooltip="{{lang.tip}}" OnClicked="help.lang:en"/>
+            </HBox>
+            <Button Text="{{tour}}" OnClicked="help.tour"/>
+        </WrapBox>
+        <TabView Name="help.tabs" Slot.Fill="1">
+
+            <!-- 1. welcome and critical checks -->
+            <ScrollBox Slot.Title="{{tab.start}}">
+                <VBox Name="help.start" Spacing="12" Slot.Padding="2,10,10,12"/>
+            </ScrollBox>
+
+            <!-- 2. everything Neximus can use; the Android SDK Manager (ui/help_sdk.xml) takes the list's place -->
+            <VBox Slot.Title="{{tab.deps}}" Spacing="8">
+                <VBox Name="help.deps.page" Spacing="8" Slot.Fill="1">
+                    <VBox Spacing="6" Slot.Padding="0,8,0,0">
+                        <Label Name="help.deps.machine" Class="dim" Wrap="true" Text=""/>
+                        <WrapBox Spacing="10">
+                            <Label Name="help.deps.summary" Class="mono" Text="" Slot.VAlign="Center"/>
+                            <Checkbox Name="help.deps.missing" Text="{{deps.missing-only}}"/>
+                            <Button Name="help.deps.again" Text="{{deps.again}}" Tooltip="F5" OnClicked="help.check"/>
+                            <Button Name="help.deps.sdk" Text="{{sdk.open}}" Tooltip="{{sdk.open.tip}}" OnClicked="help.sdk"/>
+                        </WrapBox>
+                        <!-- the presets tick items (added to what is ticked); the selection installs in one terminal -->
+                        <WrapBox Name="help.deps.presets" Spacing="6"/>
+                        <Button Name="help.deps.bulk" Text="" Style="Primary" OnClicked="help.bulk" Slot.HAlign="Left"/>
+                        <Label Name="help.deps.dry" Class="warn" Wrap="true" Text="" Visibility="Collapsed"/>
+                    </VBox>
+                    <ScrollBox Name="help.deps.scroll" Slot.Fill="1">
+                        <VBox Name="help.deps.list" Spacing="6" Slot.Padding="0,0,8,10"/>
+                    </ScrollBox>
+                </VBox>
+                <VBox Name="help.sdk" Spacing="0" Slot.Fill="1" Visibility="Collapsed"/>
+            </VBox>
+
+            <!-- 3. tutorials: contents on the left (a page of its own on narrow windows), the page or the results -->
+            <HBox Slot.Title="{{tab.guide}}" Spacing="10">
+                <Border Name="help.toc-pane" Class="card" Padding="8" Width="260" Slot.Padding="0,8,0,0">
+                    <ScrollBox>
+                        <VBox Name="help.toc" Spacing="2" Slot.Padding="0,0,6,6"/>
+                    </ScrollBox>
+                </Border>
+                <VBox Name="help.read-pane" Spacing="6" Slot.Fill="1" Slot.Padding="0,8,0,0">
+                    <WrapBox Name="help.read-bar" Spacing="8">
+                        <Button Name="help.toc-btn" Text="{{guide.back}}" Style="Flat" OnClicked="help.contents"/>
+                        <Label Name="help.read-note" Class="muted" Wrap="true" Text="" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <ScrollBox Name="help.read-scroll" Slot.Fill="1">
+                        <VBox Spacing="10" Slot.Padding="4,2,14,16">
+                            <VBox Name="help.results" Spacing="6" Visibility="Collapsed"/>
+                            <Label Name="help.read" Markdown="true" Wrap="true" Selectable="true" Text=""/>
+                        </VBox>
+                    </ScrollBox>
+                </VBox>
+            </HBox>
+        </TabView>
+
+        <!-- the installer of a dependency: the user types the sudo password here -->
+        <Border Name="help.inst" Class="card" Padding="0" Visibility="Collapsed">
+            <VBox Spacing="0">
+                <WrapBox Spacing="8" Slot.Padding="10,6">
+                    <Label Name="help.inst.title" Text="" TextSize="14" Slot.VAlign="Center"/>
+                    <Label Name="help.inst.state" Class="dim" Text="" Slot.VAlign="Center"/>
+                    <Button Name="help.inst.stop" Text="{{btn.stop}}" Class="danger" OnClicked="help.inst-stop"/>
+                    <Button Text="{{btn.close}}" OnClicked="help.inst-close"/>
+                </WrapBox>
+                <Label Class="muted" Wrap="true" Text="{{inst.note}}" Slot.Padding="10,0,10,6"/>
+                <Custom Name="help.term" Clip="true" Height="300"/>
+            </VBox>
+        </Border>
+    </VBox>
+</Border>

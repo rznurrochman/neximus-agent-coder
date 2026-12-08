@@ -1,0 +1,115 @@
+<!-- One repository in the Git menu (legacy/public/js/gitk/view.js), also the Git tab of an agent's window.
+     src/gitkit/view.rs loads it once per open repository and replaces {V} with the number of the view, so the
+     actions of several views (gitk.*:{V}|...) do not mix. Names are looked up inside the view. -->
+<VBox Spacing="0" Name="gv" Slot.Fill="1">
+    <WrapBox Spacing="4" Slot.Padding="8,6,8,4">
+        <Button Text="&#xf0db;" Style="Flat" Tooltip="Show / hide branches, tags and stashes" OnClicked="gitk.tb:{V}|side"/>
+        <Label Name="gv.repo" TextSize="15" Text="" Slot.VAlign="Center"/>
+        <Label Name="gv.on" Class="dim" Text="" Slot.VAlign="Center"/>
+        <Label Name="gv.ahead" Class="good" Text="" Slot.VAlign="Center"/>
+        <Label Name="gv.behind" Text="" Slot.VAlign="Center"/>
+        <Spacer Width="6"/>
+        <Button Name="gv.pull" Text="&#xf063; Pull" Tooltip="Pull" OnClicked="gitk.tb:{V}|pull"/>
+        <Button Text="&#xf0d7;" Style="Flat" Tooltip="How to pull" OnClicked="gitk.tb:{V}|pull-menu"/>
+        <Button Name="gv.push" Text="&#xf062; Push" Tooltip="Push the current branch" OnClicked="gitk.tb:{V}|push"/>
+        <Button Text="&#xf0d7;" Style="Flat" Tooltip="More push options" OnClicked="gitk.tb:{V}|push-menu"/>
+        <Button Name="gv.fetch" Text="&#xf021; Fetch" Tooltip="Fetch all remotes" OnClicked="gitk.tb:{V}|fetch"/>
+        <Button Text="&#xf126; Branch" Tooltip="New branch at HEAD" OnClicked="gitk.tb:{V}|branch"/>
+        <Button Text="&#xf187; Stash" Tooltip="Stash the changes" OnClicked="gitk.tb:{V}|stash"/>
+        <Button Name="gv.pop" Text="&#xf093; Pop" Tooltip="Pop the latest stash" OnClicked="gitk.tb:{V}|pop"/>
+        <Spacer Width="6"/>
+        <TextInput Name="gv.search" Placeholder="&#xf002; Find commits" Width="190"/>
+        <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh" OnClicked="gitk.tb:{V}|refresh"/>
+        <Label Name="gv.spin" Class="muted" Text="" Slot.VAlign="Center"/>
+    </WrapBox>
+
+    <Border Name="gv.opbar" Class="card" Padding="8" Visibility="Collapsed" Slot.Padding="8,0,8,6">
+        <WrapBox Spacing="8">
+            <Label Name="gv.op-title" Text="" Slot.VAlign="Center"/>
+            <Label Name="gv.op-text" Class="dim" Text="" Slot.VAlign="Center"/>
+            <Button Name="gv.op-continue" Text="Continue" Style="Primary" OnClicked="gitk.op:{V}|continue"/>
+            <Button Name="gv.op-skip" Text="Skip" OnClicked="gitk.op:{V}|skip"/>
+            <Button Name="gv.op-abort" Text="Abort" Class="danger" OnClicked="gitk.op:{V}|abort"/>
+        </WrapBox>
+    </Border>
+
+    <HBox Name="gv.mtabs" Spacing="4" Visibility="Collapsed" Slot.Padding="8,0,8,6">
+        <Button Name="gv.mt-side" Text="Branches" Style="Flat" OnClicked="gitk.mt:{V}|side" Slot.Fill="1"/>
+        <Button Name="gv.mt-graph" Text="Graph" Style="Flat" OnClicked="gitk.mt:{V}|graph" Slot.Fill="1"/>
+        <Button Name="gv.mt-detail" Text="Changes" Style="Flat" OnClicked="gitk.mt:{V}|detail" Slot.Fill="1"/>
+    </HBox>
+
+    <Overlay Slot.Fill="1">
+        <Splitter Name="gv.split" MinPaneSize="140">
+            <VBox Name="gv.side" Spacing="4" Slot.Fill="0.2" Slot.Padding="6,0,0,6">
+                <TextInput Name="gv.filter" Placeholder="Filter branches, tags…"/>
+                <WrapBox Spacing="2">
+                    <Button Text="&#xf067; Branch" Style="Flat" Tooltip="New branch" OnClicked="gitk.tb:{V}|branch"/>
+                    <Button Text="&#xf067; Remote" Style="Flat" Tooltip="Add a remote" OnClicked="gitk.tb:{V}|add-remote"/>
+                    <Button Text="&#xf067; Tag" Style="Flat" Tooltip="New tag at HEAD" OnClicked="gitk.tb:{V}|tag"/>
+                    <Button Name="gv.new-pr" Text="&#xf067; PR" Style="Flat" Tooltip="New pull request" OnClicked="gitk.tb:{V}|new-pr"/>
+                    <Button Name="gv.reload-prs" Text="&#xf021;" Style="Flat" Tooltip="Reload the pull requests" OnClicked="gitk.tb:{V}|reload-prs"/>
+                    <Button Text="&#xf14a; Select" Style="Flat" Tooltip="Select several branches, tags or stashes to delete them at once" OnClicked="gitk.tb:{V}|manage-b"/>
+                </WrapBox>
+                <TreeView Name="gv.tree" Slot.Fill="1"/>
+                <Button Name="gv.gh" Text="&#xf09b; Connect GitHub" Style="Flat" Tooltip="Pull requests, HTTPS push / pull" OnClicked="gitk.tb:{V}|github"/>
+            </VBox>
+            <Overlay Name="gv.center" Slot.Fill="0.52">
+                <Custom Name="gv.graph" Clip="true"/>
+                <Border Name="gv.overlay" Class="panel" Padding="0" Visibility="Collapsed">
+                    <VBox Spacing="0">
+                        <WrapBox Spacing="6" Slot.Padding="10,8,8,6">
+                            <VBox Spacing="0" Slot.VAlign="Center">
+                                <Label Name="gv.o-title" Text="" TextSize="14"/>
+                                <Label Name="gv.o-sub" Class="muted" Text=""/>
+                            </VBox>
+                            <Spacer Width="12"/>
+                            <WrapBox Name="gv.o-btns" Spacing="4"/>
+                            <Button Text="&#xf00d;" Style="Flat" Tooltip="Close (Esc)" OnClicked="gitk.close-overlay:{V}"/>
+                        </WrapBox>
+                        <Border Name="gv.selbar" Class="card" Padding="6" Visibility="Collapsed" Slot.Padding="8,0,8,6">
+                            <WrapBox Spacing="6">
+                                <Label Name="gv.sel-count" Text="" Slot.VAlign="Center"/>
+                                <Button Name="gv.sel-unstage" Text="Unstage lines" Style="Primary" OnClicked="gitk.lines:{V}|unstage"/>
+                                <Button Name="gv.sel-discard" Text="Discard lines" Class="danger" OnClicked="gitk.lines:{V}|discard"/>
+                                <Button Name="gv.sel-stage" Text="Stage lines" Style="Primary" OnClicked="gitk.lines:{V}|stage"/>
+                                <Button Text="Clear" OnClicked="gitk.lines:{V}|clear"/>
+                            </WrapBox>
+                        </Border>
+                        <VBox Name="gv.o-body" Spacing="0" Slot.Fill="1"/>
+                    </VBox>
+                </Border>
+            </Overlay>
+            <ScrollBox Name="gv.detail" Slot.Fill="0.28">
+                <VBox Spacing="8" Slot.Padding="10,4,10,10">
+                    <Label Name="gv.d-empty" Class="muted" Text="Select a commit to see what it changed." Wrap="true"/>
+                    <VBox Name="gv.commit" Spacing="8" Visibility="Collapsed"/>
+                    <VBox Name="gv.wip" Spacing="8" Visibility="Collapsed">
+                        <Label Name="gv.wip-head" Text="" Wrap="true"/>
+                        <VBox Name="gv.wip-lists" Spacing="8"/>
+                        <Border Class="card" Padding="10">
+                            <VBox Spacing="6">
+                                <Checkbox Name="gv.amend" Text="Amend previous commit"/>
+                                <HBox Spacing="6">
+                                    <TextInput Name="gv.summary" Placeholder="Summary (required)" MaxLength="200" Slot.Fill="1"/>
+                                    <Label Name="gv.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                                </HBox>
+                                <TextEditor Name="gv.body" Placeholder="Description" Wrap="true" LineNumbers="false" Height="76"/>
+                                <Label Name="gv.ident" Class="bad" Wrap="true" Visibility="Collapsed" Text="Git does not know your name and e-mail yet: set git config --global user.name and user.email."/>
+                                <Button Name="gv.commit-btn" Text="Commit" Style="Primary" Tooltip="Commit (Ctrl+Enter in the summary)" OnClicked="gitk.commit:{V}"/>
+                            </VBox>
+                        </Border>
+                    </VBox>
+                </VBox>
+            </ScrollBox>
+        </Splitter>
+        <Border Name="gv.empty" Class="panel" Padding="24" Visibility="Collapsed">
+            <VBox Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center">
+                <Label Text="&#xf126;" TextSize="34" Class="muted" Slot.HAlign="Center"/>
+                <Label Name="gv.empty-title" Text="Not a git repository" TextSize="17" Slot.HAlign="Center"/>
+                <Label Name="gv.empty-text" Class="muted" Text="This folder has no git repository yet." Wrap="true" Slot.HAlign="Center"/>
+                <Button Name="gv.init" Text="Initialize a repository here" Style="Primary" OnClicked="gitk.init:{V}" Slot.HAlign="Center"/>
+            </VBox>
+        </Border>
+    </Overlay>
+</VBox>

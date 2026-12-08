@@ -1,0 +1,43 @@
+<!-- The SSH Keys menu (legacy/public/index.html #view-keys): this user's ~/.ssh in four tabs. src/views/keys.rs
+     fills it; the "+ ..." button of the top bar is the action of the tab shown. -->
+<Border Class="panel" Padding="12">
+    <VBox Spacing="10">
+        <WrapBox Spacing="8">
+            <Label Text="&#xf084;" TextSize="18" Class="title" Slot.VAlign="Center"/>
+            <Label Text="~/.ssh" TextSize="15" Slot.VAlign="Center"/>
+            <Label Name="keys.dir" Class="mono" Text="" Slot.VAlign="Center"/>
+            <Button Text="&#xf021;" Style="Flat" Tooltip="Read the files again" OnClicked="keys.refresh"/>
+            <Button Text="Import key..." Style="Flat" Tooltip="Copy a key file (private key or .pub) from elsewhere into this folder" OnClicked="keys.import"/>
+        </WrapBox>
+        <!-- below 700 px the tabs do not fit in a row: this dropdown picks them (src/views/responsive.rs) -->
+        <ComboBox Name="keys.tabpick" Visibility="Collapsed"/>
+        <TabView Name="keys.tabs" Slot.Fill="1">
+            <ScrollBox Slot.Title="My keys" Name="keys.tab-keys">
+                <VBox Name="keys.body-keys" Spacing="8" Slot.Padding="4,8,10,8"/>
+            </ScrollBox>
+            <ScrollBox Slot.Title="authorized_keys" Name="keys.tab-authorized">
+                <VBox Name="keys.body-authorized" Spacing="8" Slot.Padding="4,8,10,8"/>
+            </ScrollBox>
+            <VBox Slot.Title="known_hosts" Name="keys.tab-known" Spacing="8">
+                <WrapBox Spacing="8" Slot.Padding="4,8,4,0">
+                    <TextInput Name="keys.known-search" MinWidth="260" Placeholder="Find a host, e.g. 192.168.1.10 or example.com (finds hashed entries too)"/>
+                    <HBox Name="keys.known-sortbox" Slot.VAlign="Center"/>
+                    <Label Name="keys.known-file" Class="muted" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <ScrollBox Slot.Fill="1"><VBox Name="keys.body-known" Spacing="6" Slot.Padding="4,0,10,8"/></ScrollBox>
+            </VBox>
+            <VBox Slot.Title="config" Name="keys.tab-config" Spacing="8">
+                <WrapBox Spacing="8" Slot.Padding="4,8,4,0">
+                    <Button Name="keys.cfg-form" Text="Hosts" Style="Primary" OnClicked="keys.cfg-form"/>
+                    <Button Name="keys.cfg-raw" Text="Edit as text" OnClicked="keys.cfg-raw"/>
+                    <Label Name="keys.cfg-file" Class="muted" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <ScrollBox Name="keys.cfg-hosts" Slot.Fill="1"><VBox Name="keys.body-config" Spacing="8" Slot.Padding="4,0,10,8"/></ScrollBox>
+                <VBox Name="keys.cfg-text" Spacing="8" Slot.Fill="1" Visibility="Collapsed">
+                    <TextEditor Name="keys.cfg-editor" LineNumbers="true" TabSize="4" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="13" Slot.Fill="1"/>
+                    <HBox Spacing="8"><Spacer Slot.Fill="1"/><Button Text="Cancel" OnClicked="keys.cfg-form"/><Button Text="Save config" Style="Primary" OnClicked="keys.cfg-save"/></HBox>
+                </VBox>
+            </VBox>
+        </TabView>
+    </VBox>
+</Border>

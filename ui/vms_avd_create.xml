@@ -1,0 +1,40 @@
+<!-- New AVD (src/views/vms_avd.rs, create_dialog()): its name, the device it copies (grouped by kind), the system
+     image it boots (installed ones; "Download…" opens the system images), memory, storage, SD card, GPU, keyboard,
+     frame. -->
+<Border Class="dialog panel" Padding="18" Width="560" Name="avd.c.root">
+  <ScrollBox Name="avd.c.scroll" Height="560">
+    <VBox Spacing="9" Slot.Padding="0,0,8,0">
+      <Label Text="New Android Virtual Device" TextSize="17"/>
+      <Label Name="avd.c.where" Class="dim" Wrap="true" Text=""/>
+      <Label Text="Name" Class="dim"/>
+      <TextInput Name="avd.c.name" Placeholder="e.g. Pixel_9_API_36 (letters, digits, . _ -)"/>
+      <Label Text="Device" Class="dim"/>
+      <WrapBox Spacing="8">
+        <ComboBox Name="avd.c.cat" Width="150" Tooltip="Phone, tablet, foldable, TV, Wear OS, Automotive, Desktop"/>
+        <ComboBox Name="avd.c.dev" Width="300" Tooltip="The hardware profile: screen size, density, buttons"/>
+      </WrapBox>
+      <Label Name="avd.c.devnote" Class="muted" Wrap="true" Text=""/>
+      <Label Text="System image" Class="dim"/>
+      <WrapBox Spacing="8">
+        <ComboBox Name="avd.c.img" Width="360" Tooltip="The Android version the AVD boots (installed images)"/>
+        <Button Text="&#xf019; Download…" Style="Flat" Tooltip="Open the system images to download another one" OnClicked="avd.c.images"/>
+      </WrapBox>
+      <Label Name="avd.c.imgnote" Class="muted" Wrap="true" Text=""/>
+      <Separator/>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="Memory (MiB)" Class="dim"/><TextInput Name="avd.c.ram" Text="2048" Width="110"/></VBox>
+        <VBox Spacing="4"><Label Text="Internal storage (MiB)" Class="dim"/><TextInput Name="avd.c.storage" Text="6144" Width="140"/></VBox>
+        <VBox Spacing="4"><Label Text="SD card (MiB, 0 = none)" Class="dim"/><TextInput Name="avd.c.sd" Text="512" Width="140"/></VBox>
+      </WrapBox>
+      <WrapBox Spacing="12">
+        <VBox Spacing="4"><Label Text="Graphics" Class="dim"/><ComboBox Name="avd.c.gpu" Items="auto|host|swiftshader_indirect|angle_indirect|guest|off" Selected="0" Width="190"/></VBox>
+        <Checkbox Name="avd.c.kb" Text="Hardware keyboard" Checked="true" Slot.VAlign="Bottom"/>
+        <Checkbox Name="avd.c.frame" Text="Device frame" Checked="true" Slot.VAlign="Bottom"/>
+      </WrapBox>
+      <Label Class="muted" Wrap="true" Text="Graphics: auto picks the host GPU when it can; swiftshader_indirect draws on the CPU (works everywhere, also headless)."/>
+      <Checkbox Name="avd.c.start" Text="Start it when it is made"/>
+      <Label Name="avd.c.error" Class="bad" Wrap="true" Text="" Visibility="Collapsed"/>
+      <HBox Spacing="8"><Spacer Slot.Fill="1"/><Button Text="Cancel" OnClicked="dialog.cancel"/><Button Name="avd.c.ok" Text="Create" Style="Primary" OnClicked="avd.c.create"/></HBox>
+    </VBox>
+  </ScrollBox>
+</Border>

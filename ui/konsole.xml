@@ -1,0 +1,98 @@
+<!-- The Konsole menu (legacy/public/index.html #view-konsole): the CLIs of this machine and the favorites on the left,
+     tabs of terminals and one or two panes on the right. src/views/konsole.rs fills it. -->
+<Border Name="ko.root" Class="panel" Padding="0">
+    <HBox Spacing="0">
+        <Border Name="ko.side" Padding="10" Width="290" Clip="true">
+            <VBox Spacing="8">
+                <HBox Spacing="6">
+                    <Label Text="CLIs on this machine" Slot.VAlign="Center"/>
+                    <Label Name="ko.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                    <Spacer Slot.Fill="1"/>
+                    <Button Name="ko.refresh" Text="&#xf021;" Tooltip="Look for installed CLIs again" OnClicked="ko.refresh"/>
+                    <Button Name="ko.side-close" Text="&#xf00d;" Tooltip="Close the list" OnClicked="ko.side-toggle" Visibility="Collapsed"/>
+                </HBox>
+                <TextInput Name="ko.search" Placeholder="Search CLIs and favorites..."/>
+                <ScrollBox Slot.Fill="1"><VBox Name="ko.list" Spacing="2"/></ScrollBox>
+            </VBox>
+        </Border>
+        <Separator Name="ko.sep" Orientation="Vertical"/>
+        <VBox Spacing="0" Slot.Fill="1">
+            <HBox Name="ko.bar" Spacing="6" Slot.Padding="8,6">
+                <Button Name="ko.side-toggle" Text="&#xf0c9; CLIs" Tooltip="CLIs and favorites" OnClicked="ko.side-toggle" Visibility="Collapsed" Slot.VAlign="Center"/>
+                <ScrollBox Orientation="Horizontal" Slot.Fill="1"><HBox Name="ko.tabs" Spacing="4"/></ScrollBox>
+                <Button Text="+ New" Style="Primary" Tooltip="New tab (Ctrl+Shift+T)" OnClicked="ko.new" Slot.VAlign="Center"/>
+                <Button Name="ko.split" Text="&#xf0db;" Tooltip="Split into two panes (Ctrl+Shift+D)" OnClicked="ko.split" Slot.VAlign="Center"/>
+                <Button Text="?" Tooltip="Keyboard shortcuts" OnClicked="ko.keys" Slot.VAlign="Center"/>
+            </HBox>
+            <Switcher Name="ko.main" Index="0" Slot.Fill="1">
+                <ScrollBox>
+                    <VBox Spacing="10" Slot.Padding="24" Slot.HAlign="Center" MaxWidth="560">
+                        <Label Text="No tab open" TextSize="16" Slot.HAlign="Center"/>
+                        <Label Class="muted" Wrap="true" TextAlign="Center" Text="Pick a CLI on the left, or open one of these in your home folder."/>
+                        <WrapBox Name="ko.picks" Spacing="6"/>
+                        <Button Text="+ New tab..." Style="Primary" Tooltip="New tab (Ctrl+Shift+T)" OnClicked="ko.new" Slot.HAlign="Center"/>
+                        <Label Class="muted" Wrap="true" TextAlign="Center" Text="Tabs keep running when you switch menus. Their programs end when Neximus quits; the tabs stay saved."/>
+                    </VBox>
+                </ScrollBox>
+                <Splitter Name="ko.panes" MinPaneSize="120" Slot.Padding="6,0,6,6">
+        <Border Name="ko.paneb0" Class="card" Padding="0" Clip="true" Slot.Fill="1">
+            <VBox Name="ko.pane0" Spacing="0">
+                <WrapBox Name="ko.head0" Spacing="6" Slot.Padding="8,5,8,4">
+                    <Label Name="ko.dot0" Text="●" Slot.VAlign="Center"/>
+                    <Label Name="ko.title0" Text="" TextSize="14" Slot.VAlign="Center"/>
+                    <Label Name="ko.status0" Class="dim" Text="" Slot.VAlign="Center"/>
+                    <Label Name="ko.cmd0" Class="mono" Text="" Slot.VAlign="Center"/>
+                    <ComboBox Name="ko.theme0" Tooltip="Terminal theme of this tab" Width="170"/>
+                    <Button Name="ko.restart0" Text="&#xf021; Restart" Tooltip="Restart the program (Ctrl+Shift+R)" OnClicked="ko.pane-restart:0"/>
+                    <Button Name="ko.toggle0" Text="Stop" OnClicked="ko.pane-toggle:0"/>
+                    <Button Text="&#xf065;" Tooltip="Maximize / restore (double-click a tab to rename it, drag it to reorder)" OnClicked="ko.pane-max:0"/>
+                    <Button Text="&#x22ef;" Tooltip="More: rename, edit, copy output, favorite..." OnClicked="ko.pane-more:0"/>
+                </WrapBox>
+                <Overlay Slot.Fill="1">
+                    <Custom Name="ko.term0" Clip="true"/>
+                    <VBox Name="ko.empty0" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center" Visibility="Collapsed">
+                        <Label Text="Empty pane" Slot.HAlign="Center"/>
+                        <Label Class="muted" Text="Click a tab above to show it here, or" Slot.HAlign="Center"/>
+                        <Button Text="+ New tab" Style="Primary" Tooltip="New tab in this pane (Ctrl+Shift+T)" OnClicked="ko.pane-new:0" Slot.HAlign="Center"/>
+                    </VBox>
+                </Overlay>
+                <HBox Name="ko.ended0" Spacing="8" Slot.Padding="8,6" Visibility="Collapsed">
+                    <Label Name="ko.ended-text0" Class="dim" Text="" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/>
+                    <Button Text="Restart" Style="Primary" OnClicked="ko.pane-restart:0"/>
+                    <Button Text="Close tab" Tooltip="Close tab (Ctrl+Shift+W) · Undo for a few seconds" OnClicked="ko.pane-close:0"/>
+                </HBox>
+            </VBox>
+        </Border>
+        <Border Name="ko.paneb1" Class="card" Padding="0" Clip="true" Slot.Fill="1" Visibility="Collapsed">
+            <VBox Name="ko.pane1" Spacing="0">
+                <WrapBox Name="ko.head1" Spacing="6" Slot.Padding="8,5,8,4">
+                    <Label Name="ko.dot1" Text="●" Slot.VAlign="Center"/>
+                    <Label Name="ko.title1" Text="" TextSize="14" Slot.VAlign="Center"/>
+                    <Label Name="ko.status1" Class="dim" Text="" Slot.VAlign="Center"/>
+                    <Label Name="ko.cmd1" Class="mono" Text="" Slot.VAlign="Center"/>
+                    <ComboBox Name="ko.theme1" Tooltip="Terminal theme of this tab" Width="170"/>
+                    <Button Name="ko.restart1" Text="&#xf021; Restart" Tooltip="Restart the program (Ctrl+Shift+R)" OnClicked="ko.pane-restart:1"/>
+                    <Button Name="ko.toggle1" Text="Stop" OnClicked="ko.pane-toggle:1"/>
+                    <Button Text="&#xf065;" Tooltip="Maximize / restore (double-click a tab to rename it, drag it to reorder)" OnClicked="ko.pane-max:1"/>
+                    <Button Text="&#x22ef;" Tooltip="More: rename, edit, copy output, favorite..." OnClicked="ko.pane-more:1"/>
+                </WrapBox>
+                <Overlay Slot.Fill="1">
+                    <Custom Name="ko.term1" Clip="true"/>
+                    <VBox Name="ko.empty1" Spacing="8" Slot.HAlign="Center" Slot.VAlign="Center" Visibility="Collapsed">
+                        <Label Text="Empty pane" Slot.HAlign="Center"/>
+                        <Label Class="muted" Text="Click a tab above to show it here, or" Slot.HAlign="Center"/>
+                        <Button Text="+ New tab" Style="Primary" Tooltip="New tab in this pane (Ctrl+Shift+T)" OnClicked="ko.pane-new:1" Slot.HAlign="Center"/>
+                    </VBox>
+                </Overlay>
+                <HBox Name="ko.ended1" Spacing="8" Slot.Padding="8,6" Visibility="Collapsed">
+                    <Label Name="ko.ended-text1" Class="dim" Text="" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/>
+                    <Button Text="Restart" Style="Primary" OnClicked="ko.pane-restart:1"/>
+                    <Button Text="Close tab" Tooltip="Close tab (Ctrl+Shift+W) · Undo for a few seconds" OnClicked="ko.pane-close:1"/>
+                </HBox>
+            </VBox>
+        </Border>
+                </Splitter>
+            </Switcher>
+        </VBox>
+    </HBox>
+</Border>

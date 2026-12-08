@@ -1,0 +1,45 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "kind": "Ingress",
+   "metadata": {
+    "name": "shop",
+    "creationTimestamp": "2026-11-15T08:00:00Z",
+    "uid": "u-shop",
+    "namespace": "shop"
+   },
+   "spec": {
+    "ingressClassName": "nginx",
+    "rules": [
+     {
+      "host": "shop.example.com"
+     },
+     {
+      "host": "api.example.com"
+     }
+    ],
+    "tls": [
+     {
+      "hosts": [
+       "shop.example.com"
+      ]
+     }
+    ]
+   },
+   "status": {
+    "loadBalancer": {
+     "ingress": [
+      {
+       "ip": "172.18.0.10"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "metadata": {
+  "resourceVersion": ""
+ }
+}

@@ -1,0 +1,228 @@
+<!-- The Remote Access menu: a status summary, then the PCs (the setup wizard of a target PC and its package), the
+     Cloudflare tunnels, the OpenVPN servers and their clients, and the VNC / RDP viewer with saved connections.
+     src/views/access.rs fills it; its dialogs are built there. -->
+<Border Class="panel" Padding="12" Name="access.root">
+    <VBox Spacing="10">
+        <WrapBox Name="access.summary" Spacing="6"/>
+        <!-- below 700 px the tabs do not fit in a row: this dropdown picks them (src/views/responsive.rs) -->
+        <ComboBox Name="access.tabpick" Visibility="Collapsed"/>
+        <TabView Name="access.tabs" Slot.Fill="1">
+
+            <!-- 1. PCs: the list, the wizard, the generated package -->
+            <Switcher Slot.Title="PCs" Name="access.pcs.sw" Index="0">
+                <VBox Spacing="8">
+                    <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+                        <Button Text="&#xf067; New PC" Style="Primary" OnClicked="access.pc.new"/>
+                        <Button Text="&#xf021;" Style="Flat" Tooltip="Refresh" OnClicked="access.refresh"/>
+                        <HBox Name="access.pcs.sort" Slot.VAlign="Center"/>
+                        <Label Name="access.pcs.hint" Class="dim" Text="A target PC gets one setup script and a tutorial; once it answers, it is added to SSH and to VNC / RDP." Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <ScrollBox Slot.Fill="1"><VBox Name="access.pcs.list" Spacing="8" Slot.Padding="0,0,6,6"/></ScrollBox>
+                </VBox>
+
+                <ScrollBox>
+                    <VBox Spacing="12" Slot.Padding="0,8,8,12">
+                        <WrapBox Spacing="8">
+                            <Label Name="access.wiz.title" Text="New PC" TextSize="18" Slot.VAlign="Center"/>
+                            <Button Text="Cancel" Style="Flat" OnClicked="access.wiz.cancel"/>
+                        </WrapBox>
+                        <Border Class="card" Padding="12">
+                            <VBox Spacing="8">
+                                <Label Text="1. The PC" TextSize="15"/>
+                                <WrapBox Spacing="10">
+                                    <VBox Spacing="3" Width="230"><Label Class="dim" Text="Name"/><TextInput Name="access.wiz.name" Placeholder="Office PC"/></VBox>
+                                    <VBox Spacing="3" Width="230"><Label Class="dim" Text="Target OS"/><ComboBox Name="access.wiz.os" Items="Linux|Windows|macOS|Docker (any host)" Selected="0"/></VBox>
+                                    <VBox Spacing="3" Width="230"><Label Class="dim" Text="Desktop user (SSH login)"/><TextInput Name="access.wiz.user" Placeholder="rina"/></VBox>
+                                    <VBox Spacing="3" Width="230"><Label Class="dim" Text="LAN address (IP or name)"/><TextInput Name="access.wiz.host" Placeholder="192.168.1.20"/></VBox>
+                                </WrapBox>
+                                <Label Name="access.wiz.os.hint" Class="muted" Wrap="true" Text=""/>
+                            </VBox>
+                        </Border>
+                        <Border Class="card" Padding="12">
+                            <VBox Spacing="8">
+                                <Label Text="2. How it is reached" TextSize="15"/>
+                                <WrapBox Spacing="14">
+                                    <Checkbox Name="access.wiz.cf" Text="Cloudflare Tunnel" Checked="true"/>
+                                    <Checkbox Name="access.wiz.vpn" Text="OpenVPN client"/>
+                                    <Checkbox Name="access.wiz.lan" Text="LAN"/>
+                                </WrapBox>
+                                <VBox Name="access.wiz.cfbox" Spacing="6">
+                                    <WrapBox Spacing="10">
+                                        <VBox Spacing="3" Width="260"><Label Class="dim" Text="Domain (zone)"/><ComboBox Name="access.wiz.zone"/></VBox>
+                                        <VBox Spacing="3" Width="230"><Label Class="dim" Text="Domain (manual mode)"/><TextInput Name="access.wiz.domain" Placeholder="example.com"/></VBox>
+                                        <VBox Spacing="3" Width="260"><Label Class="dim" Text="Hostname style"/><ComboBox Name="access.wiz.naming" Items="Nested: ssh.office.example.com|Flat: office-ssh.example.com" Selected="0"/></VBox>
+                                    </WrapBox>
+                                    <Label Name="access.wiz.cf.hint" Class="muted" Wrap="true" Text=""/>
+                                    <WrapBox Spacing="10">
+                                        <VBox Spacing="3" Width="300"><Label Class="dim" Text="Access login: allowed e-mails (optional)"/><TextInput Name="access.wiz.emails" Placeholder="me@example.com, you@example.com"/></VBox>
+                                        <VBox Spacing="3" Width="200"><Label Class="dim" Text="or an e-mail domain"/><TextInput Name="access.wiz.emaildomain" Placeholder="example.com"/></VBox>
+                                        <Checkbox Name="access.wiz.otp" Text="One-time PIN by e-mail" Slot.VAlign="Bottom"/>
+                                    </WrapBox>
+                                </VBox>
+                                <VBox Name="access.wiz.vpnbox" Spacing="6" Visibility="Collapsed">
+                                    <WrapBox Spacing="10">
+                                        <VBox Spacing="3" Width="280"><Label Class="dim" Text="VPN server (OpenVPN tab)"/><ComboBox Name="access.wiz.vpnserver"/></VBox>
+                                        <VBox Spacing="3" Width="200"><Label Class="dim" Text="VPN username (second factor)"/><TextInput Name="access.wiz.vpnuser"/></VBox>
+                                        <VBox Spacing="3" Width="200"><Label Class="dim" Text="VPN password"/><TextInput Name="access.wiz.vpnpass" Password="true"/></VBox>
+                                    </WrapBox>
+                                    <Label Name="access.wiz.vpn.hint" Class="muted" Wrap="true" Text=""/>
+                                </VBox>
+                            </VBox>
+                        </Border>
+                        <Border Class="card" Padding="12">
+                            <VBox Spacing="8">
+                                <Label Text="3. Services" TextSize="15"/>
+                                <WrapBox Spacing="10">
+                                    <Checkbox Name="access.wiz.ssh" Text="SSH" Checked="true" Slot.VAlign="Bottom"/>
+                                    <VBox Spacing="3" Width="200"><Label Class="dim" Text="Remote desktop"/><ComboBox Name="access.wiz.desktop" Items="None|VNC (port 5900)|RDP (port 3389)" Selected="1"/></VBox>
+                                    <VBox Spacing="3" Width="220"><Label Class="dim" Text="Remote desktop password"/><TextInput Name="access.wiz.deskpw" Password="true"/></VBox>
+                                    <VBox Spacing="3" Width="200"><Label Class="dim" Text="Web ports"/><TextInput Name="access.wiz.web" Placeholder="3000, 8080"/></VBox>
+                                    <VBox Spacing="3" Width="220"><Label Class="dim" Text="Whole LAN (optional)"/><TextInput Name="access.wiz.subnet" Placeholder="192.168.1.0/24"/></VBox>
+                                </WrapBox>
+                                <Label Name="access.wiz.desk.hint" Class="muted" Wrap="true" Text=""/>
+                            </VBox>
+                        </Border>
+                        <WrapBox Spacing="8">
+                            <Button Name="access.wiz.go" Text="&#xf0e7; Generate" Style="Primary" OnClicked="access.wiz.generate"/>
+                            <Label Name="access.wiz.status" Class="dim" Wrap="true" Text="" Slot.VAlign="Center"/>
+                        </WrapBox>
+                    </VBox>
+                </ScrollBox>
+
+                <ScrollBox>
+                    <VBox Spacing="10" Slot.Padding="0,8,8,12">
+                        <WrapBox Spacing="8">
+                            <Label Name="access.res.title" Text="" TextSize="18" Slot.VAlign="Center"/>
+                            <Button Text="&#xf00c; Done" Style="Flat" OnClicked="access.res.done"/>
+                        </WrapBox>
+                        <Label Name="access.res.secrets" Class="bad" Wrap="true" Text=""/>
+                        <WrapBox Spacing="8">
+                            <Button Text="&#xf0c7; Save script…" OnClicked="access.res.script"/>
+                            <Button Text="&#xf1c6; Save package (.zip)…" Style="Primary" OnClicked="access.res.zip"/>
+                            <Checkbox Name="access.res.protect" Text="Protect with a passphrase" Slot.VAlign="Center"/>
+                            <TextInput Name="access.res.pass" Password="true" Placeholder="Passphrase" Width="180"/>
+                        </WrapBox>
+                        <Border Class="card" Padding="12">
+                            <VBox Spacing="8">
+                                <Label Text="Send it to the PC" TextSize="15"/>
+                                <WrapBox Spacing="8">
+                                    <Label Text="One-time link:" Class="dim" Slot.VAlign="Center"/>
+                                    <ComboBox Name="access.res.ttl" Items="10 min|1 hour|24 hours" Selected="1" Width="110"/>
+                                    <Button Text="&#xf0c1; On the LAN" OnClicked="access.res.link:lan"/>
+                                    <Button Text="&#xf0ac; Public (Cloudflare quick tunnel)" OnClicked="access.res.link:public"/>
+                                    <Button Name="access.res.stop" Text="&#xf04d; Stop the link" Class="danger" OnClicked="access.res.stoplink" Visibility="Collapsed"/>
+                                </WrapBox>
+                                <Label Name="access.res.link" Class="mono" Selectable="true" Wrap="true" Text=""/>
+                                <Label Name="access.res.linkstate" Class="dim" Wrap="true" Text=""/>
+                                <WrapBox Spacing="12">
+                                    <Custom Name="access.res.qr" Width="220" Height="220"/>
+                                    <VBox Spacing="6" Width="220">
+                                        <Label Class="muted" Wrap="true" Text="Scan the code with the phone or PC that receives the package. The link works once."/>
+                                        <Button Text="&#xf029; Save QR as PNG…" OnClicked="access.res.qrpng"/>
+                                        <Button Text="&#xf0c5; Copy the link" Style="Flat" OnClicked="access.res.copylink"/>
+                                    </VBox>
+                                </WrapBox>
+                            </VBox>
+                        </Border>
+                        <Border Class="card" Padding="12">
+                            <VBox Spacing="8">
+                                <WrapBox Spacing="8">
+                                    <Label Text="Connection check" TextSize="15" Slot.VAlign="Center"/>
+                                    <Button Name="access.res.check" Text="&#xf00c; Check connection" Style="Primary" OnClicked="access.res.check"/>
+                                </WrapBox>
+                                <Label Class="muted" Wrap="true" Text="Run it after the script ran on the PC. Each step gets ✓ or ✗ with what to do."/>
+                                <VBox Name="access.res.checks" Spacing="4"/>
+                            </VBox>
+                        </Border>
+                        <Label Text="Tutorial" TextSize="15"/>
+                        <Label Name="access.res.tutorial" Markdown="true" Selectable="true" Wrap="true" Text=""/>
+                        <Label Name="access.res.scriptname" Text="Script" TextSize="15"/>
+                        <TextEditor Name="access.res.scripttext" ReadOnly="true" LineNumbers="true" Height="360" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                    </VBox>
+                </ScrollBox>
+            </Switcher>
+
+            <!-- 2. Cloudflare Tunnel -->
+            <ScrollBox Slot.Title="Cloudflare Tunnel">
+                <VBox Spacing="10" Slot.Padding="0,8,8,12">
+                    <Border Class="card" Padding="12">
+                        <VBox Spacing="6">
+                            <WrapBox Spacing="8">
+                                <Label Text="API token" TextSize="15" Slot.VAlign="Center"/>
+                                <Label Name="access.cf.tokenstate" Class="dim" Text="" Slot.VAlign="Center"/>
+                                <Button Text="&#xf084; Set token…" OnClicked="access.cf.token"/>
+                                <Button Name="access.cf.tokenremove" Text="Remove" Style="Flat" Class="danger" OnClicked="access.cf.tokenremove"/>
+                            </WrapBox>
+                            <Label Class="muted" Wrap="true" Text="Create it at dash.cloudflare.com › My Profile › API Tokens › Create Custom Token, with these permissions:"/>
+                            <VBox Name="access.cf.perms" Spacing="2"/>
+                            <Label Class="muted" Wrap="true" Text="Without a token, use Manual config: Neximus writes config.yml and a script with cloudflared tunnel login / create / route / run."/>
+                            <WrapBox Spacing="10">
+                                <VBox Spacing="3" Width="260"><Label Class="dim" Text="Account"/><ComboBox Name="access.cf.account"/></VBox>
+                                <VBox Spacing="3" Width="260"><Label Class="dim" Text="Zone"/><ComboBox Name="access.cf.zone"/></VBox>
+                            </WrapBox>
+                        </VBox>
+                    </Border>
+                    <WrapBox Spacing="8">
+                        <Button Text="&#xf067; New tunnel" Style="Primary" OnClicked="access.cf.new"/>
+                        <Button Text="&#xf15c; Manual config…" OnClicked="access.cf.manual"/>
+                        <Button Name="access.cf.refresh" Text="&#xf021; Refresh" Style="Flat" Tooltip="Read the tunnels and their status again" OnClicked="access.cf.refresh"/>
+                        <HBox Name="access.cf.sort" Slot.VAlign="Center"/>
+                        <Label Name="access.cf.status" Class="dim" Wrap="true" Text="" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <VBox Name="access.cf.bulk"/>
+                    <VBox Name="access.cf.list" Spacing="8"/>
+                    <Label Name="access.cf.warp" Class="muted" Wrap="true" Text=""/>
+                </VBox>
+            </ScrollBox>
+
+            <!-- 3. OpenVPN -->
+            <ScrollBox Slot.Title="OpenVPN">
+                <VBox Spacing="10" Slot.Padding="0,8,8,12">
+                    <WrapBox Spacing="8">
+                        <Button Text="&#xf067; New VPN server" Style="Primary" OnClicked="access.vpn.new"/>
+                        <Button Text="&#xf021; Refresh" Style="Flat" OnClicked="access.refresh"/>
+                        <HBox Name="access.vpn.sort" Slot.VAlign="Center"/>
+                        <Label Name="access.vpn.local" Class="dim" Wrap="true" Text="" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <VBox Name="access.vpn.list" Spacing="8"/>
+                    <Border Name="access.vpn.logbox" Class="card" Padding="12" Visibility="Collapsed">
+                        <VBox Spacing="6">
+                            <WrapBox Spacing="8">
+                                <Label Name="access.vpn.logtitle" Text="Deploy" TextSize="15" Slot.VAlign="Center"/>
+                                <Button Name="access.vpn.run" Text="&#xf04b; Run" Style="Primary" OnClicked="access.vpn.run"/>
+                                <Button Text="Close" Style="Flat" OnClicked="access.vpn.logclose"/>
+                            </WrapBox>
+                            <VBox Name="access.vpn.steps" Spacing="3"/>
+                            <TextEditor Name="access.vpn.log" ReadOnly="true" Height="300" Font="fonts/JetBrainsMono-Regular.ttf" TextSize="12"/>
+                        </VBox>
+                    </Border>
+                    <Border Name="access.vpn.termbox" Class="card" Padding="8" Visibility="Collapsed">
+                        <VBox Spacing="6">
+                            <WrapBox Spacing="8">
+                                <Label Name="access.vpn.termtitle" Text="sudo openvpn" TextSize="15" Slot.VAlign="Center"/>
+                                <Button Text="&#xf04d; Stop" Class="danger" OnClicked="access.vpn.termstop"/>
+                            </WrapBox>
+                            <Custom Name="access.vpn.term" Clip="true" Height="260"/>
+                        </VBox>
+                    </Border>
+                </VBox>
+            </ScrollBox>
+
+            <!-- 4. VNC / RDP -->
+            <Splitter Slot.Title="VNC / RDP" Name="access.rv.split" MinPaneSize="160">
+                <VBox Spacing="8" Slot.Fill="0.32">
+                    <WrapBox Spacing="8" Slot.Padding="0,8,0,0">
+                        <Button Text="&#xf067; New connection" Style="Primary" OnClicked="access.conn.new"/>
+                        <HBox Name="access.conn.sort" Slot.VAlign="Center"/>
+                        <Label Name="access.rdp.state" Class="dim" Wrap="true" Text="" Slot.VAlign="Center"/>
+                    </WrapBox>
+                    <ScrollBox Slot.Fill="1"><VBox Name="access.conn.list" Spacing="6" Slot.Padding="0,0,6,6"/></ScrollBox>
+                </VBox>
+                <VBox Spacing="0" Slot.Fill="0.68">
+                    <TabView Name="access.rv.tabs" Slot.Fill="1"/>
+                    <Label Name="access.rv.empty" Class="muted" Wrap="true" TextAlign="Center" Text="Open a VNC connection: it shows here, in a tab. RDP opens FreeRDP in its own window." Slot.Padding="12"/>
+                </VBox>
+            </Splitter>
+        </TabView>
+    </VBox>
+</Border>

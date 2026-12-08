@@ -1,0 +1,63 @@
+<!-- The Redis & MongoDB menu: saved connections and their databases on the left (Redis: db0, db1, ...; MongoDB:
+     databases, then their collections), and the connection in use on the right in four tabs: Browser, Console,
+     Monitor, Import / Export. src/views/nosql.rs fills it; the tabs are built by src/nosql/ui/.
+     Below 700 px (src/views/responsive.rs) the connection list is a drawer over the whole width, and the tabs
+     become a dropdown. -->
+<Splitter Name="nosql.split" MinPaneSize="40">
+    <Border Name="nosql.sidebar" Class="panel" Padding="8" Slot.Fill="0.24" MinWidth="220">
+        <VBox Spacing="6">
+            <HBox Spacing="6">
+                <Label Text="Connections" TextSize="15" Slot.VAlign="Center"/>
+                <Label Name="nosql.count" Class="muted" Text="" Slot.VAlign="Center"/>
+                <Spacer Slot.Fill="1"/>
+                <Button Text="+ Connection" Style="Primary" Tooltip="Add a Redis or MongoDB connection" OnClicked="nosql.add"/>
+                <Button Name="nosql.side-close" Text="&#xf00d;" Style="Flat" Tooltip="Close the list" OnClicked="nosql.toggle-side" Visibility="Collapsed"/>
+            </HBox>
+            <TextInput Name="nosql.search" Placeholder="Filter connections, databases, collections..."/>
+            <WrapBox Name="nosql.sort" Spacing="4"/>
+            <TreeView Name="nosql.tree" Slot.Fill="1"/>
+            <Label Name="nosql.tree-empty" Class="muted" Wrap="true" Text="No connections yet. Click + Connection to add a Redis server (host and port, or a redis:// URL) or a MongoDB server (mongodb:// or mongodb+srv:// connection string)."/>
+            <WrapBox Name="nosql.conn-bar" Spacing="4">
+                <Button Name="nosql.connect-btn" Text="&#xf1e6; Connect" OnClicked="nosql.connect"/>
+                <Button Name="nosql.disconnect-btn" Text="Disconnect" OnClicked="nosql.disconnect"/>
+                <Button Text="&#xf040;" Style="Flat" Tooltip="Edit the connection" OnClicked="nosql.edit"/>
+                <Button Text="&#xf021;" Style="Flat" Tooltip="Reload the databases" OnClicked="nosql.reload"/>
+                <Button Text="&#xf1f8;" Style="Flat" Class="danger" Tooltip="Delete the connection" OnClicked="nosql.delete"/>
+            </WrapBox>
+            <Label Class="muted" Wrap="true" Text="Right-click a row for more. Double-click a connection to connect."/>
+        </VBox>
+    </Border>
+    <Border Name="nosql.main" Class="panel" Padding="0" Slot.Fill="0.76">
+        <VBox Spacing="0">
+            <WrapBox Spacing="6" Slot.Padding="8,6,8,2">
+                <Button Text="&#xf0c9;" Style="Flat" Tooltip="Show / hide the connections" OnClicked="nosql.toggle-side"/>
+                <Label Name="nosql.dot" Text="●" Slot.VAlign="Center"/>
+                <Label Name="nosql.title" Text="" TextSize="16" Slot.VAlign="Center"/>
+                <Label Name="nosql.kind" Class="tag" Text="" Slot.VAlign="Center"/>
+                <Label Name="nosql.env" Class="tag" Text="" Slot.VAlign="Center" Visibility="Collapsed"/>
+                <Label Name="nosql.status" Class="muted" Text="" Slot.VAlign="Center"/>
+            </WrapBox>
+            <ComboBox Name="nosql.tabpick" Visibility="Collapsed" Slot.Padding="8,4,8,0"/>
+            <Overlay Slot.Fill="1">
+                <TabView Name="nosql.tabs">
+                    <VBox Name="nosql.tab-browser" Slot.Title="Browser" Spacing="0"/>
+                    <VBox Name="nosql.tab-console" Slot.Title="Console" Spacing="0"/>
+                    <VBox Name="nosql.tab-monitor" Slot.Title="Monitor" Spacing="0"/>
+                    <VBox Name="nosql.tab-transfer" Slot.Title="Import / Export" Spacing="0"/>
+                </TabView>
+                <Border Name="nosql.cover" Class="panel" Padding="16">
+                    <VBox Spacing="10" Slot.HAlign="Center" Slot.VAlign="Center" MaxWidth="560">
+                        <Label Name="nosql.cover-title" Text="Redis &amp; MongoDB" TextSize="20" Slot.HAlign="Center"/>
+                        <Label Name="nosql.cover-text" Class="dim" Wrap="true" TextAlign="Center" Text=""/>
+                        <WrapBox Spacing="8" Slot.HAlign="Center">
+                            <Button Name="nosql.cover-connect" Text="&#xf1e6;  Connect" Style="Primary" OnClicked="nosql.connect"/>
+                            <Button Name="nosql.cover-add" Text="+ Connection" OnClicked="nosql.add"/>
+                            <Button Name="nosql.cover-side" Text="&#xf1c0;  Connections" OnClicked="nosql.toggle-side" Visibility="Collapsed"/>
+                        </WrapBox>
+                        <Label Class="muted" Wrap="true" TextAlign="Center" Text="Browse keys and documents, run commands and queries, watch the server, import and export. Connections can go through an SSH tunnel of a saved server, with TLS."/>
+                    </VBox>
+                </Border>
+            </Overlay>
+        </VBox>
+    </Border>
+</Splitter>
