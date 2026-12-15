@@ -11,7 +11,7 @@ use serde_json::Value;
 use ssh2::{CheckResult, HashType, KnownHostFileKind, Session};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
-use std::os::unix::net::UnixStream;
+use crate::os::posix::net::UnixStream;
 use std::path::PathBuf;
 use crate::os::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};

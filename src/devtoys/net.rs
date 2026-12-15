@@ -1,5 +1,6 @@
 //! Network tools (blocking: run them from a thread): TCP port check, TLS certificate, whois, public IP, HTTP headers,
 //! and the system ping / traceroute streamed line by line.
+use crate::os::posix::libc;
 use std::io::{BufRead, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

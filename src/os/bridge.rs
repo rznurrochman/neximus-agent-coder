@@ -3,11 +3,12 @@
 //! it does on the desktop: the terminal daemon, docker.sock, a database, an SSH server the server reaches.
 //!
 //! Without a link (the desktop, the server) the address is the server's own and nothing is bridged.
+use crate::os::posix::libc;
 use super::link::{self, Socket};
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
+use crate::os::posix::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -36,7 +37,7 @@ pub fn unix(path: &Path) -> PathBuf {
     h.write(key.as_bytes());
     let local = dir.join(format!("bridge-{:x}.sock", h.finish()));
     let _ = std::fs::remove_file(&local);
-    let Ok(listener) = std::os::unix::net::UnixListener::bind(&local) else { return path.to_path_buf() };
+    let Ok(listener) = crate::os::posix::net::UnixListener::bind(&local) else { return path.to_path_buf() };
     let remote = format!("/ws/os/tunnel?unix={}", enc(&path.to_string_lossy()));
     std::thread::Builder::new()
         .name("nx-bridge".into())
@@ -91,8 +92,15 @@ pub fn tcp(host: &str, port: u16) -> (String, u16) {
 pub fn pump<S: Read + Write + AsRawFd>(mut local: S, mut ws: Socket) {
     let ws_fd = ws.get_ref().raw_fd();
     let local_fd = local.as_raw_fd();
+    #[cfg(unix)]
     unsafe {
         libc::fcntl(local_fd, libc::F_SETFL, libc::fcntl(local_fd, libc::F_GETFL) | libc::O_NONBLOCK);
+    }
+    // (Windows: the local side is a socket)
+    #[cfg(windows)]
+    unsafe {
+        let mut on = 1u32;
+        windows_sys::Win32::Networking::WinSock::ioctlsocket(local_fd as usize, windows_sys::Win32::Networking::WinSock::FIONBIO, &mut on);
     }
     let _ = ws.get_ref().set_nonblocking(true);
     let mut buf = vec![0u8; 64 * 1024];

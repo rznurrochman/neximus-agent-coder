@@ -436,9 +436,7 @@ pub fn handshake<S: Read + Write>(s: &mut S, creds: &Credentials, shared: bool) 
 
 /// Random bytes (/dev/urandom).
 fn random(buf: &mut [u8]) {
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        let _ = f.read_exact(buf);
-    }
+    let _ = crate::os::urandom(buf);
 }
 
 /// Apple Remote Desktop authentication (security type 30): the answer to the server's Diffie-Hellman parameters

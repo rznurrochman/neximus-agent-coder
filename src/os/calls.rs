@@ -4,6 +4,7 @@
 //! server for the phone.
 //!
 //! Each entry takes and returns JSON. Keep them coarse: one call per thing the user does, not one per file.
+use crate::os::posix::libc;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;

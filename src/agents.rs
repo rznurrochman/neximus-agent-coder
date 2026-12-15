@@ -41,6 +41,7 @@ pub struct Shell {
     pub exe: &'static str,
 }
 
+#[cfg(not(windows))]
 pub const SHELLS: &[Shell] = &[
     Shell { key: "bash", label: "Bash", exe: "bash" },
     Shell { key: "zsh", label: "Zsh", exe: "zsh" },
@@ -49,6 +50,19 @@ pub const SHELLS: &[Shell] = &[
     Shell { key: "pwsh", label: "PowerShell 7 (pwsh)", exe: "pwsh" },
 ];
 
+/// Windows: its own shells first (Windows PowerShell is always there), then Git Bash's bash when it is installed.
+#[cfg(windows)]
+pub const SHELLS: &[Shell] = &[
+    Shell { key: "powershell", label: "Windows PowerShell", exe: "powershell" },
+    Shell { key: "pwsh", label: "PowerShell 7 (pwsh)", exe: "pwsh" },
+    Shell { key: "cmd", label: "Command Prompt (cmd)", exe: "cmd" },
+    Shell { key: "bash", label: "Bash (Git Bash)", exe: "bash" },
+];
+
+/// The shell of Settings when none was chosen: bash; Windows PowerShell on Windows.
+pub const DEFAULT_SHELL: &str = if cfg!(windows) { "powershell" } else { "bash" };
+
+#[cfg(not(windows))]
 pub fn which(name: &str) -> Option<String> {
     if name.contains('/') {
         return Path::new(name).nx_exists().then(|| name.to_string());
@@ -57,6 +71,27 @@ pub fn which(name: &str) -> Option<String> {
     let extra = [home().join(".local/bin"), home().join(".cargo/bin"), home().join(".bun/bin"), home().join(".npm-global/bin")];
     let candidates: Vec<std::path::PathBuf> = path.split(':').filter(|d| !d.is_empty()).map(std::path::PathBuf::from).chain(extra).map(|d| d.join(name)).collect();
     crate::os::first_file(&candidates, true).map(|p| p.to_string_lossy().into_owned())
+}
+
+/// A program along PATH (";"-separated) with the extensions of PATHEXT (.COM, .EXE, .BAT, .CMD...), as cmd finds it.
+#[cfg(windows)]
+pub fn which(name: &str) -> Option<String> {
+    if name.contains('/') || name.contains('\\') {
+        return Path::new(name).nx_exists().then(|| name.to_string());
+    }
+    let exts: Vec<String> = std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".into()).split(';').filter(|e| !e.is_empty()).map(|e| e.to_ascii_lowercase()).collect();
+    let has_ext = Path::new(name).extension().is_some_and(|e| exts.contains(&format!(".{}", e.to_string_lossy().to_ascii_lowercase())));
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let extra = [home().join(".cargo\\bin"), home().join(".bun\\bin"), home().join("AppData\\Roaming\\npm")];
+    let candidates: Vec<std::path::PathBuf> = std::env::split_paths(&path)
+        .filter(|d| !d.as_os_str().is_empty())
+        .chain(extra)
+        .flat_map(|d| {
+            let plain = has_ext.then(|| d.join(name));
+            plain.into_iter().chain(exts.iter().map(move |e| d.join(format!("{name}{e}"))))
+        })
+        .collect();
+    crate::os::first_file(&candidates, false).map(|p| p.to_string_lossy().into_owned())
 }
 
 /// An agent as saved (the JSON of the Electron app, kept whole so nothing it holds is lost when saved again).
@@ -195,7 +230,7 @@ impl Manager {
         if !Path::new(&folder).nx_is_dir() {
             return Err(format!("Folder does not exist: {folder}"));
         }
-        let settings_shell = store.setting("defaultShell").and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| "bash".into());
+        let settings_shell = store.setting("defaultShell").and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| DEFAULT_SHELL.into());
         let key = if SHELLS.iter().any(|s| s.key == agent.shell()) { agent.shell() } else { settings_shell };
         let shell = SHELLS.iter().find(|s| s.key == key).unwrap_or(&SHELLS[0]);
         let exe = which(shell.exe).ok_or(format!("{} was not found on this machine. Choose another shell in Settings or on the agent.", shell.label))?;
@@ -247,6 +282,7 @@ impl Manager {
             "zsh" => if command.is_empty() { vec!["-l".into(), "-i".into()] } else { vec!["-l".into(), "-i".into(), "-c".into(), format!("{line}exec zsh -i")] },
             "fish" => if command.is_empty() { vec!["-l".into(), "-i".into()] } else { vec!["-l".into(), "-i".into(), "-c".into(), format!("{run_line}; exec fish -i")] },
             "sh" => if command.is_empty() { vec![] } else { vec!["-c".into(), format!("{line}exec sh")] },
+            "cmd" => if command.is_empty() { vec![] } else { vec!["/K".into(), run_line.clone()] },
             _ => if command.is_empty() { vec!["-NoLogo".into(), "-NoExit".into()] } else { vec!["-NoLogo".into(), "-NoExit".into(), "-Command".into(), run_line.clone()] },
         };
         let (program, args) = match agent.run_as().as_str() {
@@ -333,10 +369,7 @@ pub fn new_agent(name: &str, folder: &str, kind: &str) -> Value {
 
 pub fn uuid() -> String {
     let mut b = [0u8; 16];
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        use std::io::Read;
-        let _ = f.read_exact(&mut b);
-    }
+    let _ = crate::os::urandom(&mut b);
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
@@ -435,7 +468,7 @@ pub fn iso(ms: i64) -> String {
 /// A terminal tab of an agent (besides its CLI): the agent's shell, login + interactive, in `dir`, with the same
 /// prompt and NEXIMUS_* variables as the agent's CLI.
 pub fn shell_launch(store: &Store, agent: &Agent, dir: &str) -> Result<Launch, String> {
-    let settings_shell = store.setting("defaultShell").and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| "bash".into());
+    let settings_shell = store.setting("defaultShell").and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| DEFAULT_SHELL.into());
     let key = if SHELLS.iter().any(|s| s.key == agent.shell()) { agent.shell() } else { settings_shell };
     let shell = SHELLS.iter().find(|s| s.key == key).unwrap_or(&SHELLS[0]);
     let exe = which(shell.exe).ok_or(format!("{} was not found on this machine.", shell.label))?;
@@ -459,7 +492,7 @@ pub fn shell_launch(store: &Store, agent: &Agent, dir: &str) -> Result<Launch, S
     let args: Vec<String> = match shell.key {
         "bash" if use_rc => vec!["--rcfile".into(), rcfile.to_string_lossy().into_owned(), "-i".into()],
         "bash" | "zsh" | "fish" => vec!["-l".into(), "-i".into()],
-        "pwsh" => vec!["-NoLogo".into()],
+        "pwsh" | "powershell" => vec!["-NoLogo".into()],
         _ => vec![],
     };
     let mut launch = Launch { program: exe, args, cwd: dir.to_string(), env, banner: String::new() };

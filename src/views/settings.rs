@@ -303,7 +303,7 @@ pub fn apply_terminal_settings() {
 // ---------- shell, terminal, prompt ----------
 
 fn load_form() {
-    let shell = setting_str("defaultShell", "bash");
+    let shell = setting_str("defaultShell", crate::agents::DEFAULT_SHELL);
     let shells = clis::detect_shells();
     let list = w("set.shells");
     ui::clear(list);
@@ -476,7 +476,7 @@ fn preview() {
 }
 
 fn save() {
-    let shell = radio_value("set.shell:", &crate::agents::SHELLS.iter().map(|s| s.key).collect::<Vec<_>>()).unwrap_or_else(|| setting_str("defaultShell", "bash"));
+    let shell = radio_value("set.shell:", &crate::agents::SHELLS.iter().map(|s| s.key).collect::<Vec<_>>()).unwrap_or_else(|| setting_str("defaultShell", crate::agents::DEFAULT_SHELL));
     let prompt = radio_value("set.prompt:", &PROMPTS.iter().map(|p| p.0).collect::<Vec<_>>()).unwrap_or_else(|| setting_str("promptStyle", "neximus"));
     let size = chosen_size();
     if !(8..=32).contains(&size) {

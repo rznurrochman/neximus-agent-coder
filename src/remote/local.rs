@@ -1,9 +1,10 @@
 //! This machine's side of the Files menu (legacy/server/files.js listLocal, localChmod, ..., trashLinux): folders,
 //! names, permissions, the desktop's Trash, and the same as root through sudo.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::fs::Entry;
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use crate::os::posix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 pub fn local_path(p: &str) -> Result<PathBuf, String> {
@@ -138,7 +139,7 @@ fn home_trash() -> PathBuf {
 
 /// Reserves a name in the trash by making its .trashinfo first (exclusively).
 fn reserve(trash: &Path, name: &str, original: &str) -> Result<String, String> {
-    use std::os::unix::fs::DirBuilderExt;
+    use crate::os::posix::fs::DirBuilderExt;
     for sub in ["files", "info"] {
         crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(trash.join(sub)).map_err(|e| e.to_string())?;
     }
@@ -183,7 +184,7 @@ fn move_to(trash: &Path, p: &Path, original: &str, copy: bool) -> Result<(), std
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     let m = crate::os::fs::symlink_metadata(from)?;
     if m.file_type().is_symlink() {
-        std::os::unix::fs::symlink(crate::os::fs::read_link(from)?, to)
+        crate::os::posix::fs::symlink(crate::os::fs::read_link(from)?, to)
     } else if m.nx_is_dir() {
         crate::os::fs::create_dir_all(to)?;
         for e in crate::os::fs::read_dir(from)? {

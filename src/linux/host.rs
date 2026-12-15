@@ -2,6 +2,7 @@
 //! run in a local sh, root through crate::sudo) or a saved SSH server (one connection shared by Services, Cron Jobs
 //! and Monitor; root through `sudo -S` with the server's saved password, or one typed in the app and kept in memory).
 //! Everything here blocks: call it off the UI thread.
+use crate::os::posix::libc;
 use super::shq;
 use super::ssh::{self, Conn, ConnectError, HostKey, Server};
 use parking_lot::Mutex;
@@ -169,6 +170,10 @@ pub fn connect(id: &str, target: Target, trust: Option<String>) -> Result<(Arc<H
 const PROBE: &str = "echo \"os=$(uname -s)\"; echo \"uid=$(id -u)\"; echo \"user=$(id -un)\"; echo \"home=$HOME\"; echo \"host=$(hostname 2>/dev/null)\"; echo \"tz=$(date +%z)\"; echo \"zone=$(date +%Z)\"; echo \"distro=$( (. /etc/os-release 2>/dev/null && echo \"$PRETTY_NAME\") )\"; command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ] && echo systemd=1; command -v crontab >/dev/null 2>&1 && echo crontab=1; command -v sudo >/dev/null 2>&1 && echo hassudo=1; command -v base64 >/dev/null 2>&1 && echo base64=1";
 
 fn open(target: Target, trust: Option<String>) -> Result<(Host, Option<String>)> {
+    #[cfg(windows)]
+    if matches!(target, Target::Local) {
+        return Err(Error::Msg(crate::os::not_on_windows("Services, Cron Jobs and Monitor")));
+    }
     let (mut host, trusted) = match target {
         Target::Local => (
             Host { name: "This machine".into(), info: Info::default(), conn: None, password: String::new(), sudo_password: Mutex::new(String::new()), last_used: Mutex::new(super::now_ms()) },
@@ -290,7 +295,7 @@ fn run_local(program: &str, args: &[&str], stdin: Option<&str>, timeout: Duratio
     };
     let out = out_t.join().unwrap_or_default();
     let err = err_t.join().unwrap_or_default();
-    use std::os::unix::process::ExitStatusExt;
+    use crate::os::posix::process::ExitStatusExt;
     let code = status.code().unwrap_or(if status.signal().is_some() { 128 } else { 1 });
     Ok(Output { code, stdout: String::from_utf8_lossy(&out).into_owned(), stderr: String::from_utf8_lossy(&err).into_owned() })
 }

@@ -7,6 +7,8 @@
 //! Settings > Phone. It listens on all addresses (the phone on the same Wi-Fi) or on 127.0.0.1 only (a Cloudflare
 //! Tunnel hostname pointing to http://localhost:PORT), and the desktop says when a phone pairs, connects or opens a
 //! terminal.
+#[cfg(unix)]
+use crate::os::posix::libc;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -132,7 +134,10 @@ pub fn on_request(device: &str, ip: &str, path: &str) {
 
 /// The addresses of this PC on its networks (IPv4, not loopback), for the QR: the default route's first.
 pub fn lan_addresses() -> Vec<String> {
+    #[cfg_attr(windows, allow(unused_mut))]
     let mut out: Vec<String> = crate::views::access::core::lan_ip().into_iter().collect();
+    // (Windows has no getifaddrs: the default route's address only, for now)
+    #[cfg(unix)]
     unsafe {
         let mut ifs: *mut libc::ifaddrs = std::ptr::null_mut();
         if libc::getifaddrs(&mut ifs) == 0 {

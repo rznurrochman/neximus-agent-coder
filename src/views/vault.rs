@@ -9,6 +9,7 @@
 //! Also here, for the other menus: the "From the Vault…" row of the login of an SSH server, a SQL connection and a
 //! Redis / MongoDB connection (`link_*`), and the dialog that asks the user when an agent wants a value through
 //! `nx-vault` (`on_request`, set up by `init` on the desktop only).
+use crate::os::posix::libc;
 use crate::app;
 use crate::rt;
 use crate::ui::{self, esc, find};
@@ -1466,7 +1467,7 @@ fn export_dialog() {
         };
         // readable by this user only
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         let written = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&path).and_then(|mut f| f.write_all(csv.as_bytes()));
         match written {
             Ok(()) => {

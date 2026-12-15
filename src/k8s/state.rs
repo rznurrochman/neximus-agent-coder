@@ -253,7 +253,7 @@ pub fn run_helm(args: Vec<String>, done: impl FnOnce(Result<String, String>) + '
 
 /// A private folder for the files handed to kubectl / helm (edited YAML, values): 0700, removed on quit.
 pub fn temp_dir() -> std::path::PathBuf {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     let d = std::env::temp_dir().join(format!("neximus-k8s-{}", std::process::id()));
     let _ = crate::os::fs::create_dir_all(&d);
     let _ = crate::os::fs::set_permissions(&d, crate::os::fs::Permissions::from_mode(0o700));
@@ -273,7 +273,7 @@ pub fn remove_stale_temp() {
 }
 
 pub fn write_temp(name: &str, text: &str) -> Result<String, String> {
-    use std::os::unix::fs::OpenOptionsExt;
+    use crate::os::posix::fs::OpenOptionsExt;
     let p = temp_dir().join(name);
     let mut f = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&p).map_err(|e| format!("Cannot write {}: {e}", p.display()))?;
     use std::io::Write;

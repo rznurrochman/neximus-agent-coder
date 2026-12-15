@@ -1,4 +1,4 @@
-//! Saved passwords: AES-256-GCM with the key in ~/.config/neximus/secret.key, the same format as the Electron app
+//! Saved passwords: AES-256-GCM with the key in ~/.config/neximus/secret.key (%APPDATA%\neximus on Windows), the same format as the Electron app
 //! (legacy/server/secrets.js): "nx1:" + base64(iv 12 | tag 16 | ciphertext). The key stays apart from the data.
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
@@ -11,16 +11,12 @@ fn key_file() -> PathBuf {
     if let Ok(f) = std::env::var("NEXIMUS_KEY_FILE") {
         return PathBuf::from(f);
     }
-    let base = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| crate::store::home().join(".config"));
-    base.join("neximus/secret.key")
+    crate::store::config_dir().join("secret.key")
 }
 
 fn random(n: usize) -> Vec<u8> {
     let mut b = vec![0u8; n];
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        use std::io::Read;
-        let _ = f.read_exact(&mut b);
-    }
+    let _ = crate::os::urandom(&mut b);
     b
 }
 
@@ -36,7 +32,7 @@ fn load_key(create: bool) -> Result<Vec<u8>, String> {
             Ok(key)
         }
         Err(_) if create => {
-            use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+            use crate::os::posix::fs::{DirBuilderExt, OpenOptionsExt};
             if let Some(dir) = file.parent() {
                 let _ = crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir);
             }

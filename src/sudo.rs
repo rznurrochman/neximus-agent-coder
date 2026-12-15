@@ -1,5 +1,6 @@
 //! Root on this machine, as legacy/server/local-sudo.ts: the sudo password is typed in the app, checked once and
 //! kept in memory only. sudo reads it from an askpass helper (never stdin), so stdin stays free for the program.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use parking_lot::Mutex;
@@ -60,7 +61,7 @@ pub fn forget() {
 /// first would be run by sudo with the password in its environment. One that is not exactly ours is replaced.
 pub fn askpass() -> std::path::PathBuf {
     use std::io::Write;
-    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    use crate::os::posix::fs::{MetadataExt, OpenOptionsExt};
     const SCRIPT: &str = "#!/bin/sh\nprintf '%s\\n' \"$NEXIMUS_SUDO_PASSWORD\"\n";
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|d| d.nx_is_dir()).unwrap_or_else(|| crate::store::home().join(".cache/neximus"));
     let _ = crate::os::fs::create_dir_all(&dir);

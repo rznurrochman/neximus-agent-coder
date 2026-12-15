@@ -159,7 +159,7 @@ fn move_folder(from: &str, to: &str) -> Result<(), String> {
 
 /// A new projects folder: readable by its owner (the user Neximus runs as) only; root can read it anyway.
 fn make_folder(path: &str) -> Result<(), String> {
-    use std::os::unix::fs::DirBuilderExt;
+    use crate::os::posix::fs::DirBuilderExt;
     crate::os::fs::DirBuilder::new().recursive(true).mode(0o750).create(path).map_err(|e| {
         if e.kind() == std::io::ErrorKind::PermissionDenied {
             format!("Cannot make {path} (no permission). Make it as root, owned by the user Neximus runs as: sudo install -d -o $(whoami) -m 750 {path}")
@@ -324,7 +324,7 @@ mod tests {
         move_folder(&format!("{t}/b"), &format!("{t}/c/d/e")).unwrap();
         assert!(Path::new(&format!("{t}/c/d/e/p/f.txt")).nx_exists() && !Path::new(&format!("{t}/b")).nx_exists());
         make_folder(&format!("{t}/n/m")).unwrap();
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         assert_eq!(crate::os::fs::metadata(format!("{t}/n/m")).unwrap().permissions().mode() & 0o777, 0o750);
         let _ = crate::os::fs::remove_dir_all(&tmp);
     }

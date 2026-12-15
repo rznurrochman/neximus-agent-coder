@@ -296,7 +296,9 @@ pub async fn write_body(file: &std::path::Path, body: Body) -> Result<u64, Fail>
     use axum::body::HttpBody;
     use tokio::io::AsyncWriteExt;
     let mut opts = tokio::fs::OpenOptions::new();
-    opts.write(true).create_new(true).mode(0o600);
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    opts.mode(0o600);
     let mut f = opts.open(file).await.map_err(|e| Fail::bad(format!("Could not keep the upload: {e}")))?;
     let mut body = body;
     let mut n = 0u64;

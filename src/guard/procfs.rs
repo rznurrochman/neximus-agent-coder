@@ -1,5 +1,6 @@
 //! Readers of /proc and /sys for the guard. Every parser takes the text of the file, so the tests feed fixtures; the
 //! readers around them only open the file. Nothing here keeps state.
+use crate::os::posix::libc;
 use std::path::Path;
 
 /// The first line of /proc/stat (`cpu  user nice system idle iowait irq softirq steal ...`), in clock ticks.

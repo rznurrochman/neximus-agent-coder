@@ -4,6 +4,7 @@
 //! text encrypted), tags, Send / Paste into an agent's running CLI, todos from "- [ ]" lines, attachments, history
 //! (note_versions) and, for a note of an agent, a file in the agent's folder. The same panel can be built for one
 //! agent (`show_for_agent`) under another name prefix.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 #[path = "../notes/mod.rs"]

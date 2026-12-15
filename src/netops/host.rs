@@ -124,6 +124,10 @@ const PROBE: &[&str] = &[
 ];
 
 fn open(id: &str, server: Option<Server>, trust: Option<String>) -> R<(Live, Option<String>)> {
+    #[cfg(windows)]
+    if id == LOCAL {
+        return fail(crate::os::not_on_windows("Firewall, Proxy and Sites"));
+    }
     let (mut live, trusted, name) = if id == LOCAL {
         (Live { local: true, conn: None, info: Info::default(), password: String::new(), sudo_password: Mutex::new(String::new()), last_used: Mutex::new(Instant::now()), server: None }, None, "This machine".to_string())
     } else {

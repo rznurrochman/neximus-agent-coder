@@ -10,7 +10,7 @@ use crate::views::docker::containers::ssh::{self as dssh, ConnectError, Server, 
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Read, Write};
 use std::net::TcpStream;
-use std::os::unix::net::UnixStream;
+use crate::os::posix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -257,7 +257,7 @@ impl Host {
     pub fn mkdir_private(&self, path: &str) -> Result<(), String> {
         match self {
             Host::Local => {
-                use std::os::unix::fs::PermissionsExt;
+                use crate::os::posix::fs::PermissionsExt;
                 if let Some(parent) = Path::new(path).parent() {
                     crate::os::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
                     let _ = crate::os::fs::set_permissions(parent, crate::os::fs::Permissions::from_mode(0o700));

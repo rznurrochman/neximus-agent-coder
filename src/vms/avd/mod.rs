@@ -9,6 +9,7 @@
 //! names, serials and package paths are checked (`valid_*`) and passed as arguments.
 // the desktop and web UIs build on this API: parts of it are not called from the rest of the app yet
 #![allow(dead_code)]
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 pub mod adb;
@@ -202,7 +203,7 @@ pub fn parse_size_mb(v: &str, bare_unit: u8) -> Option<u64> {
 
 /// Disk use of a file or folder in bytes (allocated blocks: the emulator's images are sparse).
 pub fn disk_usage(p: &Path) -> u64 {
-    use std::os::unix::fs::MetadataExt;
+    use crate::os::posix::fs::MetadataExt;
     let Ok(m) = crate::os::fs::symlink_metadata(p) else { return 0 };
     if m.nx_is_dir() {
         crate::os::fs::read_dir(p).map(|rd| rd.flatten().map(|e| disk_usage(&e.path())).sum()).unwrap_or(0)

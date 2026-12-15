@@ -1,4 +1,5 @@
 //! The screens of the API menu (ui/api.xml): shared state and small helpers; each page has its own module.
+use crate::os::posix::libc;
 pub mod editor;
 pub mod loadtest;
 pub mod mocks;

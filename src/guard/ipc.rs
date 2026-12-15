@@ -1,11 +1,13 @@
 //! The guard's socket ($XDG_RUNTIME_DIR/neximus-guard.sock, only the user may open it): one JSON line in, one JSON
 //! line out, one request per connection. The app asks for the status every two seconds and sends the commands of the
 //! Guard tab (reload the settings, pause, resume, lower, kill).
+#[cfg(unix)]
+use crate::os::posix::libc;
 use super::engine::Engine;
 use parking_lot::Mutex;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
+use crate::os::posix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -41,7 +43,7 @@ pub fn serve(engine: Arc<Mutex<Engine>>) -> bool {
     }
     let _ = crate::os::fs::remove_file(&path);
     let Ok(listener) = UnixListener::bind(&path) else { return false };
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     let _ = crate::os::fs::set_permissions(&path, crate::os::fs::Permissions::from_mode(0o600));
     let _ = SHARED.set(engine.clone());
     std::thread::Builder::new()
@@ -70,8 +72,15 @@ pub fn serve(engine: Arc<Mutex<Engine>>) -> bool {
         .is_ok()
 }
 
+/// (Windows: the socket is in the user's own folder, which only the user can open)
+#[cfg(windows)]
+fn peer_uid(_s: &UnixStream) -> Option<u32> {
+    Some(super::procfs::uid())
+}
+
+#[cfg(unix)]
 fn peer_uid(s: &UnixStream) -> Option<u32> {
-    use std::os::unix::io::AsRawFd;
+    use crate::os::posix::io::AsRawFd;
     let mut cred: libc::ucred = unsafe { std::mem::zeroed() };
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     let r = unsafe { libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, &mut cred as *mut _ as *mut libc::c_void, &mut len) };

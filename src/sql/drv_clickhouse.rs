@@ -28,10 +28,7 @@ pub struct Clickhouse {
 /// A random hex id (query and session ids).
 pub(crate) fn random_id() -> String {
     let mut b = [0u8; 16];
-    let ok = crate::os::fs::File::open("/dev/urandom").and_then(|mut f| {
-        use std::io::Read;
-        f.read_exact(&mut b)
-    });
+    let ok = crate::os::urandom(&mut b);
     if ok.is_err() {
         let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         b = t.to_le_bytes();

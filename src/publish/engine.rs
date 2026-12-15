@@ -1,6 +1,7 @@
 //! The engine that runs flows (legacy/server/publish.js PublishManager): one thread per run, nodes one at a time
 //! along the wires, ✓ / ✗ ports, live logs, cancel; the run history in the `runs` table of the database; the
 //! Schedule and File change triggers while the app is open.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::flow::{self, as_text, now_ms, truthy};
@@ -2312,10 +2313,26 @@ const SCAN_ANYWAY: Duration = Duration::from_secs(60);
 /// seconds, for as long as the app is open, kept a core and the disk busy for nothing: with this the walk only
 /// happens after something changed.
 struct Notify {
+    #[cfg_attr(windows, allow(dead_code))]
     fd: i32,
     watched: HashSet<PathBuf>,
 }
 
+/// (no inotify on Windows: the folders are scanned every time; ReadDirectoryChangesW would be the notice there)
+#[cfg(windows)]
+impl Notify {
+    fn new() -> Option<Notify> {
+        None
+    }
+    fn watch(&mut self, _dirs: &[PathBuf]) -> Result<bool, ()> {
+        Err(())
+    }
+    fn changed(&mut self) -> bool {
+        true
+    }
+}
+
+#[cfg(unix)]
 impl Notify {
     fn new() -> Option<Notify> {
         let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
@@ -2325,7 +2342,7 @@ impl Notify {
     /// Watches the folders that are not watched yet: Ok(whether any was added). Err: the system's limit of watches
     /// is reached (the caller goes back to scanning every time).
     fn watch(&mut self, dirs: &[PathBuf]) -> Result<bool, ()> {
-        use std::os::unix::ffi::OsStrExt;
+        use crate::os::posix::ffi::OsStrExt;
         const MASK: u32 = libc::IN_CREATE | libc::IN_DELETE | libc::IN_MODIFY | libc::IN_CLOSE_WRITE | libc::IN_MOVED_FROM | libc::IN_MOVED_TO | libc::IN_ATTRIB | libc::IN_DELETE_SELF | libc::IN_MOVE_SELF;
         // a folder that is gone lost its watch: one of the same name made later is watched again
         let now: HashSet<&PathBuf> = dirs.iter().collect();
@@ -2359,6 +2376,7 @@ impl Notify {
     }
 }
 
+#[cfg(unix)]
 impl Drop for Notify {
     fn drop(&mut self) {
         unsafe { libc::close(self.fd) };

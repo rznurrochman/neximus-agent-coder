@@ -463,7 +463,7 @@ fn safe_path(root: &Path, rel: &str) -> Result<PathBuf, String> {
 fn write_file(path: &Path, v: &Value, private: bool) -> Result<(), String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(v.get("b64").and_then(Value::as_str).unwrap_or("")).map_err(|_| "A damaged file in the bundle.".to_string())?;
     if let Some(dir) = path.parent() {
-        use std::os::unix::fs::DirBuilderExt;
+        use crate::os::posix::fs::DirBuilderExt;
         crate::os::fs::DirBuilder::new().recursive(true).mode(if private { 0o700 } else { 0o755 }).create(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
     // a link there (an account layer pointing into the CLI's own folder) is replaced by the file, never followed
@@ -473,7 +473,7 @@ fn write_file(path: &Path, v: &Value, private: bool) -> Result<(), String> {
     let tmp = path.with_extension("nxsync-tmp");
     {
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         let mut f = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(if private { 0o600 } else { 0o644 }).open(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
         f.write_all(&bytes).map_err(|e| e.to_string())?;
     }

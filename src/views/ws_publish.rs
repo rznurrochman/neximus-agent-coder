@@ -962,7 +962,7 @@ fn dry_run() {
         .or_else(|| list.first())
         .cloned();
     let Some(start) = start else { return };
-    let env = engine::RunEnv { servers: mgr::servers(), default_shell: app::with(|a| a.setting_str("defaultShell", "bash")), dry: true };
+    let env = engine::RunEnv { servers: mgr::servers(), default_shell: app::with(|a| a.setting_str("defaultShell", crate::agents::DEFAULT_SHELL)), dry: true };
     let live = engine::spawn_run(&flow, &json!({"type": "dry-run"}), &start, env);
     let busy = crate::views::rowfx::busy(st(|s| s.preview.as_ref().map(|p| p.content).unwrap_or(R_INVALID_ID)), "pubagent.pv.test", "Testing…");
     let busy = std::cell::RefCell::new(Some(busy));

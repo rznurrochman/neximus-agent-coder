@@ -14,6 +14,7 @@
 //! `on_ui`. CPU / RAM come from `procs` (a sampler thread that runs only while someone looks). `tick()` (every two
 //! seconds) diffs the snapshots: what leaves Running goes to `history` (24 h, kept in a file) and a long job that
 //! ends is told (a desktop notification and the phones' "tasks" event).
+use crate::os::posix::libc;
 pub mod adhoc;
 pub mod history;
 pub mod procs;

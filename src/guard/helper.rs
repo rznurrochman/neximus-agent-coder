@@ -7,6 +7,7 @@
 //!
 //! This file is also the whole of the small `neximus-guard-helper` binary (src/guard/helper_bin.rs): it uses only
 //! std and libc.
+#[cfg(unix)]
 use std::ffi::CString;
 
 pub const MIN_VALUE: i32 = -900;
@@ -78,13 +79,16 @@ pub fn owned_by(status: &str, caller: u32) -> bool {
     uids.len() == 4 && uids.iter().all(|u| plain_digits(u, 10) == Some(caller as u64))
 }
 
+#[cfg(unix)]
 struct Fd(libc::c_int);
+#[cfg(unix)]
 impl Drop for Fd {
     fn drop(&mut self) {
         unsafe { libc::close(self.0) };
     }
 }
 
+#[cfg(unix)]
 fn open_at(dir: Option<&Fd>, path: &str, flags: libc::c_int) -> Result<Fd, i32> {
     let c = CString::new(path).map_err(|_| libc::EINVAL)?;
     let fd = unsafe {
@@ -100,6 +104,7 @@ fn open_at(dir: Option<&Fd>, path: &str, flags: libc::c_int) -> Result<Fd, i32> 
     }
 }
 
+#[cfg(unix)]
 fn read_fd(fd: &Fd) -> Option<String> {
     let mut buf = vec![0u8; 8192];
     let mut len = 0;
@@ -121,6 +126,7 @@ fn read_fd(fd: &Fd) -> Option<String> {
 }
 
 /// Does the request: checks the owner through the opened process, writes the value. Returns an exit code.
+#[cfg(unix)]
 pub fn apply(req: &Request, caller: u32) -> i32 {
     let gone = |e: i32| if e == libc::ENOENT || e == libc::ESRCH { EXIT_GONE } else { EXIT_FAILED };
     let dir = match open_at(None, &format!("/proc/{}", req.pid), libc::O_RDONLY | libc::O_DIRECTORY) {
@@ -155,6 +161,12 @@ pub fn apply(req: &Request, caller: u32) -> i32 {
     }
 }
 
+/// Windows has no pkexec and no oom_score_adj: the helper refuses.
+#[cfg(windows)]
+pub fn apply(_req: &Request, _caller: u32) -> i32 {
+    EXIT_FAILED
+}
+
 /// The helper as a program: root (through pkexec) only, the exact arguments only.
 pub fn main_with(args: &[String], pkexec_uid: Option<&str>, euid: u32) -> i32 {
     if euid != 0 {
@@ -179,7 +191,12 @@ pub fn main_with(args: &[String], pkexec_uid: Option<&str>, euid: u32) -> i32 {
 pub fn run() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let uid = std::env::var("PKEXEC_UID").ok();
-    main_with(&args, uid.as_deref(), unsafe { libc::geteuid() })
+    #[cfg(unix)]
+    let euid = unsafe { libc::geteuid() };
+    // (Windows: never root, so the helper says it must run through pkexec)
+    #[cfg(windows)]
+    let euid = 1;
+    main_with(&args, uid.as_deref(), euid)
 }
 
 #[cfg(test)]
@@ -258,6 +275,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn apply_checks_the_owner_of_a_real_process() {
         // as an ordinary user: our own process passes the owner check and the write of our own value works (raising
         // is allowed without root); pid 1 (root's) is refused before anything is written

@@ -5,6 +5,7 @@
 //! scripts.rs holds the shell parts (installers that resolve the latest LTS / stable at run time, the shell profile
 //! block); php.rs maps the PHP extensions per distro; policy.rs says whether a found version is older than the LTS;
 //! json.rs is what the desktop and web pages read.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::distro::{Distro, Family, Gpu};

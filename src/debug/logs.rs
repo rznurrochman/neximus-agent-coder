@@ -2,6 +2,7 @@
 //! the level of a line guessed from its text, the time of a line read from its text (ISO 8601, RFC 3339, syslog),
 //! the filters (levels, text or regular expression, hidden sources), and the parsers of `journalctl -o json`,
 //! `docker logs --timestamps` and asciicast recordings.
+use crate::os::posix::libc;
 use regex::Regex;
 use serde_json::Value;
 use std::collections::VecDeque;

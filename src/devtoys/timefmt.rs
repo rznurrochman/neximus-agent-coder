@@ -1,6 +1,7 @@
 //! Dates: civil date math (UTC), the local time of the machine (libc), other time zones (the system `date`), ISO 8601
 //! parsing, and the timestamp <-> date tool.
 
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {

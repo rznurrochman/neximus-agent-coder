@@ -3,6 +3,7 @@
 //! tree when memory is critical and resumes the paused ones oldest first when it is safe again, tells the user
 //! (notifications) and logs what happened (the `guard_events` collection). It runs in the terminal daemon, so it
 //! keeps working with the window closed; the app asks it for its state over a socket (ipc.rs).
+use crate::os::posix::libc;
 use super::config::{Config, AGENT_CLIS};
 use super::levels::{Decision, Gate, Level, Reading};
 use super::{act, cgroup, install, procfs, rules, tree};

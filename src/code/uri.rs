@@ -36,7 +36,7 @@ pub fn to_path(uri: &str) -> Option<PathBuf> {
         out.push(bytes[i]);
         i += 1;
     }
-    use std::os::unix::ffi::OsStringExt;
+    use crate::os::posix::ffi::OsStringExt;
     Some(PathBuf::from(std::ffi::OsString::from_vec(out)))
 }
 

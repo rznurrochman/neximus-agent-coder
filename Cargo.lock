@@ -1534,6 +1534,7 @@ dependencies = [
  "toml",
  "tungstenite 0.30.0",
  "walkdir 3.0.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

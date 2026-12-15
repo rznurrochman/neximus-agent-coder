@@ -156,7 +156,7 @@ fn plan_zip(root: &Path, paths: &[String]) -> Res<(Vec<Item>, String)> {
 }
 
 fn mode_of(m: &crate::os::fs::Metadata) -> u32 {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     m.permissions().mode()
 }
 
@@ -957,7 +957,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("proj/node_modules/x")).unwrap();
         std::fs::write(dir.join("proj/src/a.txt"), "a").unwrap();
         std::fs::write(dir.join("proj/node_modules/x/b.txt"), "b").unwrap();
-        std::os::unix::fs::symlink("/etc/hostname", dir.join("proj/out-link")).unwrap();
+        crate::os::posix::fs::symlink("/etc/hostname", dir.join("proj/out-link")).unwrap();
         let root = std::fs::canonicalize(&dir).unwrap();
         let (items, name) = plan_zip(&root, &["proj".into()]).ok().unwrap();
         assert_eq!(name, "proj.zip");

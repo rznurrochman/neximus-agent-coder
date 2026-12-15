@@ -18,7 +18,7 @@ fn read<T: for<'de> Deserialize<'de> + Default>(name: &str) -> T {
 }
 
 fn write<T: Serialize>(name: &str, value: &T) -> Result<(), String> {
-    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+    use crate::os::posix::fs::{DirBuilderExt, OpenOptionsExt};
     let d = dir();
     let _ = crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(&d);
     let tmp = d.join(format!(".{name}.tmp"));

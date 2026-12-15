@@ -7,6 +7,7 @@
 //! What only makes sense on a desktop (open a file in a program of the machine, show it in the file manager, a
 //! desktop terminal, VS Code) has a web answer: a clear message that names what to use instead, or a code-server
 //! link for VS Code.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use crate::server::{on_ui, ApiError};
@@ -423,7 +424,7 @@ async fn move_entry(UrlPath(id): UrlPath<String>, Json(b): Json<Value>) -> Res<J
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     let meta = crate::os::fs::symlink_metadata(from)?;
     if meta.file_type().is_symlink() {
-        std::os::unix::fs::symlink(crate::os::fs::read_link(from)?, to)
+        crate::os::posix::fs::symlink(crate::os::fs::read_link(from)?, to)
     } else if meta.nx_is_dir() {
         crate::os::fs::create_dir(to)?;
         for e in crate::os::fs::read_dir(from)? {
@@ -648,7 +649,7 @@ async fn paste_image(UrlPath(id): UrlPath<String>, Query(q): Query<HashMap<Strin
             std::fs::create_dir_all(&dir).map_err(|e| fs_error(&e, "the cache folder"))?;
             #[cfg(unix)]
             {
-                use std::os::unix::fs::PermissionsExt;
+                use crate::os::posix::fs::PermissionsExt;
                 let _ = std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700));
             }
             dir.join(&name)
@@ -1055,10 +1056,25 @@ const MAX_WATCHES: usize = 4000;
 /// inotify on the agent's folder: every folder but the inside of the heavy ones (their top is watched, so a new or
 /// removed entry there still shows), and the top of .git (HEAD, index: "git status may have changed").
 struct Watcher {
-    fd: i32,
+    fd: crate::os::posix::fd::RawFd,
     dirs: HashMap<i32, String>,
 }
 
+/// (no inotify on Windows: the page polls; ReadDirectoryChangesW would be the watcher there)
+#[cfg(windows)]
+impl Watcher {
+    fn new() -> Option<Watcher> {
+        None
+    }
+    fn add(&mut self, _root: &Path, _rel: &str) -> Result<(), ()> {
+        Err(())
+    }
+    fn read(&mut self, _root: &Path) -> Result<Vec<String>, ()> {
+        Err(())
+    }
+}
+
+#[cfg(unix)]
 impl Watcher {
     fn new() -> Option<Watcher> {
         let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
@@ -1068,7 +1084,7 @@ impl Watcher {
     /// Watches `rel` (and, unless it is a heavy folder or .git, the folders in it). Err: too many folders, or the
     /// system's limit of watches is reached.
     fn add(&mut self, root: &Path, rel: &str) -> Result<(), ()> {
-        use std::os::unix::ffi::OsStrExt;
+        use crate::os::posix::ffi::OsStrExt;
         const MASK: u32 = libc::IN_CREATE | libc::IN_DELETE | libc::IN_MODIFY | libc::IN_CLOSE_WRITE | libc::IN_MOVED_FROM | libc::IN_MOVED_TO | libc::IN_ATTRIB | libc::IN_ONLYDIR;
         if self.dirs.len() >= MAX_WATCHES {
             return Err(());
@@ -1142,6 +1158,7 @@ impl Watcher {
     }
 }
 
+#[cfg(unix)]
 impl Drop for Watcher {
     fn drop(&mut self) {
         unsafe { libc::close(self.fd) };
@@ -1538,7 +1555,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nx-afiles-{}", std::process::id()));
         let _ = crate::os::fs::remove_dir_all(&dir);
         crate::os::fs::create_dir_all(dir.join("root/sub")).unwrap();
-        std::os::unix::fs::symlink("/etc", dir.join("root/out")).unwrap();
+        crate::os::posix::fs::symlink("/etc", dir.join("root/out")).unwrap();
         let root = crate::os::fs::canonicalize(dir.join("root")).unwrap();
         assert!(resolve_in(&root, "sub", true).is_ok());
         assert!(resolve_in(&root, "out", true).is_err());

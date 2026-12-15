@@ -2,6 +2,7 @@
 //! processes behind them, the project's tasks (test / build...) run in a terminal with their history, an HTTP client
 //! with saved requests and .env variables, and the .env files with an encrypted vault. New in the native app (the
 //! Electron app had none of it). Logic without widgets is in src/tools/.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 #[path = "../tools/mod.rs"]
@@ -1303,7 +1304,7 @@ fn edit_env(f: impl FnOnce(&mut env::EnvFile)) -> bool {
         crate::os::fs::write(&path, &text)
     } else {
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path).and_then(|mut h| h.write_all(text.as_bytes()))
     };
     if let Err(e) = r {
@@ -1499,7 +1500,7 @@ fn new_env_file() {
     }
     let path = Path::new(&f).join(&name);
     if !path.nx_exists() {
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         if let Err(e) = crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path) {
             return ui::alert(app::window(), "Not created", &format!("{}: {e}", path.display()));
         }

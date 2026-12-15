@@ -2,6 +2,7 @@
 //! the system's own `git` in a repository (as the user the repository belongs to: an agent's "Run as") and reads
 //! what it prints: the status, branches, tags, remotes and stashes, the log, commits, diffs, file history and blame.
 //! Everything here blocks: the views call it from a thread and hand the result back with `rt::post`.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 pub mod bulk;
@@ -1563,7 +1564,7 @@ pub fn rebase_interactive(t: &Target, base: Option<&str>, steps: &[RebaseStep]) 
     }
     let tmp = std::env::temp_dir().join(format!("neximus-rebase-{}-{:x}", std::process::id(), rand_u64()));
     crate::os::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     let _ = crate::os::fs::set_permissions(&tmp, crate::os::fs::Permissions::from_mode(0o755));
     let result = (|| {
         let (lines, files) = rebase_todo(steps, &|n| tmp.join(format!("msg-{n}.txt")).to_string_lossy().into_owned())?;
@@ -1590,9 +1591,7 @@ pub fn rebase_interactive(t: &Target, base: Option<&str>, steps: &[RebaseStep]) 
 
 fn rand_u64() -> u64 {
     let mut b = [0u8; 8];
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        let _ = f.read_exact(&mut b);
-    }
+    let _ = crate::os::urandom(&mut b);
     u64::from_le_bytes(b)
 }
 

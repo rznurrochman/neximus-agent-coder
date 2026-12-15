@@ -1413,7 +1413,7 @@ fn tar_header(name: &str, size: u64, mode: u32, mtime: u64, kind: u8) -> Vec<u8>
 
 /// A reader of the tar (gzipped when this machine has gzip) of `entries`; `sent` counts the file bytes read.
 fn tar_reader(entries: Vec<Entry>, sent: std::sync::Arc<std::sync::atomic::AtomicU64>) -> R<Box<dyn Read + Send>> {
-    let (mut w, r) = std::os::unix::net::UnixStream::pair().map_err(|e| err(e.to_string()))?;
+    let (mut w, r) = crate::os::posix::net::UnixStream::pair().map_err(|e| err(e.to_string()))?;
     std::thread::spawn(move || {
         use std::io::Write;
         for e in entries {
@@ -1453,7 +1453,19 @@ fn tar_reader(entries: Vec<Entry>, sent: std::sync::Arc<std::sync::atomic::Atomi
     if crate::agents::which("gzip").is_none() {
         return Ok(Box::new(r));
     }
-    let mut child = crate::os::process::Command::new("gzip").args(["-6", "-c"]).stdin(crate::os::process::Stdio::from(std::os::fd::OwnedFd::from(r))).stdout(crate::os::process::Stdio::piped()).stderr(crate::os::process::Stdio::null()).spawn().map_err(|e| err(e.to_string()))?;
+    #[cfg(unix)]
+    let stdin = crate::os::process::Stdio::from(crate::os::posix::fd::OwnedFd::from(r));
+    // (Windows: a socket cannot be a program's stdin; a thread carries the bytes)
+    #[cfg(windows)]
+    let stdin = crate::os::process::Stdio::piped();
+    let mut child = crate::os::process::Command::new("gzip").args(["-6", "-c"]).stdin(stdin).stdout(crate::os::process::Stdio::piped()).stderr(crate::os::process::Stdio::null()).spawn().map_err(|e| err(e.to_string()))?;
+    #[cfg(windows)]
+    if let Some(mut to) = child.stdin.take() {
+        let mut r = r;
+        std::thread::spawn(move || {
+            let _ = std::io::copy(&mut r, &mut to);
+        });
+    }
     let out = child.stdout.take().unwrap();
     std::thread::spawn(move || {
         let _ = child.wait();

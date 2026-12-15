@@ -514,7 +514,7 @@ fn zip_writer() {
         let out = Command::new("unzip").arg("-o").arg("-q").arg(&f).arg("-d").arg(d.join("x")).output().unwrap();
         assert!(out.status.success());
         assert_eq!(crate::os::fs::read_to_string(d.join("x/README.md")).unwrap(), big);
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         assert_eq!(crate::os::fs::metadata(d.join("x/setup.sh")).unwrap().permissions().mode() & 0o777, 0o755);
     } else {
         eprintln!("unzip missing: ZIP checked by names only");
@@ -642,7 +642,7 @@ fn nmcli_and_freerdp_args_keep_passwords_out() {
     assert_eq!(nm::passwd_file("s3cret"), "vpn.secrets.password:s3cret\n");
     let d = tmp("nm");
     let f = nm::write_passwd_file(&d, "s3cret").unwrap();
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     assert_eq!(crate::os::fs::metadata(&f).unwrap().permissions().mode() & 0o777, 0o600);
     let _ = crate::os::fs::remove_dir_all(d);
     assert!(nm::is_active("Wired\noffice-pc\n", "office-pc"));

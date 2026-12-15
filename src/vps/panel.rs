@@ -686,7 +686,7 @@ fn export_as(kind: &str) {
 /// Writes a file readable by this user only (it may hold passwords).
 fn write_private(path: &str, text: &str, exec: bool) -> Result<(), String> {
     use std::io::Write;
-    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    use crate::os::posix::fs::{OpenOptionsExt, PermissionsExt};
     let mut f = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path).map_err(|e| format!("{path}: {e}"))?;
     f.write_all(text.as_bytes()).map_err(|e| format!("{path}: {e}"))?;
     let _ = crate::os::fs::set_permissions(path, crate::os::fs::Permissions::from_mode(if exec { 0o700 } else { 0o600 }));

@@ -1,5 +1,6 @@
 //! Tools for a running device over adb: install an APK, screenshots and input (what makes a headless emulator usable
 //! from the web), logcat as a stream, the argv of `adb shell` for a terminal, and emulator snapshots (console).
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::images::{split_lines, Progress};

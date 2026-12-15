@@ -1,10 +1,11 @@
 //! The Docker Engine API over a byte stream: a unix socket, a TCP address, a bridge process (sudo + socat / python3 /
 //! nc) or an SSH channel (a forwarded socket, `docker system dial-stdio`). Hand-written HTTP/1.1 with one connection
 //! per request (`Connection: close`), as legacy/server/docker.js does with Node's http and createConnection.
+use crate::os::posix::libc;
 use serde_json::Value;
 use std::io::{self, Read, Write};
-use std::os::unix::io::{AsRawFd, RawFd};
-use std::os::unix::net::UnixStream;
+use crate::os::posix::io::{AsRawFd, RawFd};
+use crate::os::posix::net::UnixStream;
 use crate::os::process::{Child, ChildStdin, ChildStdout};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};

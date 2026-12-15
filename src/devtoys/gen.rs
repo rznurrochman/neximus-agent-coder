@@ -1,11 +1,17 @@
 //! Generators: UUID v4 / v7, ULID, NanoID, passwords, hashes and HMAC (OpenSSL), Lorem ipsum, random numbers and fake
 //! people for tests. Randomness comes from the kernel (getrandom).
 
+#[cfg(unix)]
+use crate::os::posix::libc;
 pub fn random_bytes(n: usize) -> Vec<u8> {
     let mut b = vec![0u8; n];
     let mut filled = 0;
     while filled < n {
+        #[cfg(unix)]
         let r = unsafe { libc::getrandom(b[filled..].as_mut_ptr() as *mut libc::c_void, n - filled, 0) };
+        // (Windows: OpenSSL's generator, which takes the system's)
+        #[cfg(windows)]
+        let r = -1;
         if r <= 0 {
             // never expected on Linux; OpenSSL's generator as a fallback
             let _ = openssl::rand::rand_bytes(&mut b[filled..]);

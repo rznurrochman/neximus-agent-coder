@@ -6,6 +6,7 @@
 //! what it read (`rchar`) less the disk reads, and what it wrote (`wchar`) less the disk writes and the bytes the
 //! display client received. Everything else QEMU reads or writes (QMP, serial) is small next to it.
 #![allow(dead_code)]
+use crate::os::posix::libc;
 use super::host::Host;
 use super::libvirt::DomStats;
 use parking_lot::Mutex;

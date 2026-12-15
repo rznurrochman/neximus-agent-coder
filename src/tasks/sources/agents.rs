@@ -1,4 +1,5 @@
 //! The AI agents that run, with their CLI's process and (from the sampler) its tree: builds, tests, servers.
+use crate::os::posix::libc;
 use super::super::{Kind, OpenTarget, Source, State, Task};
 use crate::term::session::{Activity, State as TermState};
 

@@ -4,6 +4,7 @@
 //! manual config), OpenVPN (a server deployed over SSH with a PKI made here, clients, CRL, status, Connect VPN) and
 //! VNC / RDP (the built-in VNC viewer in tabs, FreeRDP in its own window, saved connections). New in the native app.
 //! The logic without widgets is in src/access/.
+use crate::os::posix::libc;
 #[path = "../access/mod.rs"]
 pub mod core;
 
@@ -206,7 +207,7 @@ fn open_dialog(title: &str) -> Option<String> {
 
 fn write_private(path: &str, data: &[u8], mode: u32) -> Result<(), String> {
     use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
+    use crate::os::posix::fs::OpenOptionsExt;
     let mut f = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(mode).open(path).map_err(|e| format!("{path}: {e}"))?;
     f.write_all(data).map_err(|e| format!("{path}: {e}"))
 }

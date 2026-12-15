@@ -1,5 +1,6 @@
 //! System images: the installed ones (a scan of system-images/*/*/*), the ones sdkmanager offers (`sdkmanager --list`,
 //! cached on disk for 24 h), and installing/removing them through sdkmanager with progress and cancel.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::{ini_get, parse_ini, valid_pkg, SdkInfo, R};

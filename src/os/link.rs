@@ -4,6 +4,7 @@
 //!
 //! Configured by `connect(url, token)` (the app, after pairing) or the environment (NEXIMUS_SERVER_URL and
 //! NEXIMUS_SERVER_TOKEN: tests, development). Without it there is no link and the machine is this one.
+use crate::os::posix::libc;
 use parking_lot::Mutex;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -36,8 +37,8 @@ impl Stream {
     pub fn set_nonblocking(&self, on: bool) -> std::io::Result<()> {
         self.tcp().set_nonblocking(on)
     }
-    pub fn raw_fd(&self) -> i32 {
-        use std::os::fd::AsRawFd;
+    pub fn raw_fd(&self) -> crate::os::posix::fd::RawFd {
+        use crate::os::posix::fd::AsRawFd;
         self.tcp().as_raw_fd()
     }
 }
@@ -254,6 +255,7 @@ impl Link {
     /// The requests' socket, opened when needed: a thread owns it and sleeps in poll(2) until the server sends
     /// something, a request is waiting to go (a byte on a pipe wakes it), or the keepalive is due (30 s): no wake-up
     /// otherwise, so an idle phone spends no CPU on it.
+    #[cfg(unix)]
     fn sender(&self) -> Result<Outbox, String> {
         let mut out = self.out.lock();
         if let Some(o) = out.as_ref() {
@@ -261,7 +263,7 @@ impl Link {
         }
         let mut socket = self.open("/ws/os")?;
         let fd = {
-            use std::os::fd::AsRawFd;
+            use crate::os::posix::fd::AsRawFd;
             let tcp = socket.get_ref().tcp();
             tcp.set_nonblocking(true).map_err(|e| e.to_string())?;
             tcp.as_raw_fd()
@@ -352,6 +354,12 @@ impl Link {
             .map_err(|e| e.to_string())?;
         *out = Some(outbox.clone());
         Ok(outbox)
+    }
+
+    /// (the phone's link to its server: Windows is never the phone)
+    #[cfg(windows)]
+    fn sender(&self) -> Result<Outbox, String> {
+        Err("a link to a server is not available on Windows".into())
     }
 
     /// One request (`{op, ...}`) and its answer, or the answer kept of a read (src/os/cache.rs). Blocks: not on the

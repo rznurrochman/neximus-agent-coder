@@ -7,6 +7,7 @@
 //! The workspace calls `attach` when a file opens in an editor, `changed` after each change, `saved` and `detach`.
 //! Every editor is attached (even without a server): the Code menu uses that to apply replacements to the text of
 //! open editors instead of the file on disk.
+use crate::os::posix::libc;
 use super::{edits, jsonrpc, pos, servers, uri};
 use crate::rt;
 use crate::ui;

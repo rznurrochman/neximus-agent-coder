@@ -2,7 +2,7 @@
 //! host:port as the server reaches it) is reached through `bridge`; on the desktop these are std's calls.
 use std::io;
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
-use std::os::unix::net::UnixStream;
+use crate::os::posix::net::UnixStream;
 use std::path::Path;
 use std::time::Duration;
 

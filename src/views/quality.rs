@@ -3,6 +3,7 @@
 //! (through gh: jobs, logs, rerun, cancel, workflow_dispatch; `act` locally) and its linters and tests (results per
 //! file, the raw output, the last run kept per folder). New in the native app. The logic without widgets is in
 //! src/quality/ (qcore), unit-tested with fixture outputs.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 #[path = "../quality/mod.rs"]

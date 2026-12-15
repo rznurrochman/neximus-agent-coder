@@ -366,7 +366,7 @@ fn run_bash(dir: &Path, script: &str, extra_path: Option<&Path>, env: &[(&str, &
     crate::os::fs::create_dir_all(&bin).unwrap();
     let sudo = bin.join("sudo");
     crate::os::fs::write(&sudo, format!("#!/bin/sh\necho \"$*\" >> '{}'\necho 'sudo: disabled in tests' >&2\nexit 1\n", dir.join("sudo.log").display())).unwrap();
-    crate::os::fs::set_permissions(&sudo, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    crate::os::fs::set_permissions(&sudo, crate::os::posix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     let f = dir.join("run.sh");
     crate::os::fs::write(&f, script).unwrap();
     let mut path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default());
@@ -400,7 +400,7 @@ fn profile_block_is_idempotent() {
     let home = dir.join("home");
     crate::os::fs::create_dir_all(home.join(".config/fish")).unwrap();
     crate::os::fs::create_dir_all(home.join(".local/share/java/temurin-25/bin")).unwrap();
-    std::os::unix::fs::symlink("temurin-25", home.join(".local/share/java/current")).unwrap();
+    crate::os::posix::fs::symlink("temurin-25", home.join(".local/share/java/current")).unwrap();
     crate::os::fs::create_dir_all(home.join("Android/Sdk/platform-tools")).unwrap();
     crate::os::fs::write(home.join(".profile"), "# mine\nexport FOO=1").unwrap();
     crate::os::fs::write(home.join(".bash_profile"), "# bash's own\n").unwrap();
@@ -460,7 +460,7 @@ fn dry_run_prints_downloads_and_writes_nothing() {
     let fake = dir.join("fakecurl");
     crate::os::fs::create_dir_all(&fake).unwrap();
     crate::os::fs::write(fake.join("curl"), FAKE_CURL).unwrap();
-    crate::os::fs::set_permissions(fake.join("curl"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    crate::os::fs::set_permissions(fake.join("curl"), crate::os::posix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     let want = ["java", "android-sdk", "android-emulator", "flutter", "dotnet", "csharp-ls", "netcoredbg", "go", "rust", "node", "php", "git"];
     let mut d = Distro::of(Fam::Debian);
     d.pretty = "Debian test".into();

@@ -608,7 +608,7 @@ mod tests {
         std::env::set_var("NEXIMUS_DATA", dir.join("state.json"));
         let (token, dev) = create("Tablet", "10.0.0.2").unwrap();
         assert_eq!(verify(&token, "10.0.0.2").as_deref(), Some(dev.id.as_str()));
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         assert_eq!(crate::os::fs::metadata(devices_file()).unwrap().permissions().mode() & 0o777, 0o600);
         let text = crate::os::fs::read_to_string(devices_file()).unwrap();
         assert!(text.contains("tokenHash") && text.contains("lastSeen") && !text.contains(&token[4..]));

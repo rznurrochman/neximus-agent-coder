@@ -6,7 +6,7 @@
 //! code uses, so `Command::new("git").args(...).output()` reads the same in both.
 
 #[cfg(not(target_os = "android"))]
-pub use std::os::unix::process::CommandExt;
+pub use crate::os::posix::process::CommandExt;
 #[cfg(not(target_os = "android"))]
 pub use std::process::*;
 
@@ -18,13 +18,16 @@ pub use std::process::{abort, exit, id, ExitStatus, Output};
 /// The remote implementation (compiled everywhere, so that the desktop's tests run it against a real server).
 #[allow(dead_code)]
 pub mod remote {
-    use crate::os::link::{self, Socket};
+    use crate::os::posix::libc;
+    use crate::os::link;
+    #[cfg(unix)]
+    use crate::os::link::Socket;
     use base64::Engine;
     use parking_lot::{Condvar, Mutex};
     use serde_json::{json, Value};
     use std::ffi::{OsStr, OsString};
     use std::io::{self, Read, Write};
-    use std::os::unix::process::ExitStatusExt;
+    use crate::os::posix::process::ExitStatusExt;
     use std::path::{Path, PathBuf};
     use std::process::{ExitStatus, Output};
     use std::sync::mpsc;
@@ -114,8 +117,9 @@ pub mod remote {
             Stdio::null()
         }
     }
-    impl From<std::os::fd::OwnedFd> for Stdio {
-        fn from(_: std::os::fd::OwnedFd) -> Stdio {
+    #[cfg(unix)]
+    impl From<crate::os::posix::fd::OwnedFd> for Stdio {
+        fn from(_: crate::os::posix::fd::OwnedFd) -> Stdio {
             Stdio::null()
         }
     }
@@ -273,6 +277,17 @@ pub mod remote {
                     inner: Inner::Local(c),
                 });
             };
+            self.spawn_remote(&link)
+        }
+
+        /// (the phone's processes on its server: Windows is never the phone)
+        #[cfg(windows)]
+        fn spawn_remote(&mut self, _link: &link::Link) -> io::Result<Child> {
+            Err(io::Error::new(io::ErrorKind::Unsupported, "processes on a linked server are not available on Windows"))
+        }
+
+        #[cfg(unix)]
+        fn spawn_remote(&mut self, link: &link::Link) -> io::Result<Child> {
             let mut ws = link.open("/ws/os/spawn").map_err(other)?;
             ws.send(tungstenite::Message::text(self.spec().to_string())).map_err(other)?;
             // the first answer: the pid, or why it could not start
@@ -354,6 +369,7 @@ pub mod remote {
 
     /// The process's socket, owned by one thread that sleeps in poll(2) between events.
     #[allow(clippy::too_many_arguments)]
+    #[cfg(unix)]
     fn run(mut ws: Socket, wake: i32, ctl: mpsc::Receiver<Ctl>, out: mpsc::Sender<Vec<u8>>, err: mpsc::Sender<Vec<u8>>, keep_out: bool, keep_err: bool, shared: Arc<Shared>) {
         let fd = ws.get_ref().raw_fd();
         let _ = ws.get_ref().set_nonblocking(true);
@@ -571,20 +587,20 @@ pub mod remote {
         }
     }
 
-    impl std::os::fd::AsRawFd for ChildStdout {
-        fn as_raw_fd(&self) -> std::os::fd::RawFd {
+    impl crate::os::posix::fd::AsRawFd for ChildStdout {
+        fn as_raw_fd(&self) -> crate::os::posix::fd::RawFd {
             match &self.0 {
                 Out::Local(s) => s.as_raw_fd(),
-                Out::Remote(..) => -1,
+                Out::Remote(..) => -1i64 as _,
             }
         }
     }
 
-    impl std::os::fd::AsRawFd for ChildStderr {
-        fn as_raw_fd(&self) -> std::os::fd::RawFd {
+    impl crate::os::posix::fd::AsRawFd for ChildStderr {
+        fn as_raw_fd(&self) -> crate::os::posix::fd::RawFd {
             match &self.0 {
                 Out::Local(s) => s.as_raw_fd(),
-                Out::Remote(..) => -1,
+                Out::Remote(..) => -1i64 as _,
             }
         }
     }

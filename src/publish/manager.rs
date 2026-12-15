@@ -222,7 +222,7 @@ pub fn start(flow_id: &str, trigger: Value) -> Result<Option<Arc<Live>>, String>
         mgr(|m| m.queued.insert(flow_id.to_string(), trigger));
         return Ok(None);
     }
-    let env = RunEnv { servers: servers(), default_shell: app::with(|a| a.setting_str("defaultShell", "bash")), dry: false };
+    let env = RunEnv { servers: servers(), default_shell: app::with(|a| a.setting_str("defaultShell", crate::agents::DEFAULT_SHELL)), dry: false };
     let live = engine::spawn_run(&flow, &trigger, &start, env);
     mgr(|m| m.active.push(live.clone()));
     changed();

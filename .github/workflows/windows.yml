@@ -1,0 +1,150 @@
+# The Windows build (docs/windows.md): Raven for win32 with MSVC, the app, its tests, a headless start of every menu,
+# and screenshots drawn with Mesa's software Vulkan (lavapipe).
+name: Windows
+
+on:
+  push:
+    branches: [windows-port]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # pinned: Mesa's Windows build (lavapipe) and the Vulkan loader for the screenshots
+  MESA_VERSION: "26.2.8"
+  VULKAN_LOADER_TAG: "vulkan-sdk-1.4.357.0"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust (stable, MSVC)
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-release
+
+      - name: Raven (static library, win32, Vulkan)
+        shell: pwsh
+        run: |
+          cmake -S vendor/raven -B target/raven-build -A x64 `
+            -DRAVEN_PLATFORM=win32 -DRAVEN_BUILD_SHARED=OFF -DRAVEN_BUILD_EXAMPLES=OFF -DRAVEN_BUILD_TESTS=OFF `
+            -DRAVEN_BUILD_TOOLS=OFF -DRAVEN_BUILD_WEB_EXAMPLE=OFF -DRAVEN_FETCH_VULKAN_HEADERS=OFF `
+            -DRAVEN_VULKAN_INCLUDE_DIR="$PWD/vendor/vulkan-headers/include"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build target/raven-build --config Release --parallel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force target/raven | Out-Null
+          Copy-Item target/raven-build/Release/raven.lib target/raven/raven.lib
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Test
+        shell: bash
+        run: |
+          export NEXIMUS_DATA="$RUNNER_TEMP/nx-test/state.json"
+          mkdir -p "$RUNNER_TEMP/nx-test"
+          set -o pipefail
+          cargo test --release --locked --no-fail-fast 2>&1 | tee test.log
+
+      - name: Start headless (every menu)
+        shell: bash
+        run: |
+          export NEXIMUS_DATA="$RUNNER_TEMP/nx-smoke/state.json"
+          mkdir -p "$RUNNER_TEMP/nx-smoke"
+          exe=target/release/neximus.exe
+          "$exe" --version
+          "$exe" --test | tee smoke.log
+          grep -q "agents, ok" smoke.log
+          views=$(grep -oE '^    \("[a-z0-9]+",' src/main.rs | grep -oE '[a-z0-9]+')
+          failed=""
+          for v in $views; do
+            if NEXIMUS_VIEW="$v" "$exe" --test > "view-$v.log" 2>&1 && grep -q "agents, ok" "view-$v.log"; then
+              echo "ok      $v"
+            else
+              echo "FAILED  $v"; cat "view-$v.log"; failed="$failed $v"
+            fi
+          done
+          test -z "$failed" || { echo "menus that failed:$failed"; exit 1; }
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neximus-windows
+          path: |
+            target/release/neximus.exe
+            test.log
+            smoke.log
+            view-*.log
+          if-no-files-found: warn
+
+  screenshots:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    # (software Vulkan on a runner without a GPU: worth having, not worth failing the build for)
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: neximus-windows
+          path: dist
+
+      - name: Mesa lavapipe and the Vulkan loader
+        shell: pwsh
+        run: |
+          $mesa = "$env:RUNNER_TEMP\mesa"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$env:MESA_VERSION/mesa3d-$env:MESA_VERSION-release-msvc.7z" -OutFile "$env:RUNNER_TEMP\mesa.7z"
+          7z x "$env:RUNNER_TEMP\mesa.7z" "-o$mesa" | Out-Null
+          $icd = "$mesa\x64\lvp_icd.x86_64.json"
+          if (-not (Test-Path $icd)) { Get-ChildItem -Recurse $mesa -Filter *.json | Select-Object FullName; exit 1 }
+          # (the loader ignores VK_DRIVER_FILES in an elevated process, which a runner's step is: the registry too)
+          New-Item -Path 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -Force | Out-Null
+          New-ItemProperty -Path 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -Name $icd -PropertyType DWord -Value 0 -Force | Out-Null
+          "VK_DRIVER_FILES=$icd" >> $env:GITHUB_ENV
+          "VK_ICD_FILENAMES=$icd" >> $env:GITHUB_ENV
+          git clone --depth 1 --branch $env:VULKAN_LOADER_TAG https://github.com/KhronosGroup/Vulkan-Loader "$env:RUNNER_TEMP\loader"
+          cmake -S "$env:RUNNER_TEMP\loader" -B "$env:RUNNER_TEMP\loader-build" -A x64 -DUPDATE_DEPS=ON -DBUILD_TESTS=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build "$env:RUNNER_TEMP\loader-build" --config Release --parallel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dll = Get-ChildItem -Recurse "$env:RUNNER_TEMP\loader-build" -Filter vulkan-1.dll | Select-Object -First 1
+          Copy-Item $dll.FullName dist\
+
+      - name: Screenshots
+        shell: bash
+        run: |
+          export NEXIMUS_DATA="$RUNNER_TEMP/nx-shots/state.json"
+          mkdir -p "$RUNNER_TEMP/nx-shots" shots
+          for v in agents settings help ssh sql files; do
+            NEXIMUS_OFFSCREEN=1280x800 NEXIMUS_VIEW="$v" NEXIMUS_INPUT="wait:3;snap:shots/$v.ppm;quit" \
+              timeout 90 dist/neximus.exe > "shots/$v.log" 2>&1 || echo "$v: exit $?"
+            ls -la "shots/$v.ppm" 2>/dev/null || { echo "no picture of $v"; cat "shots/$v.log"; }
+          done
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          import glob
+          from PIL import Image
+          for f in glob.glob("shots/*.ppm"):
+              Image.open(f).save(f[:-4] + ".png")
+          PY
+          ls shots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neximus-windows-screenshots
+          path: shots/
+          if-no-files-found: warn

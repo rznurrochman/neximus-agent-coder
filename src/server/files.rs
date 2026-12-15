@@ -88,7 +88,7 @@ mod tests {
         crate::os::fs::write(root.join("index.html"), "<p>").unwrap();
         crate::os::fs::write(root.join("js/app.js"), "x").unwrap();
         crate::os::fs::write(root.with_extension("secret"), "s").unwrap();
-        std::os::unix::fs::symlink(root.with_extension("secret"), root.join("link")).unwrap();
+        crate::os::posix::fs::symlink(root.with_extension("secret"), root.join("link")).unwrap();
         assert!(resolve(&root, "/").unwrap().ends_with("index.html"));
         assert!(resolve(&root, "/js/app.js").is_some());
         assert!(resolve(&root, "/js").is_none(), "a folder without an index.html");

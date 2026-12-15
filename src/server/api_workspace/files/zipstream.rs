@@ -3,6 +3,7 @@
 //! is held in memory. Deflate (flate2) for what compresses, stored for what is compressed already (images, archives,
 //! APKs...). ZIP64 where the classic fields are too small (a file of 4 GB and more, an archive past 4 GB, more than
 //! 65535 entries), so any size works. Unix modes are kept, so scripts stay executable once unzipped.
+use crate::os::posix::libc;
 use std::io::{self, Read, Write};
 use std::time::{SystemTime, UNIX_EPOCH};
 

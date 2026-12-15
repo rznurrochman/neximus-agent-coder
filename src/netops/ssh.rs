@@ -181,9 +181,9 @@ fn target_of(server: &Server) -> Target {
 }
 
 /// The carrier of a proxied connection: a socket pair, the other end pumped to the proxy command's stdin / stdout.
-fn open_proxy(program: &str, args: &[String]) -> std::io::Result<(std::os::unix::net::UnixStream, Child, std::sync::Arc<parking_lot::Mutex<String>>)> {
+fn open_proxy(program: &str, args: &[String]) -> std::io::Result<(crate::os::posix::net::UnixStream, Child, std::sync::Arc<parking_lot::Mutex<String>>)> {
     let mut child = Command::new(program).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-    let (ours, theirs) = std::os::unix::net::UnixStream::pair()?;
+    let (ours, theirs) = crate::os::posix::net::UnixStream::pair()?;
     let mut to_child = child.stdin.take().unwrap();
     let mut from_child = child.stdout.take().unwrap();
     let mut errs = child.stderr.take().unwrap();

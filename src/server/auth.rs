@@ -37,7 +37,7 @@ fn b64(bytes: &[u8]) -> String {
 /// Writes a file only its owner can read, in one step (a crash leaves the old one or the new one).
 pub(crate) fn write_private(path: &PathBuf, text: &str) -> Result<(), String> {
     use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
+    use crate::os::posix::fs::OpenOptionsExt;
     // (on a new server the data folder is not there yet: the password is set before the first start)
     if let Some(dir) = path.parent() {
         crate::os::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -222,7 +222,7 @@ mod tests {
         assert!(set_password("short").is_err());
         set_password("correct horse").unwrap();
         assert!(has_password());
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         assert_eq!(crate::os::fs::metadata(auth_file()).unwrap().permissions().mode() & 0o777, 0o600);
         assert!(!crate::os::fs::read_to_string(auth_file()).unwrap().contains("correct horse"));
         let token = login("1.2.3.4", "correct horse").unwrap();

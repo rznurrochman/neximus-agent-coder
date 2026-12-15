@@ -9,7 +9,7 @@ use super::host::{local_run_root, Host};
 use super::sh_quote;
 use crate::term::Launch;
 use std::io::{Read, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
+use crate::os::posix::net::{UnixListener, UnixStream};
 
 /// Raw mode, then copies stdin → socket and socket → stdout; Ctrl+] leaves.
 const PY_CONSOLE: &str = r#"import os,sys,socket,select,tty,termios

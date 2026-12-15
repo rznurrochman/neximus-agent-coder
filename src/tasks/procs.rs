@@ -1,6 +1,7 @@
 //! CPU and memory of the processes the sources report (and the process trees of the agents), read from /proc by a
 //! thread of its own: once a second while someone looks (the menu, the popover, a web page asked in the last few
 //! seconds), not at all otherwise. The UI thread only reads the last table.
+use crate::os::posix::libc;
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicI64, Ordering};

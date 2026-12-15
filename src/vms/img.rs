@@ -181,7 +181,7 @@ pub fn parse_hex(text: &str) -> Vec<u8> {
 fn allocated(host: &Host, path: &str) -> u64 {
     match host {
         Host::Local => {
-            use std::os::unix::fs::MetadataExt;
+            use crate::os::posix::fs::MetadataExt;
             crate::os::fs::metadata(path).map(|m| m.blocks() * 512).unwrap_or(0)
         }
         Host::Remote(_) => host

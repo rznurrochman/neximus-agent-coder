@@ -3,6 +3,7 @@
 //! js-debug, a debugpy started with --listen). Requests get their answer through a callback (or a blocking wait);
 //! events, reverse requests (runInTerminal, startDebugging) and what the adapter writes on stderr go to one handler.
 //! The callbacks run on the reader thread: the screens hand them to the UI thread with `rt::post`.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use serde_json::{json, Value};

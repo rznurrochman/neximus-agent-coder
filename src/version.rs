@@ -1,5 +1,6 @@
 //! What this build of Neximus is: the version, how it was packaged, when it was built and what it runs on. Settings
 //! shows it (desktop: the Version card; web: /api/meta `build`), so a bug report can say exactly which build it was.
+use crate::os::posix::libc;
 
 /// The version of the app (Cargo.toml; the Android app and the server package carry the same one).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

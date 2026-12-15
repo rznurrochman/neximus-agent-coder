@@ -194,16 +194,28 @@ fn transport(t: &Target) -> Result<(ssh2::Session, Option<Child>, Arc<Mutex<Stri
     let mut session = ssh2::Session::new().map_err(|e| ConnectError::Failed(err(e)))?;
     let stderr = Arc::new(Mutex::new(String::new()));
     let child = if let Some(p) = &t.proxy {
-        use std::os::fd::OwnedFd;
-        let (ours, theirs) = std::os::unix::net::UnixStream::pair().map_err(|e| ConnectError::Failed(e.to_string()))?;
+        let (ours, theirs) = crate::os::posix::net::UnixStream::pair().map_err(|e| ConnectError::Failed(e.to_string()))?;
         let theirs2 = theirs.try_clone().map_err(|e| ConnectError::Failed(e.to_string()))?;
-        let mut child = Command::new(&p.program)
-            .args(&p.args)
-            .stdin(Stdio::from(OwnedFd::from(theirs)))
-            .stdout(Stdio::from(OwnedFd::from(theirs2)))
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| ConnectError::Failed(format!("{}: {e}", p.label)))?;
+        #[cfg(unix)]
+        let (stdin, stdout) = {
+            use crate::os::posix::fd::OwnedFd;
+            (Stdio::from(OwnedFd::from(theirs)), Stdio::from(OwnedFd::from(theirs2)))
+        };
+        // (Windows: a socket cannot be a program's stdin; two threads carry the bytes)
+        #[cfg(windows)]
+        let (stdin, stdout) = (Stdio::piped(), Stdio::piped());
+        let mut child = Command::new(&p.program).args(&p.args).stdin(stdin).stdout(stdout).stderr(Stdio::piped()).spawn().map_err(|e| ConnectError::Failed(format!("{}: {e}", p.label)))?;
+        #[cfg(windows)]
+        if let (Some(mut to), Some(mut from)) = (child.stdin.take(), child.stdout.take()) {
+            let (mut a, mut b) = (theirs, theirs2);
+            std::thread::spawn(move || {
+                let _ = std::io::copy(&mut a, &mut to);
+            });
+            std::thread::spawn(move || {
+                let _ = std::io::copy(&mut from, &mut b);
+                let _ = b.shutdown(std::net::Shutdown::Both);
+            });
+        }
         if let Some(mut e) = child.stderr.take() {
             let buf = stderr.clone();
             std::thread::spawn(move || {
@@ -409,7 +421,7 @@ pub fn terminal_launch(server: &Value, password: Option<&str>) -> Result<(String
 pub fn runtime_dir() -> PathBuf {
     let base = std::env::var("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(|_| std::env::temp_dir());
     let dir = base.join(format!("neximus-{}", crate::os::uid()));
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    use crate::os::posix::fs::{DirBuilderExt, PermissionsExt};
     let _ = crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir);
     let _ = crate::os::fs::set_permissions(&dir, crate::os::fs::Permissions::from_mode(0o700));
     dir
@@ -447,7 +459,7 @@ printf '%s\n' "$answer"
     if current != SCRIPT {
         crate::os::fs::write(path, SCRIPT).map_err(|e| format!("askpass: {e}"))?;
     }
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     crate::os::fs::set_permissions(path, crate::os::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
     Ok(())
 }

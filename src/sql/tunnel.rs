@@ -6,6 +6,7 @@
 //! sshJumpServerId) is reached first: the second SSH session runs over a direct-tcpip channel of the first, bridged
 //! to a local socket pair. A tunnel whose SSH connection is lost logs in again on its next use (auto-reconnect),
 //! on the same local port, so the database clients do not notice more than a dropped connection.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::{HostKey, Res, SqlError};
@@ -13,7 +14,7 @@ use base64::Engine;
 use ssh2::{CheckResult, HashType, KnownHostFileKind, Session};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream, ToSocketAddrs};
-use std::os::fd::AsRawFd;
+use crate::os::posix::fd::AsRawFd;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -194,8 +195,8 @@ fn target_from(server: &SshServer, hosts: &[HostCfg]) -> Target {
 }
 
 /// A socket carried by a proxy command: one end of a socket pair, pumped to the command's stdin / stdout.
-fn proxy_socket(program: &str, args: &[String], stderr: Arc<Mutex<String>>) -> std::io::Result<std::os::unix::net::UnixStream> {
-    use std::os::unix::net::UnixStream;
+fn proxy_socket(program: &str, args: &[String], stderr: Arc<Mutex<String>>) -> std::io::Result<crate::os::posix::net::UnixStream> {
+    use crate::os::posix::net::UnixStream;
     use crate::os::process::{Command, Stdio};
     let (ours, theirs) = UnixStream::pair()?;
     let mut child = Command::new(program).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
@@ -285,8 +286,8 @@ pub fn connect_hops(server: &SshServer, trust: &[String]) -> Res<(Session, Vec<(
 
 /// Pumps bytes between a channel of `sess` and one end of a socket pair; the other end is returned (an SSH session
 /// runs over it). Ends when either side closes.
-fn bridge(sess: Session, ch: ssh2::Channel) -> std::io::Result<std::os::unix::net::UnixStream> {
-    use std::os::unix::net::UnixStream;
+fn bridge(sess: Session, ch: ssh2::Channel) -> std::io::Result<crate::os::posix::net::UnixStream> {
+    use crate::os::posix::net::UnixStream;
     let (ours, theirs) = UnixStream::pair()?;
     theirs.set_nonblocking(true)?;
     std::thread::Builder::new().name("sql-jump".into()).spawn(move || {
@@ -367,7 +368,7 @@ fn bridge(sess: Session, ch: ssh2::Channel) -> std::io::Result<std::os::unix::ne
 }
 
 /// One SSH login: over `via` (the bridge of a jump server) or a TCP connection / proxy command.
-fn login(server: &SshServer, trust: &[String], via: Option<std::os::unix::net::UnixStream>) -> Res<(Session, Option<String>)> {
+fn login(server: &SshServer, trust: &[String], via: Option<crate::os::posix::net::UnixStream>) -> Res<(Session, Option<String>)> {
     let t = target(server);
     let stderr = Arc::new(Mutex::new(String::new()));
     let why = |label: &Option<(String, Vec<String>, String)>| match label {

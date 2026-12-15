@@ -1,6 +1,7 @@
 //! The OpenVPN PKI, made here with the openssl crate (no easy-rsa): a CA, a server certificate, client
 //! certificates (EC P-256 or RSA-3072, a validity in days), a tls-crypt key (a 2048-bit OpenVPN static key) and a
 //! CRL of the revoked clients. Keys are PKCS#8 PEM; the caller keeps them encrypted (crate::secrets).
+use crate::os::posix::libc;
 use foreign_types::ForeignType;
 use openssl::asn1::{Asn1Integer, Asn1Time};
 use openssl::bn::{BigNum, MsbOption};

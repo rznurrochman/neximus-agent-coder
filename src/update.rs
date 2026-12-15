@@ -11,6 +11,7 @@
 //!
 //! Every call goes through the system's curl and blocks: call it off the UI thread. NEXIMUS_UPDATE_API (tests)
 //! points the release lookup at another base URL.
+use crate::os::posix::libc;
 use parking_lot::Mutex;
 use serde::Serialize;
 use serde_json::Value;
@@ -314,7 +315,7 @@ fn run_install_in(v: &str, app: &Asset, sums: &Asset, dir: &Path, inst: &Path, t
     }
     crate::os::fs::rename(&part, &done).map_err(|e| e.to_string())?;
     {
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         let _ = crate::os::fs::set_permissions(&done, crate::os::fs::Permissions::from_mode(0o755));
     }
     // the installer, copied out of the AppImage (its mount goes when this app quits)

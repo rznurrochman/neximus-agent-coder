@@ -713,7 +713,7 @@ fn rel_path(rel: &str) -> R<PathBuf> {
 }
 
 fn make_private_dir(dir: &std::path::Path) -> Result<(), String> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    use crate::os::posix::fs::{DirBuilderExt, PermissionsExt};
     let root = staging_root();
     crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(&root).map_err(|e| format!("{}: {e}", root.display()))?;
     let _ = crate::os::fs::set_permissions(&root, crate::os::fs::Permissions::from_mode(0o700));
@@ -1297,7 +1297,7 @@ async fn keys_import(Json(body): Json<Value>) -> R {
         make_private_dir(&dir)?;
         let file = dir.join("key");
         let r = (|| {
-            use std::os::unix::fs::OpenOptionsExt;
+            use crate::os::posix::fs::OpenOptionsExt;
             let write = |p: &std::path::Path, t: &str| -> Result<(), String> {
                 let mut f = crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(p).map_err(|e| e.to_string())?;
                 std::io::Write::write_all(&mut f, t.as_bytes()).map_err(|e| e.to_string())

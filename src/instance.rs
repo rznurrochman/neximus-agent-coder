@@ -2,7 +2,7 @@
 //! its request to the running one over a unix socket and exits. Bind `neximus --palette` to a key in the desktop
 //! (Hyprland: `bind = SUPER, N, exec, neximus --palette`) for a global hotkey; Wayland gives apps none of their own.
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
+use crate::os::posix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 
 fn socket() -> PathBuf {

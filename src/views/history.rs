@@ -1,4 +1,5 @@
 //! Search the history of every agent, and replay a recorded session (from the start or from a found line).
+use crate::os::posix::libc;
 use crate::app;
 use crate::history::{self, Hit};
 use crate::term::{Session, TermView};

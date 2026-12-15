@@ -516,7 +516,7 @@ fn start_dry(flow: &Value, agent: Option<String>) -> Result<Value, String> {
         .or_else(|| list.first())
         .cloned()
         .ok_or("The flow has no nodes.")?;
-    let env = engine::RunEnv { servers: mgr::servers(), default_shell: app::with(|a| a.setting_str("defaultShell", "bash")), dry: true };
+    let env = engine::RunEnv { servers: mgr::servers(), default_shell: app::with(|a| a.setting_str("defaultShell", crate::agents::DEFAULT_SHELL)), dry: true };
     let live = engine::spawn_run(flow, &json!({ "type": "dry-run" }), &start, env);
     let snap = live.snapshot();
     let id = live.id();

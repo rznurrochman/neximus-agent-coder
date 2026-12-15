@@ -10,6 +10,7 @@
 //!
 //! cloudflared is started again when it stops (every 15 seconds) until the tunnel is switched off. It gets SIGTERM
 //! when the app ends (PR_SET_PDEATHSIG), so it never outlives Neximus.
+use crate::os::posix::libc;
 use crate::views::access::core::cf;
 use parking_lot::Mutex;
 use serde_json::{json, Value};
@@ -558,7 +559,7 @@ mod tests {
         crate::os::fs::create_dir_all(&dir).unwrap();
         let bin = dir.join("cloudflared");
         crate::os::fs::write(&bin, "#!/bin/sh\necho \"INF |  https://fake-name-1234.trycloudflare.com  |\" >&2\nexec sleep 30\n").unwrap();
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         crate::os::fs::set_permissions(&bin, crate::os::fs::Permissions::from_mode(0o755)).unwrap();
         let old = std::env::var_os("PATH").unwrap_or_default();
         std::env::set_var("PATH", format!("{}:{}", dir.display(), old.to_string_lossy()));

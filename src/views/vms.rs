@@ -12,6 +12,7 @@
 //! goes to the folder (or the sub-folder of the share that `folder` is) and runs `command` in a login shell of the
 //! guest. The VM must be running with a port forward to its port 22, its SSH user set (templates set it), and the
 //! CLI installed in the guest. The agent manager can give that launch to `crate::term::Session::spawn`.
+use crate::os::posix::libc;
 #[path = "../vms/mod.rs"]
 pub mod vmcore;
 /// The Android (AVD) tab, under the same host bar (always this machine).

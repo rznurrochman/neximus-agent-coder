@@ -1,6 +1,7 @@
 //! Neximus's own background services (the web server and its phone notifications, the Vault agent, the terminal
 //! daemon and the sessions it holds, sync, the guard, Files sessions, Docker / Podman event watchers), and the
 //! helper processes the app started itself (Cloudflare tunnels, SSH port forwards, socat, kubectl port-forward…).
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::super::{Kind, OpenTarget, Source, State, Task};

@@ -66,6 +66,21 @@ futures-core = "0.3"
 # the native Android app's connection to its server (src/os/link.rs): a blocking WebSocket client
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 
+# Windows (docs/windows.md): the Win32 calls of src/os/win (processes, sockets, disks); openssl builds from source
+# there as on Linux (ssh2's own crypto is WinCNG on Windows), the TLS of native-tls is SChannel
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Networking_WinSock",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Pipes",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
+openssl = { version = "0.10", features = ["vendored"] }
+
 # set by mobile/build.rs for the Android app's library (src/android.rs)
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(nx_mobile)"] }

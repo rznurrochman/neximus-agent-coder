@@ -10,7 +10,7 @@
 use crate::store::Store;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
+use crate::os::posix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::sync::Mutex;
@@ -73,7 +73,7 @@ fn key() -> Vec<u8> {
     }
     let k = crate::views::settings::local::crypto::random(32);
     let _ = crate::os::fs::create_dir_all(crate::store::data_dir());
-    use std::os::unix::fs::OpenOptionsExt;
+    use crate::os::posix::fs::OpenOptionsExt;
     if let Ok(mut f) = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&path) {
         let _ = f.write_all(&k);
     }
@@ -99,7 +99,7 @@ fn bin_dir() -> PathBuf {
     if crate::os::fs::read_to_string(&path).ok().as_deref() != Some(script) {
         let _ = crate::os::fs::create_dir_all(&dir);
         let _ = crate::os::fs::write(&path, script);
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         let _ = crate::os::fs::set_permissions(&path, crate::os::fs::Permissions::from_mode(0o755));
     }
     dir
@@ -130,7 +130,7 @@ pub fn start() {
             return;
         }
     };
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     let _ = crate::os::fs::set_permissions(&path, crate::os::fs::Permissions::from_mode(0o600));
     let _ = std::thread::Builder::new().name("vault-agents".into()).spawn(move || {
         for conn in listener.incoming().flatten() {

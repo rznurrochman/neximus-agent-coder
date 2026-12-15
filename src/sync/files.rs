@@ -9,6 +9,7 @@
 //!
 //! The files go as one tar stream through SSH (the server needs tar), with their times, so a second run finds them
 //! the same.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::config::Config;

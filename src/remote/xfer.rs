@@ -12,6 +12,7 @@
 //! - content hashes (sha256sum or xxh128) of a list of files on both sides
 //!
 //! Everything blocks: call it on a worker thread.
+use crate::os::posix::libc;
 use super::server;
 use parking_lot::Mutex;
 use serde_json::Value;
@@ -745,8 +746,22 @@ impl Ended {
 /// in, the output goes to `stdout`, and `tick` (about every 100 ms) returns false to stop.
 /// A link that died (Wi-Fi gone, VPN dropped, the server rebooted) is noticed after `seconds` instead of the
 /// kernel's ~15 minutes of retries (or never, for a read): data not acknowledged for that long fails the socket.
+#[cfg(windows)]
 pub fn dead_link_timeout(tcp: &std::net::TcpStream, seconds: u32) {
-    use std::os::fd::AsRawFd;
+    // (Windows: keepalive, and TCP_MAXRT, its limit of retransmission time)
+    use std::os::windows::io::AsRawSocket;
+    use windows_sys::Win32::Networking::WinSock::{setsockopt, IPPROTO_TCP, SOL_SOCKET, SO_KEEPALIVE, TCP_MAXRT};
+    let s = tcp.as_raw_socket() as usize;
+    let (on, secs): (u32, u32) = (1, seconds);
+    unsafe {
+        setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, &on as *const u32 as *const u8, 4);
+        setsockopt(s, IPPROTO_TCP, TCP_MAXRT, &secs as *const u32 as *const u8, 4);
+    }
+}
+
+#[cfg(unix)]
+pub fn dead_link_timeout(tcp: &std::net::TcpStream, seconds: u32) {
+    use crate::os::posix::fd::AsRawFd;
     let fd = tcp.as_raw_fd();
     let on: libc::c_int = 1;
     let ms: libc::c_uint = seconds * 1000;

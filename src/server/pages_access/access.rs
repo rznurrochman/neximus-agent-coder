@@ -9,6 +9,7 @@
 //! package, the link, the checks and deploys in progress) is kept here, the long jobs run on threads and the page
 //! polls them. Not in the web version: Connect VPN on this machine (it changes the network of the server Neximus runs
 //! on, through NetworkManager or a sudo terminal) and FreeRDP windows (the RDP client is the viewer's own).
+use crate::os::posix::libc;
 use super::{blocking, download, flag, no_store, ok, s, ui_sync, R};
 use crate::app;
 use crate::remote::server;

@@ -9,6 +9,7 @@
 //! - `/ws/os/spawn`: a process with its pipes: a first text frame `{program, args, cwd, env}`, then binary frames:
 //!   to the server stdin (an empty frame closes it), from it `[1, …]` stdout and `[2, …]` stderr, and a last text
 //!   frame `{exit}`.
+use crate::os::posix::libc;
 use super::Caller;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::Query;
@@ -232,7 +233,7 @@ pub fn handle(req: &Value) -> Result<Value, String> {
             Ok(json!(std::fs::copy(from, s(req, "to")).map_err(io)?))
         }
         "fs.chmod" => {
-            use std::os::unix::fs::PermissionsExt;
+            use crate::os::posix::fs::PermissionsExt;
             let p = path_of(req)?;
             std::fs::set_permissions(p, std::fs::Permissions::from_mode(req["mode"].as_u64().unwrap_or(0o644) as u32)).map_err(io)?;
             Ok(Value::Null)
@@ -275,7 +276,7 @@ fn dump() -> Result<Value, String> {
 }
 
 fn stat_json(m: &std::fs::Metadata) -> Value {
-    use std::os::unix::fs::MetadataExt;
+    use crate::os::posix::fs::MetadataExt;
     let secs = |t: std::io::Result<std::time::SystemTime>| t.ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs_f64());
     json!({
         "dir": m.is_dir(), "file": m.is_file(), "link": m.file_type().is_symlink(), "len": m.len(), "mode": m.mode(),
@@ -354,7 +355,7 @@ fn exec(req: &Value) -> Result<Value, String> {
         });
     }
     let out = child.wait_with_output().map_err(io)?;
-    use std::os::unix::process::ExitStatusExt;
+    use crate::os::posix::process::ExitStatusExt;
     Ok(json!({
         "code": out.status.code(), "signal": out.status.signal(),
         "stdout": b64().encode(&out.stdout), "stderr": b64().encode(&out.stderr),
@@ -370,12 +371,20 @@ async fn tunnel_ws(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, String>
     ws.on_upgrade(move |socket| async move {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let (mut rd, mut wr): (Box<dyn tokio::io::AsyncRead + Send + Unpin>, Box<dyn tokio::io::AsyncWrite + Send + Unpin>) = if let Some(path) = q.get("unix") {
+            #[cfg(unix)]
             match tokio::net::UnixStream::connect(path).await {
                 Ok(s) => {
                     let (r, w) = s.into_split();
                     (Box::new(r), Box::new(w))
                 }
                 Err(_) => return,
+            }
+            // (Windows: tokio has no unix sockets; the phone's tunnels to the PC's sockets come with the terminal
+            // daemon of Windows, docs/windows.md)
+            #[cfg(windows)]
+            {
+                let _ = path;
+                return;
             }
         } else if let Some(addr) = q.get("tcp") {
             match tokio::net::TcpStream::connect(addr).await {
@@ -488,7 +497,7 @@ async fn spawn_ws(ws: WebSocketUpgrade, caller: Option<Extension<Caller>>) -> Re
                     _ => {}
                 },
                 status = child.wait(), if !pipes_open => {
-                    use std::os::unix::process::ExitStatusExt;
+                    use crate::os::posix::process::ExitStatusExt;
                     let st = status.ok();
                     let _ = sink.send(Message::Text(json!({ "exit": st.and_then(|s| s.code()), "signal": st.and_then(|s| s.signal()) }).to_string().into())).await;
                     break;

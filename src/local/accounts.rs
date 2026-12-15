@@ -16,6 +16,7 @@
 //!
 //! For the agents (src/agents.rs, Manager::start) this module offers [`agent_login`]: the variables and the command
 //! prefix that run an agent's CLI with its account, and [`agent_stopped`] when it ends.
+use crate::os::posix::libc;
 use super::env::{data_home, own_env, profile_root, shq};
 use crate::store::{home, Store};
 use parking_lot::Mutex;
@@ -92,7 +93,7 @@ impl Layer {
 }
 
 fn overlay(layer: &Layer, busy: bool) -> std::io::Result<()> {
-    use std::os::unix::fs::DirBuilderExt;
+    use crate::os::posix::fs::DirBuilderExt;
     crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(&layer.profile)?;
     crate::os::fs::create_dir_all(&layer.real)?;
     for name in layer.ensure {
@@ -123,7 +124,7 @@ fn overlay(layer: &Layer, busy: bool) -> std::io::Result<()> {
         }
         let mine = layer.profile.join(&name);
         if !exists(&mine) {
-            let _ = std::os::unix::fs::symlink(layer.real.join(&name), &mine);
+            let _ = crate::os::posix::fs::symlink(layer.real.join(&name), &mine);
         }
     }
     Ok(())
@@ -166,7 +167,7 @@ fn seed_claude(dir: &Path) {
         }
     }
     if changed {
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         let text = serde_json::to_string_pretty(&mine).unwrap_or_default();
         if let Ok(mut f) = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&file) {
             use std::io::Write;

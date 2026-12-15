@@ -515,7 +515,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let script = dir.join("fake-agent.sh");
         std::fs::write(&script, "#!/bin/sh\ncat > \"$(dirname \"$0\")/prompt.txt\"\necho 'Here you go:'\necho '{\"rows\": [{\"review\": \"Mantap, sesuai pesanan.\"}]}'\n").unwrap();
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
         let path = script.to_string_lossy().to_string();
         let mut ask = |system: &str, user: &str| provider::ask_with_program(&path, system, user);

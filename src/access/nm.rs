@@ -59,7 +59,7 @@ pub fn passwd_file(password: &str) -> String {
 
 /// Writes a passwd-file readable only by the user; delete it after `nmcli connection up`.
 pub fn write_passwd_file(dir: &Path, password: &str) -> Result<std::path::PathBuf, String> {
-    use std::os::unix::fs::OpenOptionsExt;
+    use crate::os::posix::fs::OpenOptionsExt;
     let p = dir.join(format!("nx-vpn-{}.pw", super::token(10)));
     let mut f = crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&p).map_err(|e| e.to_string())?;
     use std::io::Write;

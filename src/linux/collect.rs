@@ -1,6 +1,8 @@
 //! Monitor menu: what one look at a Linux machine reads (/proc, /sys, df, ps, docker, nvidia-smi), and the pure
 //! functions that turn two looks into rates (legacy/server/monitor-collect.js). All the scripts are POSIX sh and only
 //! read.
+#[cfg(unix)]
+use crate::os::posix::libc;
 use std::collections::HashMap;
 
 pub fn fast_script(gpu: bool) -> String {
@@ -89,8 +91,26 @@ fn sorted_dir(dir: &str, prefix: &str) -> Vec<String> {
     v
 }
 
+/// What `df -P -k` prints, for the drives of Windows (C: and the others that are there).
+#[cfg(windows)]
+fn local_df() -> String {
+    let mut out = String::from("Filesystem 1024-blocks Used Available Capacity Mounted on\n");
+    for letter in b'A'..=b'Z' {
+        let root = format!("{}:\\", letter as char);
+        let Some((total, free, avail)) = crate::os::win::disk_space(std::path::Path::new(&root)) else { continue };
+        if total == 0 {
+            continue;
+        }
+        let (total, used, avail) = (total / 1024, total.saturating_sub(free) / 1024, avail / 1024);
+        let cap = if used + avail == 0 { 0 } else { (used * 100).div_ceil(used + avail) };
+        out.push_str(&format!("{}: {total} {used} {avail} {cap}% {root}\n", letter as char));
+    }
+    out
+}
+
 /// What `df -P -k` prints: a header, then "source 1K-blocks used available capacity% mount" for every mounted file
 /// system that has blocks.
+#[cfg(unix)]
 fn local_df() -> String {
     let mut out = String::from("Filesystem 1024-blocks Used Available Capacity Mounted on\n");
     // (octal escapes of /proc/mounts: \040 is a space)
@@ -132,7 +152,7 @@ pub fn local_procs() -> String {
     if crate::os::remote() {
         return crate::os::calls::call("linux.local_procs", serde_json::json!({})).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
     }
-    use std::os::unix::fs::MetadataExt;
+    use crate::os::posix::fs::MetadataExt;
     // the names of the users (ps prints the number for one it does not know)
     let users: HashMap<u32, String> = read("/etc/passwd")
         .lines()

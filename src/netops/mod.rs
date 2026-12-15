@@ -4,6 +4,7 @@
 //! `bar` is the UI they share: the server picker, the connection and the sudo password.
 // Parts of the host model (sh_ok, info, the probe's fields) are there for the other Linux menus that will share it.
 #![allow(dead_code)]
+use crate::os::posix::libc;
 pub mod bar;
 pub mod caddy;
 pub mod detect;
@@ -146,10 +147,7 @@ pub fn sections(text: &str) -> Vec<String> {
 
 pub fn random_bytes(n: usize) -> Vec<u8> {
     let mut b = vec![0u8; n];
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        use std::io::Read;
-        let _ = f.read_exact(&mut b);
-    }
+    let _ = crate::os::urandom(&mut b);
     b
 }
 

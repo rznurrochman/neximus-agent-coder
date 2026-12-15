@@ -80,9 +80,15 @@ pub fn ui_dir() -> PathBuf {
         return dir;
     }
     let exe = std::env::current_exe().unwrap_or_default();
-    let candidates = [exe.parent().map(|d| d.join("../share/neximus/ui")), Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"))];
+    // (Windows: ui\ next to neximus.exe, as the installer lays it out)
+    let beside = if cfg!(windows) { exe.parent().map(|d| d.join("ui")) } else { None };
+    let candidates = [beside, exe.parent().map(|d| d.join("../share/neximus/ui")), Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"))];
     for dir in candidates.into_iter().flatten() {
         if dir.join("main.xml").nx_exists() {
+            // (Windows: not canonicalize, whose \\?\ paths take no "/" in what is joined to them later)
+            #[cfg(windows)]
+            return std::path::absolute(&dir).unwrap_or(dir);
+            #[cfg(not(windows))]
             return dir.canonicalize().unwrap_or(dir);
         }
     }
@@ -564,7 +570,7 @@ fn main() {
 
 /// The steps of NEXIMUS_INPUT (scripted checks): "click:X:Y", "move:X:Y", "drag:X:Y:X2:Y2", "type:TEXT",
 /// "slow:TEXT" (one character every 150 ms, ⏎ = Enter), "key:NAME[:ctrl+shift]", "rclick:X:Y", "drop:X:Y:PATHS"
-/// (files dropped from the desktop, comma-separated), "snap:FILE.ppm" (the window's pixels), and "wait:SECONDS" which runs the
+/// (files dropped from the desktop, comma-separated), "snap:FILE.ppm" (the window's pixels), "quit", and "wait:SECONDS" which runs the
 /// steps after it that much later (once the program answered).
 fn input_steps(steps: Vec<String>) {
     let win = app::window();
@@ -637,6 +643,8 @@ fn input_steps(steps: Vec<String>) {
                     }
                 }
                 "move" => Rwindow_inject_mouse_move(win, num(1), num(2)),
+                // the end of a scripted check (screenshots taken: the program quits)
+                "quit" => Rquit(0),
                 "drag" => {
                     Rwindow_inject_mouse_move(win, num(1), num(2));
                     Rwindow_inject_mouse_button(win, R_MOUSE_LEFT, 1);

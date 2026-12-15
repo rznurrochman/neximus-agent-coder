@@ -965,7 +965,7 @@ fn private_dialog(name: &str) {
         "save" => {
             let home = crate::store::home().to_string_lossy().into_owned();
             if let Some(p) = dialogs::save_file("Save the private key", &home, &file_name) {
-                use std::os::unix::fs::OpenOptionsExt;
+                use crate::os::posix::fs::OpenOptionsExt;
                 let r = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&p).and_then(|mut f| std::io::Write::write_all(&mut f, k2.as_bytes()));
                 match r {
                     Ok(()) => toast(&format!("Saved to {p}")),

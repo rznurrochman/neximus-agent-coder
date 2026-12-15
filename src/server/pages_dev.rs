@@ -5,6 +5,7 @@
 //! on the app's thread with `super::on_ui`; blocking work (networks, files, databases, processes) runs in
 //! `tokio::task::spawn_blocking`. Long jobs (a ping, a scan, a collection run, a lint...) are started here and the
 //! page polls `/api/dev/jobs/{id}` for their output.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::{ApiError, ApiResult};

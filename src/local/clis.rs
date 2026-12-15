@@ -264,6 +264,7 @@ pub fn shell_args(key: &str, cmd: &str) -> Vec<String> {
         "zsh" => if cmd.is_empty() { v(&["-l", "-i"]) } else { vec!["-l".into(), "-i".into(), "-c".into(), format!("{cmd}\nexec zsh -i")] },
         "fish" => if cmd.is_empty() { v(&["-l", "-i"]) } else { vec!["-l".into(), "-i".into(), "-c".into(), format!("{cmd}; exec fish -i")] },
         "sh" => if cmd.is_empty() { vec![] } else { vec!["-c".into(), format!("{cmd}\nexec sh")] },
+        "cmd" => if cmd.is_empty() { vec![] } else { vec!["/K".into(), cmd.into()] },
         _ => if cmd.is_empty() { v(&["-NoLogo", "-NoExit"]) } else { vec!["-NoLogo".into(), "-NoExit".into(), "-Command".into(), cmd.into()] },
     }
 }

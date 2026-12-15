@@ -21,7 +21,7 @@ pub mod remote {
     use serde_json::{json, Value};
     use std::ffi::OsString;
     use std::io::{self, Read, Seek, SeekFrom, Write};
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     use std::path::{Path, PathBuf};
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -224,7 +224,7 @@ pub mod remote {
 
     impl Metadata {
         fn of_std(m: &std::fs::Metadata) -> Metadata {
-            use std::os::unix::fs::MetadataExt;
+            use crate::os::posix::fs::MetadataExt;
             let secs = |t: io::Result<SystemTime>| t.ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs_f64()).unwrap_or(0.0);
             Metadata {
                 ft: FileType { dir: m.is_dir(), file: m.is_file(), link: m.file_type().is_symlink() },
@@ -442,7 +442,7 @@ pub mod remote {
                 let mut b = std::fs::DirBuilder::new();
                 b.recursive(self.recursive);
                 if let Some(m) = self.mode {
-                    use std::os::unix::fs::DirBuilderExt;
+                    use crate::os::posix::fs::DirBuilderExt;
                     b.mode(m);
                 }
                 return b.create(p);
@@ -510,7 +510,7 @@ pub mod remote {
                 let mut o = std::fs::OpenOptions::new();
                 o.read(self.read).write(self.write).append(self.append).truncate(self.truncate).create(self.create).create_new(self.create_new);
                 if let Some(m) = self.mode {
-                    use std::os::unix::fs::OpenOptionsExt;
+                    use crate::os::posix::fs::OpenOptionsExt;
                     o.mode(m);
                 }
                 return o.open(p).map(File::Local);
@@ -743,11 +743,11 @@ pub mod remote {
         }
     }
 
-    impl std::os::fd::AsRawFd for File {
-        fn as_raw_fd(&self) -> std::os::fd::RawFd {
+    impl crate::os::posix::fd::AsRawFd for File {
+        fn as_raw_fd(&self) -> crate::os::posix::fd::RawFd {
             match self {
                 File::Local(f) => f.as_raw_fd(),
-                File::Remote(_) => -1,
+                File::Remote(_) => -1i64 as _,
             }
         }
     }

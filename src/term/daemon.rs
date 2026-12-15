@@ -6,6 +6,9 @@
 //! Frames: [kind: u8][len: u32 LE][payload]. Client → daemon: SPAWN (json), ATTACH (id), INPUT (id\0bytes),
 //! RESIZE (json), STOP (id), REMOVE (id), LIST. Daemon → client: SESSIONS (json), REPLAY (id\0bytes),
 //! OUTPUT (id\0bytes), EXIT (json), ERROR (json).
+// (Windows: the terminals run in the app for now, docs/windows.md; the daemon's parts are kept compiled)
+#![cfg_attr(windows, allow(dead_code, unused_imports))]
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use parking_lot::Mutex;
@@ -13,7 +16,7 @@ use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize}
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::io::{Read, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
+use crate::os::posix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -141,7 +144,14 @@ fn session_info(id: &str, s: &DSession) -> Value {
     json!({"id": id, "meta": s.meta, "pid": s.pid, "exit": *s.exit.lock(), "cols": size.as_ref().map(|z| z.cols), "rows": size.as_ref().map(|z| z.rows)})
 }
 
+/// Windows: no daemon yet (the terminals live in the app, and end with it).
+#[cfg(windows)]
+pub fn run_daemon() {
+    eprintln!("neximus: the terminal daemon is not available on Windows yet");
+}
+
 /// Runs the daemon until it has no session and no client for a while.
+#[cfg(unix)]
 pub fn run_daemon() {
     let path = socket_path();
     if crate::os::net::unix_connect(&path).is_ok() {
@@ -149,7 +159,7 @@ pub fn run_daemon() {
     }
     let _ = crate::os::fs::remove_file(&path);
     let Ok(listener) = UnixListener::bind(&path) else { return };
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     let _ = crate::os::fs::set_permissions(&path, crate::os::fs::Permissions::from_mode(0o600));
     let sessions: Arc<Mutex<HashMap<String, Arc<DSession>>>> = Arc::new(Mutex::new(HashMap::new()));
     let clients: Clients = Arc::new(Mutex::new(Vec::new()));
@@ -354,7 +364,14 @@ impl Client {
     }
 }
 
+/// Windows: no daemon yet, so never reached (every terminal is a session of the app, src/term/session.rs).
+#[cfg(windows)]
+pub fn connect() -> Option<(Arc<Client>, UnixStream)> {
+    None
+}
+
 /// Connects to the daemon, starting it when it is not running. None when it cannot be reached.
+#[cfg(unix)]
 pub fn connect() -> Option<(Arc<Client>, UnixStream)> {
     // (the Android app: the socket of the server's daemon, as the server says)
     let path = crate::os::link::get()

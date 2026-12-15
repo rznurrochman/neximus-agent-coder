@@ -336,7 +336,7 @@ async fn log(Query(qs): Query<HashMap<String, String>>) -> ApiResult<Json<Value>
 
 /// The folder for uploads: under the cache folder (on disk, not a RAM tmpfs: up to 512 MB), only our user can enter.
 fn upload_dir(s: &SdkInfo) -> Result<std::path::PathBuf, String> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    use crate::os::posix::fs::{DirBuilderExt, PermissionsExt};
     let base = s.cache_dir.join("uploads");
     crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(&base).map_err(|e| format!("{}: {e}", base.display()))?;
     crate::os::fs::set_permissions(&base, crate::os::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;

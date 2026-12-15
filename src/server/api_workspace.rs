@@ -228,7 +228,7 @@ fn public_settings() -> Value {
     app::with(|x| {
         let mut m = serde_json::Map::new();
         let defaults = [
-            ("defaultShell", json!("bash")),
+            ("defaultShell", json!(crate::agents::DEFAULT_SHELL)),
             ("promptStyle", json!("neximus")),
             ("terminalTheme", json!("auto")),
             ("ohMyPoshConfig", json!("")),

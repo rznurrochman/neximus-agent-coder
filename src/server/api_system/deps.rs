@@ -240,7 +240,7 @@ async fn run_term(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, String>>
 /// A private folder for the scripts of a run (they hold no secret, but nobody else should swap them): the user's
 /// runtime folder, else ~/.cache/neximus.
 fn script_dir() -> Result<std::path::PathBuf, String> {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|d| d.nx_is_dir()).unwrap_or_else(|| crate::store::home().join(".cache/neximus"));
     let dir = base.join("neximus-deps");
     crate::os::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -250,7 +250,7 @@ fn script_dir() -> Result<std::path::PathBuf, String> {
 
 fn write_private(path: &std::path::Path, text: &str) -> Result<(), String> {
     use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
+    use crate::os::posix::fs::OpenOptionsExt;
     let _ = crate::os::fs::remove_file(path);
     let mut f = crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(path).map_err(|e| format!("{}: {e}", path.display()))?;
     f.write_all(text.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))

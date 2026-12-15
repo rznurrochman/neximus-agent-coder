@@ -30,9 +30,8 @@ fn b64() -> base64::engine::GeneralPurpose {
 
 /// Random bytes from the system.
 pub fn random(n: usize) -> Res<Vec<u8>> {
-    use std::io::Read;
     let mut b = vec![0u8; n];
-    crate::os::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut b)).map_err(|e| SqlError::new(500, format!("No random numbers: {e}")))?;
+    crate::os::urandom(&mut b).map_err(|e| SqlError::new(500, format!("No random numbers: {e}")))?;
     Ok(b)
 }
 

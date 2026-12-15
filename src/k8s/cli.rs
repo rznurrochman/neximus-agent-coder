@@ -1,5 +1,6 @@
 //! The command lines of the Kubernetes menu: every kubectl / helm call is built here as a list of arguments (so the
 //! tests can check them exactly), and run here, off the UI thread.
+use crate::os::posix::libc;
 use std::io::Read;
 use crate::os::process::{Child, Command, Stdio};
 

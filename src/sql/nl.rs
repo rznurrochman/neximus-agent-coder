@@ -352,7 +352,7 @@ mod tests {
         let _ = crate::os::fs::create_dir_all(&dir);
         let f = dir.join("gemini");
         crate::os::fs::write(&f, "#!/bin/sh\necho hi\n").unwrap();
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         crate::os::fs::set_permissions(&f, crate::os::fs::Permissions::from_mode(0o755)).unwrap();
         crate::os::fs::write(dir.join("claude"), "not executable").unwrap();
         assert_eq!(available_in(dir.to_str().unwrap()), vec!["gemini".to_string()]);

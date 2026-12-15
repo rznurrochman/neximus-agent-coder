@@ -1,6 +1,7 @@
 //! Where the Android SDK and its tools are, Java, KVM and the display: what the AVD tab can do on this machine.
 //! The places follow the Dependencies menu (src/help/deps/scripts.rs): SDK `$ANDROID_HOME` / `$ANDROID_SDK_ROOT` /
 //! ~/Android/Sdk, JDK `$JAVA_HOME` / ~/.local/share/java/current / `java` on PATH.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use serde::Serialize;
@@ -114,7 +115,7 @@ pub struct SdkInfo {
 }
 
 pub fn is_exec(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     crate::os::fs::metadata(p).map(|m| m.nx_is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false)
 }
 

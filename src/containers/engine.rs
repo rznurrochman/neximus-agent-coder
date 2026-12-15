@@ -1,6 +1,7 @@
 //! The engines (Docker and Podman speak the same Docker Engine API, they differ in how it is reached) and one
 //! connected host: this machine's socket (directly or through sudo), or a saved SSH server (its socket forwarded, or
 //! `docker system dial-stdio` / a socat, python3 or nc bridge there). Ported from legacy/server/docker.js.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::http::{self, enc, fail, ApiError, Body, Conn, Dialer, Kind, Options, Response, R};
@@ -9,7 +10,7 @@ use super::tar;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::io::{Read, Write};
-use std::os::unix::net::UnixStream;
+use crate::os::posix::net::UnixStream;
 use crate::os::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};

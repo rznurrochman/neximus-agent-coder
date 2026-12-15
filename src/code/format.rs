@@ -3,6 +3,7 @@
 //! php-cs-fixer, clang-format, shfmt. The text goes to the tool's standard input and the formatted text comes back
 //! on its standard output; the file on disk is not touched. A language without one of these is left to its
 //! language server (`Choice::UseLsp`); a missing Prettier / rustfmt / ruff is named with how to install it.
+use crate::os::posix::libc;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -76,7 +77,7 @@ pub fn search_dirs() -> Vec<PathBuf> {
 }
 
 fn executable(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
@@ -302,7 +303,7 @@ fn complaint(err: &[u8], out: &[u8]) -> Option<String> {
 /// Runs a formatter: the text on its standard input, its standard output back. Stopped (with what it started) after
 /// `timeout`.
 fn exec(name: &str, bin: &Path, args: &[String], cwd: &Path, input: &str, timeout: Duration) -> Result<String, String> {
-    use std::os::unix::process::CommandExt;
+    use crate::os::posix::process::CommandExt;
     let mut tries = 0;
     let mut child = loop {
         let r = std::process::Command::new(bin).args(args).current_dir(cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn();
@@ -362,7 +363,7 @@ fn exec(name: &str, bin: &Path, args: &[String], cwd: &Path, input: &str, timeou
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
 
     fn tmp(tag: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("nx-code-format-{tag}-{}", std::process::id()));

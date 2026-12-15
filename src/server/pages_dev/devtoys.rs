@@ -91,7 +91,7 @@ async fn file(Query(q): Query<HashMap<String, String>>, body: Bytes) -> ApiResul
         crate::os::fs::create_dir(&dir).map_err(|e| e.to_string())?;
         #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
+            use crate::os::posix::fs::PermissionsExt;
             let _ = crate::os::fs::set_permissions(&dir, crate::os::fs::Permissions::from_mode(0o700));
         }
         let path = dir.join(&name);

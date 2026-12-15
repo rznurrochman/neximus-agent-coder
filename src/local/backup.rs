@@ -114,7 +114,7 @@ fn has_table(db: &Connection, name: &str) -> bool {
 
 fn default_settings() -> Map<String, Value> {
     let mut m = Map::new();
-    m.insert("defaultShell".into(), json!("bash"));
+    m.insert("defaultShell".into(), json!(crate::agents::DEFAULT_SHELL));
     m.insert("promptStyle".into(), json!("neximus"));
     m.insert("terminalTheme".into(), json!("auto"));
     m.insert("ohMyPoshConfig".into(), json!(""));

@@ -1,6 +1,7 @@
 //! Times as JavaScript has them (milliseconds since 1970): parsing the ISO stamps of the CLIs' logs, local midnight,
 //! local dates for "resets 3pm", and short texts ("5 min ago", "Tue 15:00").
 
+use crate::os::posix::libc;
 pub fn now_ms() -> i64 {
     crate::term::session::now_ms()
 }

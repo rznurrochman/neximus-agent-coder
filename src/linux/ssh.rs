@@ -296,7 +296,7 @@ pub fn connect(server: &Server, trust: Option<&str>) -> Result<(Conn, Option<Str
     };
     let label = t.proxy.as_ref().map(|p| p.0.clone()).unwrap_or_default();
     if let Some((_, program, args, shell)) = &t.proxy {
-        use std::os::unix::net::UnixStream;
+        use crate::os::posix::net::UnixStream;
         use crate::os::process::{Command, Stdio};
         let mut cmd = if *shell {
             let mut c = Command::new("sh");

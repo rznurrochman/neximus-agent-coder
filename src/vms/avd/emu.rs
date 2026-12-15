@@ -1,5 +1,6 @@
 //! The emulator: started detached (its own session, a log per AVD), the running emulators and devices adb sees with
 //! their AVD and boot state, and a clean stop (`adb emu kill`, then the PID).
+use crate::os::posix::libc;
 use super::{args, check_name, check_serial, run, SdkInfo, R};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

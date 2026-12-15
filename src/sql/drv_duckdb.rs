@@ -11,12 +11,13 @@
 //! Cancel: SIGINT to the process, which interrupts the statement. If the program ends instead, it is started again
 //! for the next statement (temporary tables and settings are then gone; the file is not). stdout is unbuffered
 //! through `stdbuf -o0` when it is installed, so rows arrive while a long query still runs.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::client::{Canceller, Cfg, Driver, Push};
 use super::*;
 use std::io::{Read, Write};
-use std::os::unix::io::AsRawFd;
+use crate::os::posix::io::AsRawFd;
 use std::path::PathBuf;
 use crate::os::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
@@ -964,7 +965,7 @@ for line in sys.stdin:
         let exe = dir.join("duckdb");
         crate::os::fs::write(&exe, FAKE).unwrap();
         {
-            use std::os::unix::fs::PermissionsExt;
+            use crate::os::posix::fs::PermissionsExt;
             crate::os::fs::set_permissions(&exe, crate::os::fs::Permissions::from_mode(0o755)).unwrap();
         }
         let mut d = open(exe, &Cfg { kind: Some(Kind::Duckdb), file: dir.join("x.duckdb").display().to_string(), ..Default::default() }).unwrap();

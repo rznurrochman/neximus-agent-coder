@@ -2,6 +2,7 @@
 //! integration test against a fake SDK (shell-script sdkmanager/avdmanager/emulator/adb in a temp folder). Nothing
 //! here reads the host's ~/Android/Sdk or ~/.android: every SdkInfo comes from `detect_with(Env::fake(…))`.
 //! The live test with a real emulator is scripts/test/avd-live.sh (`neximus --avd …` in a container).
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::adb::{self, LogcatFilter};
@@ -32,7 +33,7 @@ fn temp(tag: &str) -> PathBuf {
 }
 
 fn write_exec(p: &Path, text: &str) {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     crate::os::fs::create_dir_all(p.parent().unwrap()).unwrap();
     crate::os::fs::write(p, text).unwrap();
     crate::os::fs::set_permissions(p, crate::os::fs::Permissions::from_mode(0o755)).unwrap();
@@ -351,7 +352,7 @@ fn detection() {
     assert_eq!(get("JAVA_HOME"), Some(t.join("jdk").to_string_lossy().into_owned()));
     assert_eq!(get("ANDROID_HOME"), get("ANDROID_SDK_ROOT"));
     // no access to /dev/kvm: a hint about the group
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     crate::os::fs::set_permissions(t.join("kvm"), crate::os::fs::Permissions::from_mode(0o000)).unwrap();
     let s = detect_with(&env);
     if unsafe { libc::geteuid() } != 0 {
@@ -464,7 +465,7 @@ fn avd_files() {
 
 #[test]
 fn sparse_copy_keeps_holes() {
-    use std::os::unix::fs::MetadataExt;
+    use crate::os::posix::fs::MetadataExt;
     let t = temp("sparse");
     let src = t.join("a.img");
     let f = crate::os::fs::File::create(&src).unwrap();

@@ -89,7 +89,7 @@ pub fn app_path() -> String {
 }
 
 fn make_exec(p: &Path) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     crate::os::fs::set_permissions(p, crate::os::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())
 }
 

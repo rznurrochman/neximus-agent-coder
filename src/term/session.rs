@@ -1,6 +1,7 @@
 //! One program in a pseudo-terminal (an agent's CLI, a Konsole tab, an SSH session): its process, the emulated
 //! screen (alacritty_terminal) and what it is doing. A reader thread parses the output into the screen and tells the
 //! UI thread to repaint, at most once a frame.
+use crate::os::posix::libc;
 use alacritty_terminal::event::{Event, EventListener, WindowSize};
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::sync::FairMutex;
@@ -291,6 +292,24 @@ impl Session {
                 s.finished();
             })
             .map_err(|e| e.to_string())?;
+        // Windows: the output of a ConPTY ends when the console is closed, not when its program ends; once the
+        // program is gone, closing it (the master) lets the reader see the end, as on Linux
+        #[cfg(windows)]
+        {
+            let weak = Arc::downgrade(&session);
+            std::thread::Builder::new()
+                .name("pty-exit".into())
+                .spawn(move || loop {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                    let Some(s) = weak.upgrade() else { break };
+                    let gone = s.child.lock().as_mut().map(|c| matches!(c.try_wait(), Ok(Some(_)))).unwrap_or(true);
+                    if gone {
+                        s.master.lock().take();
+                        break;
+                    }
+                })
+                .map_err(|e| e.to_string())?;
+        }
         Ok(session)
     }
 
@@ -670,6 +689,7 @@ mod tests {
 
     /// An agent's terminal: a program starts in its folder, takes typed input, shows its output, and stops.
     #[test]
+    #[cfg(unix)]
     fn pty_session_runs_types_and_stops() {
         let dir = std::env::temp_dir();
         let launch = Launch {
@@ -686,5 +706,26 @@ mod tests {
         assert!(s.text(50).contains(&*dir.to_string_lossy().trim_end_matches('/').to_string()));
         s.stop();
         assert!(wait(10, || !s.is_live()), "still live: {:?}", s.state());
+    }
+
+    /// The same on Windows: PowerShell in a ConPTY, in the app's process.
+    #[test]
+    #[cfg(windows)]
+    fn pty_session_runs_powershell() {
+        let dir = std::env::temp_dir();
+        let launch = Launch {
+            program: crate::agents::which("powershell").expect("powershell.exe on PATH"),
+            args: vec!["-NoLogo".into(), "-NoProfile".into()],
+            cwd: dir.to_string_lossy().into(),
+            env: vec![("NX_AUDIT".into(), "ok".into())],
+            banner: String::new(),
+        };
+        let s = Session::spawn(launch, 120, 30).expect("spawn powershell");
+        assert!(s.is_live());
+        assert!(wait(30, || s.text(50).contains("PS ")), "no prompt: {}", s.text(50));
+        s.write(b"Write-Output \"nx-$(6*7)-$env:NX_AUDIT\"\r");
+        assert!(wait(30, || s.text(50).contains("nx-42-ok")), "output: {}", s.text(50));
+        s.stop();
+        assert!(wait(15, || !s.is_live()), "still live: {:?}", s.state());
     }
 }

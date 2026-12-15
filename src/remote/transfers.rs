@@ -590,7 +590,7 @@ static FORCE: Mutex<Option<Method>> = Mutex::new(None);
 static LEGACY: AtomicBool = AtomicBool::new(false);
 
 fn mtime_secs(m: &crate::os::fs::Metadata) -> i64 {
-    use std::os::unix::fs::MetadataExt;
+    use crate::os::posix::fs::MetadataExt;
     m.mtime()
 }
 
@@ -1098,7 +1098,7 @@ fn sftp_files(job: &Job, session: &Arc<sessions::FileSession>, first: Option<ssh
 }
 
 fn file_mode(local: &Path) -> i32 {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     crate::os::fs::metadata(local).map(|m| (m.permissions().mode() & 0o777) as i32).unwrap_or(0o644)
 }
 

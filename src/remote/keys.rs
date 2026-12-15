@@ -10,7 +10,7 @@ use crate::os::NxPath;
 use super::hash;
 use super::server::{self, ssh_dir};
 use serde_json::Value;
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use crate::os::posix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -142,7 +142,7 @@ fn read_text(file: &Path) -> Result<String, String> {
 
 /// Writes `text` to a new file next to `file` and renames it over it: a crash never leaves half a file.
 fn write_atomic(file: &Path, text: &str, mode: u32) -> Result<(), String> {
-    use std::os::unix::fs::DirBuilderExt;
+    use crate::os::posix::fs::DirBuilderExt;
     if let Some(dir) = file.parent() {
         let _ = crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir);
     }
@@ -416,7 +416,7 @@ pub fn generate(name: &str, kind: &str, bits: Option<u32>, comment: &str, passph
     if private.nx_exists() || dir.join(format!("{name}.pub")).nx_exists() {
         return Err(format!("{name} already exists in {}. Pick another name.", dir.display()));
     }
-    use std::os::unix::fs::DirBuilderExt;
+    use crate::os::posix::fs::DirBuilderExt;
     crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir).map_err(|e| e.to_string())?;
     let exe = keygen()?;
     let p = private.to_string_lossy().into_owned();
@@ -591,7 +591,7 @@ pub fn restore(saved: &Saved) -> Result<(), String> {
         return Err(format!("{} exists again: not overwritten.", f.display()));
     }
     for (f, data, mode) in saved {
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         let mut file = crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(*mode).open(f).map_err(|e| format!("Cannot write {}: {e}", f.display()))?;
         std::io::Write::write_all(&mut file, data).map_err(|e| e.to_string())?;
         let _ = crate::os::fs::set_permissions(f, crate::os::fs::Permissions::from_mode(*mode));
@@ -624,7 +624,7 @@ pub fn import(from: &Path, name: &str) -> Result<(), String> {
     if private.nx_exists() || public.nx_exists() {
         return Err(format!("{name} already exists in {}. Pick another name.", dir.display()));
     }
-    use std::os::unix::fs::DirBuilderExt;
+    use crate::os::posix::fs::DirBuilderExt;
     crate::os::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir).map_err(|e| e.to_string())?;
     if is_private_head(&text) {
         write_atomic(&private, &text, 0o600)?;

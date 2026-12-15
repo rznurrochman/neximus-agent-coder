@@ -2,6 +2,7 @@
 //! its pre-commit hook (secrets, hook), GitHub Actions through the `gh` CLI (ci), and the linters and test runners of
 //! a project (lint). Versions are compared by `semver`. Everything here runs on worker threads or in the headless
 //! `neximus --scan-secrets` and is unit-tested with fixture outputs.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 pub mod ci;
@@ -62,7 +63,7 @@ pub fn which(name: &str) -> Option<String> {
 }
 
 pub fn is_exec(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     crate::os::fs::metadata(p).map(|m| m.nx_is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false)
 }
 

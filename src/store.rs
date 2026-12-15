@@ -4,14 +4,27 @@ use rusqlite::{params, Connection, OpenFlags};
 use serde::Deserialize;
 use std::path::PathBuf;
 
+/// The folder of the data (neximus.db, the accounts' profiles, logs): the folder of $NEXIMUS_DATA when it is set,
+/// else ~/.local/share/neximus ($XDG_DATA_HOME); on Windows %LOCALAPPDATA%\neximus.
 pub fn data_dir() -> PathBuf {
     if let Ok(file) = std::env::var("NEXIMUS_DATA") {
         if let Some(dir) = PathBuf::from(file).parent() {
             return dir.to_path_buf();
         }
     }
-    let base = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share"));
-    base.join("neximus")
+    #[cfg(windows)]
+    return crate::os::win::data_dir();
+    #[cfg(not(windows))]
+    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("neximus")
+}
+
+/// The folder of the configuration kept apart from the data (the key of the saved passwords): ~/.config/neximus
+/// ($XDG_CONFIG_HOME); on Windows %APPDATA%\neximus.
+pub fn config_dir() -> PathBuf {
+    #[cfg(windows)]
+    return crate::os::win::config_dir();
+    #[cfg(not(windows))]
+    std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".config")).join("neximus")
 }
 
 /// The data folder of the machine: this one's on the desktop, the paired server's in the Android app (where the
@@ -23,7 +36,11 @@ pub fn machine_data_dir() -> PathBuf {
     data_dir()
 }
 
+/// The user's home: $HOME; on Windows %USERPROFILE%.
 pub fn home() -> PathBuf {
+    #[cfg(windows)]
+    return crate::os::win::home();
+    #[cfg(not(windows))]
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 

@@ -2,6 +2,7 @@
 //! private run folder ($XDG_RUNTIME_DIR/neximus-vms/<id>/, /tmp/neximus-vms-<uid>/<id>/ on a server), its disks,
 //! UEFI variables, TPM state and logs in the VM folder (<data>/vms/<id>/). A restarted Neximus finds a running VM
 //! again from its pidfile (the process must still hold the run folder in its command line) and its QMP socket.
+use crate::os::posix::libc;
 use super::def::VmDef;
 use super::host::{Caps, Host};
 use super::qmp::Qmp;
@@ -773,7 +774,7 @@ mod tests {
         change_cdrom(&h, id, "").unwrap();
         eprintln!("usb {:?}", usb_attached(&h, id));
         // the serial console socket answers
-        assert!(std::os::unix::net::UnixStream::connect(p.serial()).is_ok());
+        assert!(crate::os::posix::net::UnixStream::connect(p.serial()).is_ok());
         // a monitor connection that broke is opened again
         drop_qmp(&h, id);
         assert_eq!(status(&h, id).unwrap(), "running");

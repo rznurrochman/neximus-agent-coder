@@ -1,6 +1,7 @@
 //! The snippets library (the "snippets" collection): bodies with placeholders in the VS Code syntax (`$1`,
 //! `${1:name}`, `${2|a,b|}`, `$0`, `${CURRENT_YEAR}`), filled in before they are inserted; import and export as
 //! JSON, ours or VS Code's.
+use crate::os::posix::libc;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 

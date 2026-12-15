@@ -1,6 +1,8 @@
 //! What the guard does to a process of the user: lower its CPU and IO priority, put it first in line for the OOM
 //! killer, stop and continue it. Each takes the process's start too: a pid used again by another process is left
 //! alone (signals go through a pidfd opened before the check).
+#[cfg(unix)]
+use crate::os::posix::libc;
 use super::procfs;
 
 /// The process named by (pid, start) still runs and is the user's.
@@ -9,11 +11,18 @@ pub fn same(pid: u32, start: u64) -> bool {
 }
 
 pub fn owner(pid: u32) -> Option<u32> {
-    use std::os::unix::fs::MetadataExt;
+    use crate::os::posix::fs::MetadataExt;
     crate::os::fs::metadata(format!("/proc/{pid}")).ok().map(|m| m.uid())
 }
 
 /// Sends `sig` to exactly that process. False when it is gone or another one has its pid now.
+#[cfg(windows)]
+pub fn signal(pid: u32, start: u64, sig: i32) -> bool {
+    pid > 1 && same(pid, start) && unsafe { crate::os::kill(pid as i32, sig) } == 0
+}
+
+/// Sends `sig` to exactly that process. False when it is gone or another one has its pid now.
+#[cfg(unix)]
 pub fn signal(pid: u32, start: u64, sig: i32) -> bool {
     if pid <= 1 {
         return false;
@@ -29,11 +38,19 @@ pub fn signal(pid: u32, start: u64, sig: i32) -> bool {
 }
 
 /// The threads of a process (nice and ionice are per thread on Linux).
+#[cfg(unix)]
 fn threads(pid: u32) -> Vec<i32> {
     crate::os::fs::read_dir(format!("/proc/{pid}/task")).map(|d| d.flatten().filter_map(|e| e.file_name().to_str().and_then(|n| n.parse().ok())).collect()).unwrap_or_else(|_| vec![pid as i32])
 }
 
+/// nice 19 on every thread (Linux only: the guard has no Windows side yet).
+#[cfg(windows)]
+pub fn renice(_pid: u32, _start: u64, _nice: i32) -> bool {
+    false
+}
+
 /// nice 19 on every thread.
+#[cfg(unix)]
 pub fn renice(pid: u32, start: u64, nice: i32) -> bool {
     if !same(pid, start) {
         return false;
@@ -46,10 +63,19 @@ pub fn renice(pid: u32, start: u64, nice: i32) -> bool {
     ok
 }
 
+#[cfg(unix)]
 const IOPRIO_WHO_PROCESS: i64 = 1;
+#[cfg(unix)]
 const IOPRIO_CLASS_IDLE: i64 = 3;
 
+/// ionice idle (Linux only).
+#[cfg(windows)]
+pub fn ionice_idle(_pid: u32, _start: u64) -> bool {
+    false
+}
+
 /// ionice idle (class 3) on every thread.
+#[cfg(unix)]
 pub fn ionice_idle(pid: u32, start: u64) -> bool {
     if !same(pid, start) {
         return false;
@@ -74,7 +100,8 @@ pub fn raise_oom(pid: u32, start: u64, value: i32) -> bool {
     crate::os::fs::write(format!("/proc/{pid}/oom_score_adj"), value.to_string()).is_ok()
 }
 
-#[cfg(test)]
+// (Linux: /proc, nice, ionice)
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

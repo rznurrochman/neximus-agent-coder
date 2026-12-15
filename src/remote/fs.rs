@@ -213,7 +213,7 @@ impl RemoteFs for SftpFs {
     fn upload(&mut self, local: &Path, remote: &str, progress: Progress) -> Result<(), String> {
         let mut src = crate::os::fs::File::open(local).map_err(|e| format!("{}: {e}", local.display()))?;
         let mode = crate::os::fs::metadata(local).map(|m| {
-            use std::os::unix::fs::PermissionsExt;
+            use crate::os::posix::fs::PermissionsExt;
             (m.permissions().mode() & 0o777) as i32
         });
         let mut dst = self

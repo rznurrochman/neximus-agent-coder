@@ -2,10 +2,11 @@
 //! rotations), the journal (`journalctl -f -o json`, of the user or of the system), a Docker container
 //! (`docker logs -f --timestamps`, read only), the output of an agent (its session recording, see src/history.rs)
 //! and any command. Lines are handed over in batches a few times a second.
+use crate::os::posix::libc;
 use super::logs::{self, Level, LineSplitter, Raw};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
-use std::os::unix::fs::MetadataExt;
+use crate::os::posix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use crate::os::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};

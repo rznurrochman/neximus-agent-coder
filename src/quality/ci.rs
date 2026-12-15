@@ -450,7 +450,7 @@ jobs: {}
         );
         let gh_path = d.join("gh");
         crate::os::fs::write(&gh_path, script).unwrap();
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         crate::os::fs::set_permissions(&gh_path, crate::os::fs::Permissions::from_mode(0o755)).unwrap();
         // run the fake by its path (PATH is the process's, shared by the tests)
         let dir = d.to_string_lossy().into_owned();

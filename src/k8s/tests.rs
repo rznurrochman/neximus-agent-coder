@@ -339,7 +339,7 @@ fn command_lines() {
 
 /// A folder with `kubectl` and `helm` wrappers around testdata/fake-kube.sh, logging to calls.log.
 fn fake_bin() -> (PathBuf, PathBuf) {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     let d = std::env::temp_dir().join(format!("nxk8s-test-{}-{}", std::process::id(), crate::agents::uuid()));
     crate::os::fs::create_dir_all(&d).unwrap();
     let log = d.join("calls.log");

@@ -77,10 +77,7 @@ fn pkcs12(cfg: &Cfg) -> Res<Option<(TempFile, String)>> {
     }
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|d| d.nx_is_dir()).unwrap_or_else(std::env::temp_dir);
     let mut rnd = [0u8; 12];
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        use std::io::Read;
-        let _ = f.read_exact(&mut rnd);
-    }
+    let _ = crate::os::urandom(&mut rnd);
     let tag = hex(&rnd);
     let file = TempFile(dir.join(format!("neximus-mysql-{tag}.p12")));
     let password = format!("nx{tag}");
@@ -96,7 +93,7 @@ fn pkcs12(cfg: &Cfg) -> Res<Option<(TempFile, String)>> {
     }
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
+        use crate::os::posix::fs::PermissionsExt;
         let _ = crate::os::fs::set_permissions(&file.0, crate::os::fs::Permissions::from_mode(0o600));
     }
     Ok(Some((file, password)))

@@ -3,7 +3,7 @@
 //! are shown before they run (with sudo, in a terminal of the app); Uninstall removes both files.
 #[allow(unused_imports)]
 use crate::os::NxPath;
-use std::os::unix::fs::MetadataExt;
+use crate::os::posix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 pub const HELPER_PATH: &str = "/usr/local/libexec/neximus-guard-helper";

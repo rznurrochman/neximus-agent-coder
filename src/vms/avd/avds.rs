@@ -661,7 +661,7 @@ fn copy_tree(src: &Path, dst: &Path, skip_run: bool) -> R<()> {
         let ft = e.file_type().map_err(|e| e.to_string())?;
         if ft.is_symlink() {
             let target = crate::os::fs::read_link(&from).map_err(|e| e.to_string())?;
-            std::os::unix::fs::symlink(target, &to).map_err(|e| e.to_string())?;
+            crate::os::posix::fs::symlink(target, &to).map_err(|e| e.to_string())?;
         } else if ft.nx_is_dir() {
             copy_tree(&from, &to, false)?;
         } else if ft.nx_is_file() {

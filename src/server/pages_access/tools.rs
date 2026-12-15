@@ -2,6 +2,7 @@
 //! project's tasks run in a terminal (with their history), an HTTP client with saved requests, and the .env files
 //! with the encrypted vault. The logic is src/tools (crate::views::tools::tools_core); the runs of the tasks, which
 //! the desktop view keeps in its widgets, are kept here.
+use crate::os::posix::libc;
 #[allow(unused_imports)]
 use crate::os::NxPath;
 use super::{blocking, download, flag, ok, s, R};
@@ -596,7 +597,7 @@ fn edit_env(folder: &str, file: &str, f: impl FnOnce(&mut env::EnvFile) -> Resul
         crate::os::fs::write(&path, &text).map_err(|e| format!("{}: {e}", path.display()))
     } else {
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path).and_then(|mut h| h.write_all(text.as_bytes())).map_err(|e| format!("{}: {e}", path.display()))
     }
 }
@@ -652,7 +653,7 @@ async fn env_new_file(Json(b): Json<Value>) -> R {
     blocking(move || -> Result<(), String> {
         let path = std::path::Path::new(&folder).join(&name);
         if !path.nx_exists() {
-            use std::os::unix::fs::OpenOptionsExt;
+            use crate::os::posix::fs::OpenOptionsExt;
             crate::os::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         }
         Ok(())

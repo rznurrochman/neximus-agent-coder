@@ -598,7 +598,7 @@ fn save_profile(input: &Value, id: Option<&str>) -> Result<Value, String> {
 
 fn host_shell() -> Result<(String, String), String> {
     let shells = clis::detect_shells();
-    let pref = app::with(|a| a.setting_str("defaultShell", "bash"));
+    let pref = app::with(|a| a.setting_str("defaultShell", crate::agents::DEFAULT_SHELL));
     let key = if shells.contains_key(pref.as_str()) {
         pref
     } else if shells.contains_key("bash") {

@@ -413,10 +413,7 @@ pub fn fill(step: &PlannedStep, secrets: &BTreeMap<String, String>) -> (String, 
 /// A generated password: 24 letters and digits.
 pub fn generate_password() -> String {
     let mut b = [0u8; 64];
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        use std::io::Read;
-        let _ = f.read_exact(&mut b);
-    }
+    let _ = crate::os::urandom(&mut b);
     const A: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     b.iter().filter(|x| (**x as usize) < 256 - 256 % A.len()).take(24).map(|x| A[*x as usize % A.len()] as char).collect()
 }

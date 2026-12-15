@@ -4,6 +4,7 @@
 //! program runs on the phone and the machine is the paired server: `link` is the connection to it (the server's side
 //! is src/server/os_api.rs), `replica` keeps the store a copy of the server's, `bridge` makes the server's sockets
 //! local ones, `calls` are functions of this program that the phone has the server run.
+use crate::os::posix::libc;
 pub mod bridge;
 pub mod cache;
 pub mod calls;
@@ -12,8 +13,11 @@ pub mod dialog;
 pub mod fs;
 pub mod link;
 pub mod net;
+pub mod posix;
 pub mod process;
 pub mod replica;
+#[cfg(windows)]
+pub mod win;
 
 /// FNV-1a, 64 bits: a quick hash for change stamps (not for security).
 pub struct Fnv(u64);
@@ -33,6 +37,26 @@ impl Fnv {
     }
     pub fn finish(&self) -> u64 {
         self.0
+    }
+}
+
+/// What a menu that manages "This machine" with Linux's tools says on Windows until its Windows side is written
+/// (docs/windows.md): its SSH servers work as on Linux.
+#[cfg(windows)]
+pub fn not_on_windows(what: &str) -> String {
+    format!("{what} of this machine are not available on Windows yet. Add a Linux server over SSH to manage that one.")
+}
+
+/// Random bytes of the system: /dev/urandom; on Windows OpenSSL's generator (seeded by the system's).
+pub fn urandom(buf: &mut [u8]) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        fs::File::open("/dev/urandom")?.read_exact(buf)
+    }
+    #[cfg(windows)]
+    {
+        openssl::rand::rand_bytes(buf).map_err(std::io::Error::other)
     }
 }
 
@@ -109,7 +133,7 @@ pub fn own_processes() -> Vec<(u32, Vec<u8>)> {
 }
 
 pub fn own_processes_here() -> Vec<(u32, Vec<u8>)> {
-    use std::os::unix::fs::MetadataExt;
+    use crate::os::posix::fs::MetadataExt;
     let me = unsafe { libc::getuid() };
     let Ok(rd) = std::fs::read_dir("/proc") else { return Vec::new() };
     rd.flatten()
@@ -162,7 +186,7 @@ pub fn first_file(candidates: &[std::path::PathBuf], exec: bool) -> Option<std::
             Ok(v) => return v.as_str().map(std::path::PathBuf::from),
             // (a server older than the call: a stat each)
             Err(e) if e.contains("has no function") => {
-                use std::os::unix::fs::PermissionsExt;
+                use crate::os::posix::fs::PermissionsExt;
                 return candidates.iter().find(|p| fs::metadata(p).is_ok_and(|m| m.is_file() && (!exec || m.permissions().mode() & 0o111 != 0))).cloned();
             }
             Err(_) => return None,
@@ -172,7 +196,7 @@ pub fn first_file(candidates: &[std::path::PathBuf], exec: bool) -> Option<std::
 }
 
 pub fn first_file_here(candidates: &[std::path::PathBuf], exec: bool) -> Option<std::path::PathBuf> {
-    use std::os::unix::fs::PermissionsExt;
+    use crate::os::posix::fs::PermissionsExt;
     candidates.iter().find(|p| std::fs::metadata(p).is_ok_and(|m| m.is_file() && (!exec || m.permissions().mode() & 0o111 != 0))).cloned()
 }
 

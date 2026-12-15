@@ -224,7 +224,7 @@ fn save_backup(pass: &str) -> Result<String, String> {
     let path = dir.join(&name);
     {
         use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
+        use crate::os::posix::fs::OpenOptionsExt;
         let mut f = crate::os::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&path).map_err(|e| e.to_string())?;
         f.write_all(&bytes).map_err(|e| e.to_string())?;
     }

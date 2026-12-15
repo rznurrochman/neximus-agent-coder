@@ -461,10 +461,7 @@ pub fn set_password(rec: &mut ConnRec, password: &str) -> Res<()> {
 
 pub fn uuid() -> String {
     let mut b = [0u8; 16];
-    if let Ok(mut f) = crate::os::fs::File::open("/dev/urandom") {
-        use std::io::Read;
-        let _ = f.read_exact(&mut b);
-    }
+    let _ = crate::os::urandom(&mut b);
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let h = hex(&b);
