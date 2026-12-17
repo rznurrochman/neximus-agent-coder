@@ -16,6 +16,7 @@ licensed (see `COPYING`). `tools/wayland/gen_wayland.py` reads them and writes
 | `xdg-toplevel-icon-v1.xml` | wayland-protocols, staging | window icons |
 | `tablet-v2.xml` | wayland-protocols, stable | pens and tablets: pressure, tilt, eraser |
 | `pointer-gestures-unstable-v1.xml` | wayland-protocols, unstable | the gestures of a trackpad: pinch, swipe, hold |
+| `wlr-layer-shell-unstable-v1.xml` | wlr-protocols, unstable (its own permissive licence, in the file) | R_WINDOW_OVERLAY: a window placed over the desktop |
 | `xdg-activation-v1.xml` | wayland-protocols, staging | Rwindow_focus: the keyboard for a window the user asked for |
 
 To speak another protocol: add its file here and to the list at the top of

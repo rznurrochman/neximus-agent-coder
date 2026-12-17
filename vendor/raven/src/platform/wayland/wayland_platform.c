@@ -377,6 +377,8 @@ typedef struct rvn_wl_output_t {
 	struct wl_output* output;
 	uint32_t name;
 	int scale;
+	int mode_width, mode_height, transform;
+	char connector[64];          /* wl_output v4: "DP-1" */
 } rvn_wl_output_t;
 
 #define RVN_WL_MAX_TOUCHES 10
@@ -403,6 +405,13 @@ struct rvn_pwindow_t {
 	struct xdg_toplevel* toplevel;
 	struct zxdg_toplevel_decoration_v1* decoration;
 	struct libdecor_frame* frame;
+	/* R_WINDOW_OVERLAY: a layer surface instead of a toplevel, at (layer_x, layer_y) of its output */
+	struct zwlr_layer_surface_v1* layer;
+	int layer_x, layer_y;                  /* where the application wants it */
+	int layer_sent_x, layer_sent_y;        /* the last margins sent */
+	int layer_at_x, layer_at_y;            /* where the compositor has it, for the events that come now */
+	struct wl_callback* layer_sync;        /* answered once the margins sent are in place */
+	char layer_output[64];
 	struct wp_viewport* viewport;
 	struct wp_fractional_scale_v1* fractional;
 	struct ext_background_effect_surface_v1* effect;
@@ -461,6 +470,7 @@ static struct {
 	struct xdg_toplevel_icon_manager_v1* icon_manager;
 	/* xdg-activation: a token handed over by another process (Rwindow_set_activation_token), used by the next
 	 * Rwindow_focus; the request of a token of our own, with the window it is for */
+	struct zwlr_layer_shell_v1* layer_shell;
 	struct xdg_activation_v1* activation;
 	char* activation_token;
 	struct xdg_activation_token_v1* activation_request;
@@ -674,11 +684,16 @@ static void rvn_wl_resized(rvn_pwindow_t* window, int force) {
 
 static void rvn_wl_output_geometry(void* data, struct wl_output* output, int32_t x, int32_t y, int32_t width_mm, int32_t height_mm,
 	int32_t subpixel, const char* make, const char* model, int32_t transform) {
-	RVN_UNUSED(data); RVN_UNUSED(output); RVN_UNUSED(x); RVN_UNUSED(y); RVN_UNUSED(width_mm); RVN_UNUSED(height_mm);
-	RVN_UNUSED(subpixel); RVN_UNUSED(make); RVN_UNUSED(model); RVN_UNUSED(transform);
+	RVN_UNUSED(output); RVN_UNUSED(x); RVN_UNUSED(y); RVN_UNUSED(width_mm); RVN_UNUSED(height_mm);
+	RVN_UNUSED(subpixel); RVN_UNUSED(make); RVN_UNUSED(model);
+	((rvn_wl_output_t*)data)->transform = transform;
 }
 static void rvn_wl_output_mode(void* data, struct wl_output* output, uint32_t flags, int32_t width, int32_t height, int32_t refresh) {
-	RVN_UNUSED(data); RVN_UNUSED(output); RVN_UNUSED(flags); RVN_UNUSED(width); RVN_UNUSED(height); RVN_UNUSED(refresh);
+	rvn_wl_output_t* entry = (rvn_wl_output_t*)data;
+	RVN_UNUSED(output); RVN_UNUSED(refresh);
+	if (!(flags & WL_OUTPUT_MODE_CURRENT)) return;
+	entry->mode_width = width;
+	entry->mode_height = height;
 }
 static void rvn_wl_output_done(void* data, struct wl_output* output) {
 	RVN_UNUSED(data); RVN_UNUSED(output);
@@ -689,7 +704,9 @@ static void rvn_wl_output_scale(void* data, struct wl_output* output, int32_t fa
 	entry->scale = rvn_maxi(1, factor);
 }
 static void rvn_wl_output_name(void* data, struct wl_output* output, const char* name) {
-	RVN_UNUSED(data); RVN_UNUSED(output); RVN_UNUSED(name);
+	rvn_wl_output_t* entry = (rvn_wl_output_t*)data;
+	RVN_UNUSED(output);
+	snprintf(entry->connector, sizeof(entry->connector), "%s", name ? name : "");
 }
 static void rvn_wl_output_description(void* data, struct wl_output* output, const char* description) {
 	RVN_UNUSED(data); RVN_UNUSED(output); RVN_UNUSED(description);
@@ -770,7 +787,10 @@ static const struct wl_callback_listener g_wl_frame_listener = { rvn_wl_frame_do
 
 static double rvn_wl_window_frame_wait(rvn_pwindow_t* window) {
 	double waited;
-	if (!window->frame_callback || g_wl.failed) return 0.0;
+	if (g_wl.failed) return 0.0;
+	/* (a layer surface made again: a buffer before its configure is a protocol error) */
+	if ((window->flags & R_WINDOW_OVERLAY) && window->layer && !window->configured) return 0.05;
+	if (!window->frame_callback) return 0.0;
 	waited = rvn_clock_seconds() - window->frame_asked;
 	return waited >= RVN_WL_FRAME_WAIT_MAX ? 0.0 : RVN_WL_FRAME_WAIT_MAX - waited;
 }
@@ -2267,6 +2287,8 @@ static void rvn_wl_registry_global(void* data, struct wl_registry* registry, uin
 		ext_background_effect_manager_v1_add_listener(g_wl.effect_manager, &g_wl_effect_listener, NULL);
 	} else if (strcmp(interface, "xdg_toplevel_icon_manager_v1") == 0) {
 		RVN_BIND(g_wl.icon_manager, xdg_toplevel_icon_manager_v1, 1);
+	} else if (strcmp(interface, "zwlr_layer_shell_v1") == 0) {
+		RVN_BIND(g_wl.layer_shell, zwlr_layer_shell_v1, 4);
 	} else if (strcmp(interface, "xdg_activation_v1") == 0) {
 		RVN_BIND(g_wl.activation, xdg_activation_v1, 1);
 	} else if (strcmp(interface, "wl_data_device_manager") == 0) {
@@ -2352,6 +2374,10 @@ static void rvn_wl_disconnect(void) {
 		else wl_seat_destroy(g_wl.seat);
 	}
 	if (g_wl.data_device_manager) wl_data_device_manager_destroy(g_wl.data_device_manager);
+	if (g_wl.layer_shell) {
+		if (zwlr_layer_shell_v1_get_version(g_wl.layer_shell) >= 3) zwlr_layer_shell_v1_destroy(g_wl.layer_shell);
+		else g_wlc.proxy_destroy((struct wl_proxy*)g_wl.layer_shell);
+	}
 	if (g_wl.icon_manager) xdg_toplevel_icon_manager_v1_destroy(g_wl.icon_manager);
 	if (g_wl.activation_request) xdg_activation_token_v1_destroy(g_wl.activation_request);
 	g_wl.activation_request = NULL;
@@ -2551,9 +2577,142 @@ static void rvn_wl_apply_size_limits(rvn_pwindow_t* window) {
 	xdg_toplevel_set_max_size(toplevel, max_width, max_height);
 }
 
+/* ---------------------------------------------------------------------------
+ *  wlr-layer-shell: R_WINDOW_OVERLAY
+ *
+ *  The surface is anchored to the top left corner of its output, and its
+ *  margins are its position. It is in the layer "top": above the windows,
+ *  under a window in full screen. It never takes the keyboard.
+ * ------------------------------------------------------------------------- */
+
+static void rvn_wl_make_toplevel(rvn_pwindow_t* window);
+static void rvn_wl_drop_toplevel(rvn_pwindow_t* window);
+static void rvn_wl_layer_move(rvn_pwindow_t* window);
+
+static void rvn_wl_layer_configure(void* data, struct zwlr_layer_surface_v1* layer, uint32_t serial, uint32_t width, uint32_t height) {
+	zwlr_layer_surface_v1_ack_configure(layer, serial);
+	rvn_wl_apply_configure((rvn_pwindow_t*)data, (int)width, (int)height, R_FALSE);
+	/* (it may have been told to move before it was there) */
+	rvn_wl_layer_move((rvn_pwindow_t*)data);
+}
+
+/* Its output is gone: made again on the one the compositor chooses. */
+static void rvn_wl_layer_closed(void* data, struct zwlr_layer_surface_v1* layer) {
+	rvn_pwindow_t* window = (rvn_pwindow_t*)data;
+	RVN_UNUSED(layer);
+	rvn_wl_frame_forget(window);
+	rvn_wl_drop_toplevel(window);
+	wl_surface_attach(window->surface, NULL, 0, 0);
+	wl_surface_commit(window->surface);
+	if (window->shown) rvn_wl_make_toplevel(window);
+}
+
+static const struct zwlr_layer_surface_v1_listener g_wl_layer_listener = { rvn_wl_layer_configure, rvn_wl_layer_closed };
+
+static void rvn_wl_make_layer(rvn_pwindow_t* window) {
+	struct wl_output* output = NULL;
+	int i;
+	window->configured = R_FALSE;
+	for (i = 0; i < g_wl.output_count; i++) {
+		if (window->layer_output[0] && strcmp(g_wl.outputs[i].connector, window->layer_output) == 0) output = g_wl.outputs[i].output;
+	}
+	window->layer = zwlr_layer_shell_v1_get_layer_surface(g_wl.layer_shell, window->surface, output,
+		ZWLR_LAYER_SHELL_V1_LAYER_TOP, g_wl.app_id ? g_wl.app_id : "raven");
+	zwlr_layer_surface_v1_add_listener(window->layer, &g_wl_layer_listener, window);
+	zwlr_layer_surface_v1_set_size(window->layer, (uint32_t)window->width, (uint32_t)window->height);
+	zwlr_layer_surface_v1_set_anchor(window->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT);
+	/* (-1: from the corner of the output itself, whatever the panels reserve) */
+	zwlr_layer_surface_v1_set_exclusive_zone(window->layer, -1);
+	window->layer_sent_x = window->layer_at_x = window->layer_x;
+	window->layer_sent_y = window->layer_at_y = window->layer_y;
+	zwlr_layer_surface_v1_set_margin(window->layer, window->layer_y, 0, 0, window->layer_x);
+	zwlr_layer_surface_v1_set_keyboard_interactivity(window->layer, 0);
+	wl_surface_commit(window->surface);
+}
+
+/*
+ * Pointer events are relative to the surface, where the compositor had it
+ * when they happened. To follow a drag, the application adds the position of
+ * the surface: it must be the one of that event, not the one just asked for.
+ * So a move is followed by a wl_display.sync, whose answer comes before the
+ * events of the new place, and the next move waits for it.
+ */
+static void rvn_wl_layer_moved(void* data, struct wl_callback* callback, uint32_t serial) {
+	rvn_pwindow_t* window = (rvn_pwindow_t*)data;
+	RVN_UNUSED(serial);
+	wl_callback_destroy(callback);
+	window->layer_sync = NULL;
+	window->layer_at_x = window->layer_sent_x;
+	window->layer_at_y = window->layer_sent_y;
+	rvn_wl_layer_move(window);
+}
+
+static const struct wl_callback_listener g_wl_layer_sync_listener = { rvn_wl_layer_moved };
+
+static void rvn_wl_layer_move(rvn_pwindow_t* window) {
+	if (!window->layer || !window->configured || window->layer_sync) return;
+	if (window->layer_x == window->layer_sent_x && window->layer_y == window->layer_sent_y) return;
+	window->layer_sent_x = window->layer_x;
+	window->layer_sent_y = window->layer_y;
+	zwlr_layer_surface_v1_set_margin(window->layer, window->layer_y, 0, 0, window->layer_x);
+	wl_surface_commit(window->surface);
+	window->layer_sync = wl_display_sync(g_wl.display);
+	if (window->layer_sync) wl_callback_add_listener(window->layer_sync, &g_wl_layer_sync_listener, window);
+	g_wlc.display_flush(g_wl.display);
+}
+
+static int rvn_wl_overlay_supported(void) {
+	return g_wl.layer_shell != NULL && !g_wl.failed;
+}
+
+static int rvn_wl_overlay_monitor_count(void) {
+	return g_wl.output_count;
+}
+
+static const char* rvn_wl_overlay_monitor_name(int index) {
+	return index >= 0 && index < g_wl.output_count ? g_wl.outputs[index].connector : "";
+}
+
+static void rvn_wl_overlay_set_monitor(rvn_pwindow_t* window, const char* name) {
+	if (g_wl.failed || strcmp(window->layer_output, name) == 0) return;
+	snprintf(window->layer_output, sizeof(window->layer_output), "%s", name);
+	if (!window->layer) return;
+	rvn_wl_layer_closed(window, window->layer);
+	g_wlc.display_flush(g_wl.display);
+}
+
+static int rvn_wl_overlay_monitor_size(rvn_pwindow_t* window, int* width, int* height) {
+	int i, k;
+	for (i = 0; i < window->output_count; i++) {
+		for (k = 0; k < g_wl.output_count; k++) {
+			const rvn_wl_output_t* output = &g_wl.outputs[k];
+			int turned = output->transform & 1;
+			if (output->output != window->outputs[i] || output->mode_width <= 0 || window->scale <= 0.0f) continue;
+			*width = rvn_wl_round((float)(turned ? output->mode_height : output->mode_width) / window->scale);
+			*height = rvn_wl_round((float)(turned ? output->mode_width : output->mode_height) / window->scale);
+			return R_TRUE;
+		}
+	}
+	return R_FALSE;
+}
+
+static void rvn_wl_overlay_set_input_rect(rvn_pwindow_t* window, int x, int y, int width, int height) {
+	struct wl_region* region;
+	if (g_wl.failed || !(window->flags & R_WINDOW_OVERLAY)) return;
+	region = wl_compositor_create_region(g_wl.compositor);
+	wl_region_add(region, x, y, width, height);
+	wl_surface_set_input_region(window->surface, region);
+	wl_region_destroy(region);
+	if (window->configured) wl_surface_commit(window->surface);
+}
+
 /* Gives the surface the role of a window, decorated by the compositor, by libdecor, or not at all. */
 static void rvn_wl_make_toplevel(rvn_pwindow_t* window) {
 	int undecorated = (window->flags & (R_WINDOW_BORDERLESS | R_WINDOW_CUSTOM_HEADER)) != 0;
+	if ((window->flags & R_WINDOW_OVERLAY) && g_wl.layer_shell) {
+		rvn_wl_make_layer(window);
+		return;
+	}
 	window->configured = R_FALSE;
 	if (!undecorated && !g_wl.decoration_manager && !g_wl.decor && rvn_wl_load_decor()) {
 		g_wl.decor = g_decor.create(g_wl.display, &g_wl_decor_interface);
@@ -2593,6 +2752,10 @@ static void rvn_wl_drop_toplevel(rvn_pwindow_t* window) {
 	if (window->toplevel) xdg_toplevel_destroy(window->toplevel);
 	if (window->xdg_surface) xdg_surface_destroy(window->xdg_surface);
 	if (window->frame) g_decor.frame_unref(window->frame);
+	if (window->layer_sync) wl_callback_destroy(window->layer_sync);
+	window->layer_sync = NULL;
+	if (window->layer) zwlr_layer_surface_v1_destroy(window->layer);
+	window->layer = NULL;
 	window->decoration = NULL;
 	window->toplevel = NULL;
 	window->xdg_surface = NULL;
@@ -2691,6 +2854,7 @@ static void rvn_wl_window_set_size(rvn_pwindow_t* window, int width, int height)
 		g_decor.frame_commit(window->frame, state, NULL);
 		g_decor.state_free(state);
 	}
+	if (window->layer) zwlr_layer_surface_v1_set_size(window->layer, (uint32_t)window->width, (uint32_t)window->height);
 	/* (Wayland asks nothing: a window is the size of what it draws) */
 	rvn_wl_resized(window, R_FALSE);
 	wl_surface_commit(window->surface);
@@ -2709,14 +2873,16 @@ static void rvn_wl_window_set_min_size(rvn_pwindow_t* window, int width, int hei
 }
 
 static void rvn_wl_window_set_position(rvn_pwindow_t* window, int x, int y) {
-	/* Wayland: the compositor alone places windows */
-	RVN_UNUSED(window); RVN_UNUSED(x); RVN_UNUSED(y);
+	/* Wayland: the compositor alone places windows, but for an overlay */
+	if (!(window->flags & R_WINDOW_OVERLAY) || g_wl.failed) return;
+	window->layer_x = x;
+	window->layer_y = y;
+	rvn_wl_layer_move(window);
 }
 
 static void rvn_wl_window_get_position(rvn_pwindow_t* window, int* x, int* y) {
-	RVN_UNUSED(window);
-	*x = 0;
-	*y = 0;
+	*x = window->layer_at_x;
+	*y = window->layer_at_y;
 }
 
 static float rvn_wl_window_get_scale(rvn_pwindow_t* window) {
@@ -2730,7 +2896,7 @@ static void rvn_wl_window_show(rvn_pwindow_t* window, int visible) {
 	if (visible) {
 		if (window->shown) return;
 		window->shown = R_TRUE;
-		if (!window->toplevel && !window->frame) rvn_wl_make_toplevel(window);
+		if (!window->toplevel && !window->frame && !window->layer) rvn_wl_make_toplevel(window);
 		rvn_wl_wait_configure(window);
 		/* (the window appears with the first frame the renderer presents) */
 		return;
@@ -2780,7 +2946,7 @@ static void rvn_wl_set_activation_token(const char* token) {
 
 static void rvn_wl_window_focus(rvn_pwindow_t* window) {
 	rvn_wl_window_show(window, R_TRUE);
-	if (g_wl.failed || window->is_child || !window->surface || !g_wl.activation) return;
+	if (g_wl.failed || window->is_child || window->layer || !window->surface || !g_wl.activation) return;
 	if (g_wl.activation_token) {
 		/* (one use: the compositor refuses a token twice) */
 		xdg_activation_v1_activate(g_wl.activation, g_wl.activation_token, window->surface);
@@ -3159,6 +3325,12 @@ const rvn_platform_t* rvn_platform_wayland(void) {
 		.window_show = rvn_wl_window_show,
 		.window_focus = rvn_wl_window_focus,
 		.set_activation_token = rvn_wl_set_activation_token,
+		.overlay_supported = rvn_wl_overlay_supported,
+		.overlay_monitor_count = rvn_wl_overlay_monitor_count,
+		.overlay_monitor_name = rvn_wl_overlay_monitor_name,
+		.overlay_set_monitor = rvn_wl_overlay_set_monitor,
+		.overlay_monitor_size = rvn_wl_overlay_monitor_size,
+		.overlay_set_input_rect = rvn_wl_overlay_set_input_rect,
 		.window_set_state = rvn_wl_window_set_state,
 		.window_get_state = rvn_wl_window_get_state,
 		.window_begin_move = rvn_wl_window_begin_move,

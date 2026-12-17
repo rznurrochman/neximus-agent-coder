@@ -39,6 +39,8 @@ Klik kanan sebuah entri:
 | **Open** | Membuka file di editor. |
 | **Mention in CLI** | Mengetik path file ke prompt CLI yang berjalan, tanpa Enter: `@path` untuk Claude Code dan OpenCode, path biasa untuk yang lain. |
 | **Open with default app** | Membuka file dengan program desktop untuk jenis itu (`xdg-open`). |
+| **Build Windows .exe** (sebuah `.py`) | Membuat program Windows dari skrip itu di tab terminal baru: `build-exe` (PyInstaller di Wine) menulis `dist-windows/NAMA.exe` di sebelahnya. `build-exe` dipasang dari **Help > Dependencies > Alat build > Windows .exe from Python**; kalau belum ada, entri ini menawarkannya. |
+| **Run with Wine** (sebuah `.exe` atau `.msi`) | Menjalankannya di Wine di tab terminal baru (`.msi` lewat `msiexec /i`). Wine dipasang dari **Help > Dependencies > Alat build > Wine (Windows programs)**. |
 | **Show in file manager** | Menampilkannya di file manager Anda. |
 | **Open terminal here** | Tab terminal baru agen di folder itu. |
 | **Open desktop terminal here** | Program terminal desktop Anda di folder itu. |

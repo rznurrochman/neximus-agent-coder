@@ -93,6 +93,7 @@ pub fn show(host: Rid) {
     quit_text();
     niri_switch();
     hotkey_card();
+    pet_card();
     render_clis();
     refresh_clis();
     backup_summary();
@@ -218,6 +219,31 @@ fn build(host: Rid) {
             } else if Rwindow_is_maximized(win) != 0 {
                 Rwindow_restore(win);
             }
+        }
+    });
+    // the pet (src/views/pet): each switch saves and shows it anew
+    for (name, key) in [("set.pet-on", "on"), ("set.pet-desktop", "desktop"), ("set.pet-walk", "walk"), ("set.pet-bubbles", "bubbles")] {
+        rt::on(name, move || {
+            let on = unsafe { Rcheckbox_is_checked(w(name)) != 0 };
+            crate::views::pet::set(key, json!(on));
+            pet_card();
+        });
+    }
+    rt::on_arg("set.pet-corner", |c, _| crate::views::pet::corner(c));
+    // (filling a combo may call this too: only a change is saved)
+    wg::on_combo(w("set.pet-size"), |i| {
+        let Some((size, _)) = PET_SIZES.get(i as usize) else { return };
+        if crate::views::pet::config().size != *size {
+            crate::views::pet::set("size", json!(size));
+        }
+    });
+    wg::on_combo(w("set.pet-monitor"), |i| {
+        if i < 0 {
+            return;
+        }
+        let name = if i == 0 { String::new() } else { crate::views::pet::monitors().get(i as usize - 1).cloned().unwrap_or_default() };
+        if crate::views::pet::config().monitor != name {
+            crate::views::pet::set("monitor", json!(name));
         }
     });
     rt::on("set.hotkey", || {
@@ -550,6 +576,38 @@ fn save() {
 
 fn keep_agents() -> bool {
     setting("keepAgentsRunning").and_then(|v| v.as_bool()).unwrap_or(true)
+}
+
+const PET_SIZES: &[(f32, &str)] = &[(72.0, "Small"), (110.0, "Medium"), (150.0, "Large"), (200.0, "Very large")];
+
+/// The Virtual pet card.
+fn pet_card() {
+    use crate::views::pet;
+    let c = pet::config();
+    let floats = pet::can_float();
+    ui::set_text(
+        w("set.pet-text"),
+        if floats {
+            "A coder ape that shows how your agents do: it works with them, says when one finished its turn or exited, and sleeps when all is quiet. Drag it anywhere (its place is kept per monitor); a click opens the agent it tells about, a right click these settings."
+        } else {
+            "A coder ape that shows how your agents do. This desktop lets no app float over the others (that needs wlr-layer-shell: niri, Hyprland, Sway, KDE), so it lives in the Neximus window. Drag it anywhere; a click opens the agent it tells about."
+        },
+    );
+    unsafe {
+        for (name, on) in [("set.pet-on", c.on), ("set.pet-desktop", c.desktop), ("set.pet-walk", c.walk), ("set.pet-bubbles", c.bubbles)] {
+            Rcheckbox_set_checked(w(name), on as i32);
+        }
+        let show = |name: &str, on: bool| Rwidget_set_visibility(w(name), if on { R_VISIBLE } else { R_COLLAPSED });
+        show("set.pet-more", c.on);
+        show("set.pet-desktop", floats);
+        show("set.pet-monitor-row", floats && c.desktop);
+    }
+    let sizes: Vec<String> = PET_SIZES.iter().map(|s| s.1.to_string()).collect();
+    fill_combo(w("set.pet-size"), &sizes, PET_SIZES.iter().position(|s| s.0 == c.size).unwrap_or(1));
+    let names = pet::monitors();
+    let at = names.iter().position(|n| *n == c.monitor).map_or(0, |i| i + 1);
+    let labels: Vec<String> = std::iter::once("Automatic".to_string()).chain(names).collect();
+    fill_combo(w("set.pet-monitor"), &labels, at);
 }
 
 /// The Global hotkey card: the desktop, and the key when one is bound.

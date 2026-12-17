@@ -468,6 +468,10 @@ fn main() {
     if !phone {
         views::help::first_start();
     }
+    // the pet (Settings > Virtual pet), once the window shows
+    if !headless && !phone {
+        rt::later(0.8, views::pet::init);
+    }
     // the Android app: its Kotlin's events, the pairing screen when there is no server yet (src/mobile/mod.rs)
     #[cfg(all(target_os = "android", nx_mobile))]
     mobile::start();

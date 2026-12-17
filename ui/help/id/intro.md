@@ -116,6 +116,7 @@ setiap menu. Menunya dikelompokkan:
 - [Ikon tray dan notifikasi](action:help.open:tutorial:tray)
 - [Command palette](action:help.open:tutorial:palette)
 - [Hotkey global](action:help.open:tutorial:hotkey)
+- [Virtual pet](action:help.open:tutorial:pet)
 
 ### Kalau ada yang tidak berfungsi
 

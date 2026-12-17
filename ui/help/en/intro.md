@@ -114,6 +114,7 @@ names of the menus. Its menus are grouped:
 - [Tray icon and notifications](action:help.open:tutorial:tray)
 - [Command palette](action:help.open:tutorial:palette)
 - [A global hotkey](action:help.open:tutorial:hotkey)
+- [The virtual pet](action:help.open:tutorial:pet)
 
 ### When something does not work
 

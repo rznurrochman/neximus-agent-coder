@@ -1,7 +1,7 @@
 name: neximus
 description: "Neximus for Android: the phone app of a Neximus server (paired by QR)."
 publish_to: 'none'
-version: 0.5.5+5005
+version: 0.5.8+5008
 
 environment:
   sdk: ^3.10.0
@@ -37,6 +37,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon.png
+    # the pet's drawing (the desktop's ui/pet, copied by scripts/build-flutter.sh)
+    - assets/pet/
     # the Help menu's tutorials (the desktop's ui/help, copied by scripts/build-flutter.sh)
     - assets/help/en/
     - assets/help/id/

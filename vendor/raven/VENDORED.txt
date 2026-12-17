@@ -3,6 +3,14 @@ Apache-2.0: see LICENSE and NOTICE in this folder.
 
 Local changes
 -------------
+2026-12-17  Overlay windows and mouse capture: third_party/wayland-protocols/wlr-layer-shell-unstable-v1.xml (from
+            wlr-protocols), src/platform/wayland/wayland_protocols.h and bindings/rust/src/sys.rs regenerated:
+  - R_WINDOW_OVERLAY (raven_window.h): a window over the others that the application places itself, with
+    wlr-layer-shell (layer top, no exclusive zone, no keyboard). Roverlay_supported, Roverlay_get_monitor_count /
+    _name / _size, Roverlay_set_monitor, Roverlay_set_input_rect; platform.h has the optional overlay_* entries
+    (NULL on the other backends). Rwindow_set_position sets the margins, one move in flight at a time
+    (wl_display.sync), and Rwindow_get_position is where the compositor has the window.
+  - Rwidget_capture_mouse / Rwidget_release_mouse (raven_widget.h): the internal capture, for applications.
 2026-12-17  xdg-activation (Wayland): third_party/wayland-protocols/xdg-activation-v1.xml (from wayland-protocols,
             staging), src/platform/wayland/wayland_protocols.h regenerated with tools/wayland/gen_wayland.py,
             bindings/rust/src/sys.rs regenerated with tools/bindgen/bindgen.py rust:

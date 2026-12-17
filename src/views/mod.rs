@@ -23,6 +23,7 @@ pub mod konsole;
 pub mod monitor;
 pub mod notes;
 pub mod palette;
+pub mod pet;
 pub mod phone;
 pub mod plugins;
 pub mod podman;

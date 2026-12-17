@@ -46,7 +46,17 @@ typedef enum RWindowFlags{
 	 * there. The application destroys it once its main window is ready
 	 * (creating the main window first keeps Ris_running true).
 	 */
-	R_WINDOW_SPLASH_SCREEN = (1 << 6)
+	R_WINDOW_SPLASH_SCREEN = (1 << 6),
+	/**
+	 * A small surface that floats over the desktop, above the windows (a
+	 * widget, a companion): no frame, never the keyboard, placed by the
+	 * application with Rwindow_set_position, in logical units from the top
+	 * left corner of its monitor (Rwindow_get_position is where it is for
+	 * the pointer event being handled: add them to follow a drag). Wayland with wlr-layer-shell only (niri,
+	 * Hyprland, Sway, KDE): ask Roverlay_supported first. Elsewhere it is a
+	 * window without frame.
+	 */
+	R_WINDOW_OVERLAY = (1 << 7)
 }RWindowFlags;
 
 /** Where a window in picture in picture goes (Rwindow_set_picture_in_picture_layout). */
@@ -429,6 +439,18 @@ extern "C" {
 	 * the window the keyboard. NULL or "" forgets it. Elsewhere, nothing.
 	 */
 	RAVEN_API void Rwindow_set_activation_token(const char* token);
+	/** @return R_TRUE when windows created with R_WINDOW_OVERLAY float over the desktop. */
+	RAVEN_API int Roverlay_supported(void);
+	/** @brief The monitors an overlay can be on. */
+	RAVEN_API int Roverlay_get_monitor_count(void);
+	/** @return The connector of a monitor ("DP-1"), or "" (valid until the monitors change). */
+	RAVEN_API const char* Roverlay_get_monitor_name(int index);
+	/** @brief Moves an overlay to a monitor by its connector; NULL or "" lets the compositor choose. */
+	RAVEN_API void Roverlay_set_monitor(Rid window, const char* name);
+	/** @brief Size in logical units of the monitor the overlay is on. @return R_FALSE while it is not known. */
+	RAVEN_API int Roverlay_get_monitor_size(Rid window, int* width, int* height);
+	/** @brief The part of an overlay that takes the mouse (logical units); clicks elsewhere go to what is under it. */
+	RAVEN_API void Roverlay_set_input_rect(Rid window, int x, int y, int width, int height);
 	RAVEN_API void Rwindow_maximize(Rid window);
 	RAVEN_API void Rwindow_minimize(Rid window);
 	RAVEN_API void Rwindow_restore(Rid window);
