@@ -40,6 +40,8 @@ Right-click an entry:
 | **Open** | Opens the file in the editor. |
 | **Mention in CLI** | Types the file's path into the running CLI's prompt, without Enter: `@path` for Claude Code and OpenCode, the plain path for the others. |
 | **Open with default app** | Opens the file in the desktop's program for it (`xdg-open`). |
+| **Build Windows .exe** (a `.py`) | Builds a Windows program of the script in a new terminal tab: `build-exe` (PyInstaller in Wine) writes `dist-windows/NAME.exe` beside it. `build-exe` comes from **Help > Dependencies > Build tools > Windows .exe from Python**; without it the entry offers that. |
+| **Run with Wine** (an `.exe` or `.msi`) | Runs it in Wine in a new terminal tab (an `.msi` through `msiexec /i`). Wine comes from **Help > Dependencies > Build tools > Wine (Windows programs)**. |
 | **Show in file manager** | Shows it in your file manager. |
 | **Open terminal here** | A new terminal tab of the agent in that folder. |
 | **Open desktop terminal here** | Your desktop's terminal program in that folder. |

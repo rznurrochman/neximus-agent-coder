@@ -2158,6 +2158,12 @@ extern "C" {
     /// card opened from a tray icon). Where the system has no such request,
     /// the same as Rwindow_show.
     pub fn Rwindow_focus(window: Rid);
+    /// Wayland: an activation token (xdg-activation-v1) another process
+    /// handed over, such as the XDG_ACTIVATION_TOKEN the compositor gave a
+    /// second start of the application that passes its request to the running
+    /// one. The next Rwindow_focus uses it (once) so that the compositor gives
+    /// the window the keyboard. NULL or "" forgets it. Elsewhere, nothing.
+    pub fn Rwindow_set_activation_token(token: *const c_char);
     pub fn Rwindow_maximize(window: Rid);
     pub fn Rwindow_minimize(window: Rid);
     pub fn Rwindow_restore(window: Rid);

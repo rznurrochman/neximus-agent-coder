@@ -18,7 +18,7 @@ const SECTIONS: [(&str, &str, &str); 5] = [
     ("job", "Long jobs", "No long job runs now. Image pulls, file transfers, downloads, installs, backups and flow runs show here while they run."),
     ("service", "Services", "No background service of Neximus runs now."),
     ("agent", "AI agents", "No agent runs now."),
-    ("scheduled", "Scheduled", "Nothing of Neximus runs on a schedule (Publish flows with a Schedule trigger, SQL tasks with a timer). The system's crontab is in Cron Jobs."),
+    ("scheduled", "Scheduled", "Nothing of Neximus runs on a schedule (Publish flows with a Schedule trigger, SQL tasks and Build cleaner presets with a timer). The system's crontab is in Cron Jobs."),
     ("history", "History (24 h)", "Nothing finished in the last 24 hours."),
 ];
 
@@ -182,6 +182,7 @@ fn icon(t: &Task) -> &'static str {
         "sqlsync" => "\u{f021}",
         "proxy" => "\u{f0ec}",
         "flow" | "flowsched" => "\u{f135}",
+        "cleaner" => "\u{f00e2}",
         "agent" => "\u{f06a9}",
         "proc" => "\u{f085}",
         "svc" => match t.id.as_str() {

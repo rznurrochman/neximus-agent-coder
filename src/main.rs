@@ -10,9 +10,11 @@ mod android;
 #[cfg(all(target_os = "android", nx_mobile))]
 mod mobile;
 mod app;
+mod cleaner;
 mod desktop;
 mod guard;
 mod history;
+mod hotkey;
 mod instance;
 mod os;
 mod plugins;
@@ -71,6 +73,7 @@ pub const VIEWS: &[(&str, &str, &str)] = &[
     ("access", "Remote Access", "+ New tunnel"),
     ("vault", "Vault", "+ New item"),
     ("tasks", "Background tasks", ""),
+    ("cleaner", "Build cleaner", "+ New preset"),
 ];
 
 /// The folder of ui/: share/neximus/ui next to the binary in the AppImage, the source folder when run with cargo.
@@ -203,6 +206,8 @@ fn check_secrets() {
 }
 
 fn main() {
+    // before anything else (threads, children): the compositor's activation token leaves the environment
+    instance::take_activation_token();
     // the root helper of the guard (run by pkexec): nothing else of the app starts
     if std::env::args().nth(1).as_deref() == Some("--guard-helper") {
         std::process::exit(guard::helper_main());
@@ -222,6 +227,16 @@ fn main() {
     if let Some(i) = std::env::args().position(|a| a == "--sql-job") {
         let id = std::env::args().nth(i + 1).unwrap_or_default();
         std::process::exit(views::sql::sqlcore::tasks::run_job_cli(&id));
+    }
+    // a scheduled run of a Build cleaner preset, started by its systemd --user timer
+    if let Some(i) = std::env::args().position(|a| a == "--clean-job") {
+        let id = std::env::args().nth(i + 1).unwrap_or_default();
+        std::process::exit(cleaner::schedule::run_job_cli(&id));
+    }
+    // what the Build cleaner would delete, printed (never deletes): `neximus --clean-preview ROOT [--days N] [--kinds a,b]`
+    if let Some(i) = std::env::args().position(|a| a == "--clean-preview") {
+        let rest: Vec<String> = std::env::args().skip(i + 1).collect();
+        std::process::exit(cleaner::preview_cli(&rest));
     }
     // a sync run without the window: `neximus --sync [now|pull|push|status]`
     if let Some(i) = std::env::args().position(|a| a == "--sync") {

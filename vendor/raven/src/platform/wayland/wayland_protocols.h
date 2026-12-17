@@ -69,6 +69,8 @@ struct zwp_pointer_gestures_v1;
 struct zwp_pointer_gesture_swipe_v1;
 struct zwp_pointer_gesture_pinch_v1;
 struct zwp_pointer_gesture_hold_v1;
+struct xdg_activation_v1;
+struct xdg_activation_token_v1;
 
 static const struct wl_interface rvn_wl_display_interface;
 static const struct wl_interface rvn_wl_registry_interface;
@@ -123,6 +125,8 @@ static const struct wl_interface rvn_zwp_pointer_gestures_v1_interface;
 static const struct wl_interface rvn_zwp_pointer_gesture_swipe_v1_interface;
 static const struct wl_interface rvn_zwp_pointer_gesture_pinch_v1_interface;
 static const struct wl_interface rvn_zwp_pointer_gesture_hold_v1_interface;
+static const struct wl_interface rvn_xdg_activation_v1_interface;
+static const struct wl_interface rvn_xdg_activation_token_v1_interface;
 
 static const struct wl_interface* rvn_types_wl_display_r_sync[] = { &rvn_wl_callback_interface };
 static const struct wl_interface* rvn_types_wl_display_r_get_registry[] = { &rvn_wl_registry_interface };
@@ -1120,6 +1124,39 @@ static const struct wl_interface rvn_zwp_pointer_gesture_hold_v1_interface = {
 	2, rvn_zwp_pointer_gesture_hold_v1_events
 };
 
+static const struct wl_interface* rvn_types_xdg_activation_v1_r_get_activation_token[] = { &rvn_xdg_activation_token_v1_interface };
+static const struct wl_interface* rvn_types_xdg_activation_v1_r_activate[] = { NULL, &rvn_wl_surface_interface };
+static const struct wl_message rvn_xdg_activation_v1_requests[] = {
+	{ "destroy", "", NULL },
+	{ "get_activation_token", "n", rvn_types_xdg_activation_v1_r_get_activation_token },
+	{ "activate", "so", rvn_types_xdg_activation_v1_r_activate },
+};
+static const struct wl_interface rvn_xdg_activation_v1_interface = {
+	"xdg_activation_v1", 1,
+	3, rvn_xdg_activation_v1_requests,
+	0, NULL
+};
+
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_r_set_serial[] = { NULL, &rvn_wl_seat_interface };
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_r_set_app_id[] = { NULL };
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_r_set_surface[] = { &rvn_wl_surface_interface };
+static const struct wl_message rvn_xdg_activation_token_v1_requests[] = {
+	{ "set_serial", "uo", rvn_types_xdg_activation_token_v1_r_set_serial },
+	{ "set_app_id", "s", rvn_types_xdg_activation_token_v1_r_set_app_id },
+	{ "set_surface", "o", rvn_types_xdg_activation_token_v1_r_set_surface },
+	{ "commit", "", NULL },
+	{ "destroy", "", NULL },
+};
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_e_done[] = { NULL };
+static const struct wl_message rvn_xdg_activation_token_v1_events[] = {
+	{ "done", "s", rvn_types_xdg_activation_token_v1_e_done },
+};
+static const struct wl_interface rvn_xdg_activation_token_v1_interface = {
+	"xdg_activation_token_v1", 1,
+	5, rvn_xdg_activation_token_v1_requests,
+	1, rvn_xdg_activation_token_v1_events
+};
+
 enum wl_display_error {
 	WL_DISPLAY_ERROR_INVALID_OBJECT = 0,
 	WL_DISPLAY_ERROR_INVALID_METHOD = 1,
@@ -1616,6 +1653,9 @@ enum zwp_tablet_pad_v2_button_state {
 	ZWP_TABLET_PAD_V2_BUTTON_STATE_RELEASED = 0,
 	ZWP_TABLET_PAD_V2_BUTTON_STATE_PRESSED = 1,
 };
+enum xdg_activation_token_v1_error {
+	XDG_ACTIVATION_TOKEN_V1_ERROR_ALREADY_USED = 0,
+};
 
 struct wl_registry_listener {
 	void (*global)(void* data, struct wl_registry* wl_registry, uint32_t name, const char* interface_, uint32_t version);
@@ -1916,6 +1956,12 @@ struct zwp_pointer_gesture_hold_v1_listener {
 };
 static int zwp_pointer_gesture_hold_v1_add_listener(struct zwp_pointer_gesture_hold_v1* zwp_pointer_gesture_hold_v1, const struct zwp_pointer_gesture_hold_v1_listener* listener, void* data) {
 	return RVN_WL_ADD_LISTENER((struct wl_proxy*)zwp_pointer_gesture_hold_v1, (void (**)(void))listener, data);
+}
+struct xdg_activation_token_v1_listener {
+	void (*done)(void* data, struct xdg_activation_token_v1* xdg_activation_token_v1, const char* token);
+};
+static int xdg_activation_token_v1_add_listener(struct xdg_activation_token_v1* xdg_activation_token_v1, const struct xdg_activation_token_v1_listener* listener, void* data) {
+	return RVN_WL_ADD_LISTENER((struct wl_proxy*)xdg_activation_token_v1, (void (**)(void))listener, data);
 }
 
 static void wl_display_set_user_data(struct wl_display* wl_display, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)wl_display, data); }
@@ -2616,6 +2662,38 @@ static void* zwp_pointer_gesture_hold_v1_get_user_data(struct zwp_pointer_gestur
 static uint32_t zwp_pointer_gesture_hold_v1_get_version(struct zwp_pointer_gesture_hold_v1* zwp_pointer_gesture_hold_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)zwp_pointer_gesture_hold_v1); }
 static void zwp_pointer_gesture_hold_v1_destroy(struct zwp_pointer_gesture_hold_v1* zwp_pointer_gesture_hold_v1) {
 	RVN_WL_MARSHAL((struct wl_proxy*)zwp_pointer_gesture_hold_v1, 0, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwp_pointer_gesture_hold_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
+}
+
+static void xdg_activation_v1_set_user_data(struct xdg_activation_v1* xdg_activation_v1, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)xdg_activation_v1, data); }
+static void* xdg_activation_v1_get_user_data(struct xdg_activation_v1* xdg_activation_v1) { return RVN_WL_GET_USER_DATA((struct wl_proxy*)xdg_activation_v1); }
+static uint32_t xdg_activation_v1_get_version(struct xdg_activation_v1* xdg_activation_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1); }
+static void xdg_activation_v1_destroy(struct xdg_activation_v1* xdg_activation_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_v1, 0, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
+}
+static struct xdg_activation_token_v1* xdg_activation_v1_get_activation_token(struct xdg_activation_v1* xdg_activation_v1) {
+	return (struct xdg_activation_token_v1*)RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_v1, 1, &rvn_xdg_activation_token_v1_interface, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1), 0, NULL);
+}
+static void xdg_activation_v1_activate(struct xdg_activation_v1* xdg_activation_v1, const char* token, struct wl_surface* surface) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_v1, 2, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1), 0, token, surface);
+}
+
+static void xdg_activation_token_v1_set_user_data(struct xdg_activation_token_v1* xdg_activation_token_v1, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)xdg_activation_token_v1, data); }
+static void* xdg_activation_token_v1_get_user_data(struct xdg_activation_token_v1* xdg_activation_token_v1) { return RVN_WL_GET_USER_DATA((struct wl_proxy*)xdg_activation_token_v1); }
+static uint32_t xdg_activation_token_v1_get_version(struct xdg_activation_token_v1* xdg_activation_token_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1); }
+static void xdg_activation_token_v1_set_serial(struct xdg_activation_token_v1* xdg_activation_token_v1, uint32_t serial, struct wl_seat* seat) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 0, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0, serial, seat);
+}
+static void xdg_activation_token_v1_set_app_id(struct xdg_activation_token_v1* xdg_activation_token_v1, const char* app_id) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 1, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0, app_id);
+}
+static void xdg_activation_token_v1_set_surface(struct xdg_activation_token_v1* xdg_activation_token_v1, struct wl_surface* surface) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 2, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0, surface);
+}
+static void xdg_activation_token_v1_commit(struct xdg_activation_token_v1* xdg_activation_token_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 3, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0);
+}
+static void xdg_activation_token_v1_destroy(struct xdg_activation_token_v1* xdg_activation_token_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 4, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
 }
 
 #if defined(__GNUC__)

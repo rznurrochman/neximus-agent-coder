@@ -1,6 +1,6 @@
 [package]
 name = "neximus"
-version = "0.5.5"
+version = "0.5.7"
 edition = "2021"
 description = "Neximus Agent Coder: a native Linux desktop app for AI coding agents, servers and databases"
 license = "UNLICENSED"

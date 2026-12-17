@@ -337,7 +337,8 @@ fn command_lines() {
     assert_eq!(cli::shell_line(&sv(&["kubectl", "exec", "--", "sh", "-c", "it's"])), r#"kubectl exec -- sh -c 'it'\''s'"#);
 }
 
-/// A folder with `kubectl` and `helm` wrappers around testdata/fake-kube.sh, logging to calls.log.
+/// A folder with `kubectl` and `helm` wrappers around testdata/fake-kube.sh, logging to calls.log. (The script runs
+/// through bash: a checkout on NTFS / exFAT keeps no execute bit.)
 fn fake_bin() -> (PathBuf, PathBuf) {
     use std::os::unix::fs::PermissionsExt;
     let d = std::env::temp_dir().join(format!("nxk8s-test-{}-{}", std::process::id(), crate::agents::uuid()));
@@ -345,7 +346,7 @@ fn fake_bin() -> (PathBuf, PathBuf) {
     let log = d.join("calls.log");
     for tool in ["kubectl", "helm"] {
         let p = d.join(tool);
-        crate::os::fs::write(&p, format!("#!/bin/sh\nFAKE_K8S_DIR='{}' FAKE_K8S_LOG='{}' exec '{}/fake-kube.sh' {tool} \"$@\"\n", dir().display(), log.display(), dir().display())).unwrap();
+        crate::os::fs::write(&p, format!("#!/bin/sh\nFAKE_K8S_DIR='{}' FAKE_K8S_LOG='{}' exec /bin/bash '{}/fake-kube.sh' {tool} \"$@\"\n", dir().display(), log.display(), dir().display())).unwrap();
         crate::os::fs::set_permissions(&p, crate::os::fs::Permissions::from_mode(0o755)).unwrap();
     }
     (d, log)

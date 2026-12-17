@@ -1488,7 +1488,7 @@ dependencies = [
 
 [[package]]
 name = "neximus"
-version = "0.5.5"
+version = "0.5.7"
 dependencies = [
  "aes",
  "aes-gcm",

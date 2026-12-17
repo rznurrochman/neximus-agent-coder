@@ -3,6 +3,14 @@ Apache-2.0: see LICENSE and NOTICE in this folder.
 
 Local changes
 -------------
+2026-12-17  xdg-activation (Wayland): third_party/wayland-protocols/xdg-activation-v1.xml (from wayland-protocols,
+            staging), src/platform/wayland/wayland_protocols.h regenerated with tools/wayland/gen_wayland.py,
+            bindings/rust/src/sys.rs regenerated with tools/bindgen/bindgen.py rust:
+  - Rwindow_focus on Wayland: xdg_activation_v1.activate with a token handed over by another process
+    (new Rwindow_set_activation_token, one use), else with a token of its own asked with the last input serial.
+    Before, the Wayland backend had no window_focus (Rwindow_focus was Rwindow_show), so a window could not come to
+    the front with the keyboard on niri, Hyprland, KDE...
+  - platform.h: optional set_activation_token in the platform interface (NULL on the other backends).
 2026-12-06  TextEditor (src/widgets/text_editor.c, include/raven/raven_text_editor.h, tests/test_text_editor.c,
             bindings/rust/src/sys.rs regenerated with tools/bindgen/bindgen.py rust):
   - Ghost text (inline suggestion): Rtext_editor_set_ghost_text / clear_ghost_text / has_ghost_text /

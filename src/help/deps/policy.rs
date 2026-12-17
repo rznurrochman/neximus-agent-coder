@@ -181,8 +181,9 @@ fn missing_note(note: &str) -> Status {
 
 pub fn check_android_sdk(_: &HashMap<String, String>) -> Status {
     let sdk = android_home();
-    let sm = sdk.join("cmdline-tools/latest/bin/sdkmanager");
-    if !sm.nx_is_file() {
+    // (sdkmanager, or the Android CLI that replaces it in later command-line tools)
+    let bin = sdk.join("cmdline-tools/latest/bin");
+    if !bin.join("sdkmanager").nx_is_file() && !bin.join("android").nx_is_file() {
         return missing_note("");
     }
     if !sdk.join("platform-tools/adb").nx_is_file() {
@@ -265,4 +266,31 @@ pub fn dotnet_policy(majors: &[i64], (y, m): (i64, i64)) -> Option<Policy> {
         return Some(Policy { code: "sts-missing", want: format!(".NET {newest}") });
     }
     None
+}
+
+/// The Windows .exe builds (scripts::wine_pyinstaller): Python for Windows and PyInstaller in the build prefix
+/// ($BUILD_PREFIX or ~/.wine-build), and the build-exe command. Read from the files: starting Wine takes seconds.
+pub fn check_wine_build(paths: &HashMap<String, String>) -> Status {
+    let prefix = std::env::var("BUILD_PREFIX").ok().filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".wine-build"));
+    let py = std::env::var("PY_VERSION").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| super::scripts::WINE_PYTHON.to_string());
+    let short: String = py.split('.').take(2).collect();
+    let user = std::env::var("USER").ok().filter(|v| !v.is_empty()).or_else(|| home().file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
+    let dir = prefix.join(format!("drive_c/users/{user}/AppData/Local/Programs/Python/Python{short}"));
+    if !dir.join("python.exe").nx_is_file() {
+        return missing_note("");
+    }
+    let pyinstaller = crate::os::fs::read_dir(dir.join("Lib/site-packages")).ok().and_then(|rd| {
+        rd.flatten().find_map(|e| {
+            let n = e.file_name().to_string_lossy().to_lowercase();
+            n.strip_prefix("pyinstaller-").and_then(|v| v.strip_suffix(".dist-info")).map(String::from)
+        })
+    });
+    let exe = paths.get("build-exe").cloned().or_else(|| crate::agents::which("build-exe")).or_else(|| {
+        let f = home().join(".local/bin/build-exe");
+        f.nx_is_file().then(|| f.to_string_lossy().into_owned())
+    });
+    match (pyinstaller, exe) {
+        (Some(v), Some(exe)) => ok(format!("PyInstaller {v} · Python {py} (Windows)"), exe),
+        _ => missing_note("incomplete-wine"),
+    }
 }

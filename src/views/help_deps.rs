@@ -63,6 +63,7 @@ pub(super) fn status_text(d: &Dep, s: &Status, l: &str) -> (&'static str, &'stat
                 (_, "incomplete") => t(l, "dep.incomplete"),
                 (_, "noavd") => t(l, "dep.noavd"),
                 (_, "nosdk") => t(l, "dep.nosdk"),
+                (_, "incomplete-wine") => t(l, "dep.wine.incomplete"),
                 (deps::Check::Service(_), _) => t(l, "dep.missing.service"),
                 (deps::Check::Group(_), _) => t(l, "dep.missing.group"),
                 (deps::Check::Kvm, "nokvm") => t(l, "dep.nokvm"),

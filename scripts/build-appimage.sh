@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds dist/neximus-<version>-x86_64.AppImage: the release binary (Raven linked in), ui/, shell/ and the icon.
 # An AppImage (type 2) is the AppImage runtime followed by a squashfs of the AppDir. The runtime and mksquashfs come
-# from appimagetool when it is installed, else from electron-builder's cache (the tools that built the Electron app).
+# from appimagetool when it is installed, else from a small container (packaging/appimage/Dockerfile, with docker),
+# else from electron-builder's cache (the tools that built the Electron app).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -46,9 +47,17 @@ NEW="$OUT.new"
 rm -f "$NEW"
 if command -v appimagetool >/dev/null 2>&1; then
   ARCH=x86_64 appimagetool "$APPDIR" "$NEW"
+elif ! ls -d "$HOME"/.cache/electron-builder/appimage-*/appimage-*/ >/dev/null 2>&1 && command -v docker >/dev/null 2>&1; then
+  # neither tool here: mksquashfs and the AppImage runtime from a small container (packaging/appimage/Dockerfile)
+  docker build -q -t neximus-appimage-tools "$ROOT/packaging/appimage" >/dev/null
+  rm -f "$BUILD/neximus.squashfs" "$BUILD/neximus.AppImage"
+  docker run --rm --user "$(id -u):$(id -g)" -v "$BUILD:/build" neximus-appimage-tools sh -c \
+    'mksquashfs /build/AppDir /build/neximus.squashfs -root-owned -noappend -comp gzip -quiet && cat /usr/local/bin/runtime-x86_64 /build/neximus.squashfs > /build/neximus.AppImage'
+  chmod 755 "$BUILD/neximus.AppImage"
+  cp "$BUILD/neximus.AppImage" "$NEW"
 else
   TOOLS="$(ls -d "$HOME"/.cache/electron-builder/appimage-*/appimage-*/ 2>/dev/null | head -1)"
-  [ -n "$TOOLS" ] || { echo "No appimagetool and no electron-builder AppImage tools found." >&2; exit 1; }
+  [ -n "$TOOLS" ] || { echo "No appimagetool, no mksquashfs container (docker) and no electron-builder AppImage tools found." >&2; exit 1; }
   SQUASH="$BUILD/neximus.squashfs"
   rm -f "$SQUASH"
   "$TOOLS/linux-x64/mksquashfs" "$APPDIR" "$SQUASH" -root-owned -noappend -comp gzip -quiet

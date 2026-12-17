@@ -50,6 +50,7 @@ const ITEMS: &[(&str, &str, &str, &str)] = &[
     ("proxy", "Proxy", "\u{f0ec}", "System"),
     ("sites", "Sites", "\u{f0ac}", "System"),
     ("monitor", "Monitor", "\u{f21e}", "System"),
+    ("cleaner", "Build cleaner", "\u{f00e2}", "System"),
     ("tasks", "Background tasks", "\u{f0ae}", "System"),
 ];
 

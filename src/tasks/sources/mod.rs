@@ -1,6 +1,7 @@
 //! The adapters, one per registry. Each reads the registry's own pub functions and turns its items into Tasks.
 //! Registries without one got the smallest additive accessor (listed in docs/background-tasks/BRIEF.md).
 pub mod agents;
+pub mod cleaner;
 pub mod jobs;
 pub mod scheduled;
 pub mod services;
@@ -29,6 +30,7 @@ pub fn all() -> &'static [&'static dyn Source] {
         &scheduled::Flows,
         &scheduled::SqlTasks,
         &sqlsync::SqlSync,
+        &cleaner::Cleaner,
     ]
 }
 

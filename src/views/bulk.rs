@@ -541,6 +541,14 @@ pub fn clear(key: &str) {
     }
 }
 
+/// Ticks (or unticks) a set of rows at once (a group's own checkbox: a project, a kind); `redraw` draws the list
+/// again after it.
+pub fn set_many(key: &str, ids: &[String], on: bool, redraw: bool) {
+    if with(key, |s| ids.iter().for_each(|id| s.sel.set(id, on))).is_some() && redraw {
+        redraw_later(key);
+    }
+}
+
 /// The label of an id (its row's, else the id).
 #[allow(dead_code)]
 pub fn label(key: &str, id: &str) -> String {

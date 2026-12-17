@@ -2673,6 +2673,10 @@ void Rwindow_focus(Rid id) {
 	if (g_rvn.platform->window_focus) g_rvn.platform->window_focus(window->platform);
 }
 
+void Rwindow_set_activation_token(const char* token) {
+	if (g_rvn.platform && g_rvn.platform->set_activation_token) g_rvn.platform->set_activation_token(token);
+}
+
 void Rwindow_hide(Rid id) {
 	RVN_WINDOW_VOID(window, id);
 	window->visible = R_FALSE;

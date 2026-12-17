@@ -1280,10 +1280,22 @@ fn spawn_shell(agent: &Agent, dir: &str) -> Result<ShellTab, String> {
 
 /// A new shell tab of the agent in `dir` (the agent folder when empty).
 pub fn new_shell(id: &str, dir: &str) {
-    let Some(agent) = app::with(|a| a.agent(id)) else { return };
+    new_shell_tab(id, dir);
+}
+
+/// A new shell tab of the agent in `dir` that runs COMMAND (typed in, as if by hand: the shell stays when it ends).
+pub fn run_in_shell(id: &str, dir: &str, command: &str) {
+    if let Some(session) = new_shell_tab(id, dir) {
+        session.write(format!("{command}\r").as_bytes());
+    }
+}
+
+fn new_shell_tab(id: &str, dir: &str) -> Option<std::sync::Arc<crate::term::Session>> {
+    let agent = app::with(|a| a.agent(id))?;
     let n = ws(|w| w.shells.get(id).map(Vec::len).unwrap_or(0)) + 1;
     match spawn_shell(&agent, dir) {
         Ok(tab) => {
+            let session = tab.session.clone();
             ws(|w| w.shells.entry(id.to_string()).or_default().push(tab));
             if ws(|w| w.open.as_deref() != Some(id)) {
                 open(id, 0);
@@ -1292,8 +1304,12 @@ pub fn new_shell(id: &str, dir: &str) {
             ws(|w| w.active_tab.insert(id.to_string(), n));
             select_term_tab(id, n);
             render_term_tabs(id, Some(n));
+            Some(session)
         }
-        Err(e) => ui::alert(app::window(), "Terminal", &e),
+        Err(e) => {
+            ui::alert(app::window(), "Terminal", &e);
+            None
+        }
     }
 }
 
@@ -2193,6 +2209,39 @@ fn retarget_editors(from: &Path, to: &Path) {
     editor_state();
 }
 
+/// Single quotes for a POSIX shell (and fish), when needed.
+fn shell_quote(text: &str) -> String {
+    if !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || "-_./:=@%+,".contains(c)) {
+        return text.to_string();
+    }
+    format!("'{}'", text.replace('\'', "'\\''"))
+}
+
+/// Runs PROGRAM on the file REL in a terminal tab in its folder (build-exe on a .py, wine on an .exe / msiexec on
+/// an .msi); without the program, offers its item of Dependencies (DEP, its title TITLE).
+fn windows_tool(rel: &str, program: &str, dep: &str, title: &str) {
+    let Some(id) = open_agent_id() else { return };
+    let p = abs(rel);
+    if crate::agents::which(program).is_none() {
+        if ui::confirm(app::window(), title, &format!("{program} is not installed. Open Help > Dependencies > {title} to install it?")) {
+            Raction_fire_str(&format!("help.open:dep:{dep}"));
+        }
+        return;
+    }
+    let dir = p.parent().map(Path::to_path_buf).unwrap_or_else(|| p.clone());
+    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let q = shell_quote(&name);
+    let command = match program {
+        "build-exe" => {
+            let stem = Path::new(&name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            format!("build-exe {q} && echo && echo \"Run it: wine {}\"", shell_quote(&format!("dist-windows/{stem}.exe")))
+        }
+        _ if name.to_lowercase().ends_with(".msi") => format!("wine msiexec /i {q}"),
+        _ => format!("wine {q}"),
+    };
+    run_in_shell(&id, &dir.to_string_lossy(), &command);
+}
+
 fn tree_menu(item: Rid, x: f32, y: f32) {
     let node = ws(|w| w.tree.get(&item).map(|n| (n.rel.clone(), n.dir)));
     let (rel, dir) = node.unwrap_or_default();
@@ -2203,6 +2252,13 @@ fn tree_menu(item: Rid, x: f32, y: f32) {
         items.push(("Mention in CLI", format!("tree.mention:{e}")));
         items.push(("-", String::new()));
         items.push(("Open with default app", format!("tree.external:{e}")));
+        let lower = rel.to_lowercase();
+        if lower.ends_with(".py") || lower.ends_with(".pyw") {
+            items.push(("Build Windows .exe", format!("tree.build-exe:{e}")));
+        }
+        if lower.ends_with(".exe") || lower.ends_with(".msi") {
+            items.push(("Run with Wine", format!("tree.wine:{e}")));
+        }
     }
     if item != R_INVALID_ID {
         items.push(("Show in file manager", format!("tree.reveal:{e}")));
@@ -2867,6 +2923,10 @@ pub fn init() {
         let dir = if p.nx_is_dir() { p } else { p.parent().map(Path::to_path_buf).unwrap_or(p) };
         desktop_terminal(&dir.to_string_lossy());
     });
+    // Windows programs: a .py built into an .exe (build-exe: PyInstaller in Wine, Help > Dependencies > Build .exe
+    // from Python), an .exe or .msi run in Wine; both in a terminal tab of the agent, in the file's folder
+    rt::on_arg("tree.build-exe", |rel, _| windows_tool(rel, "build-exe", "wine-pyinstaller", "Windows .exe from Python"));
+    rt::on_arg("tree.wine", |rel, _| windows_tool(rel, "wine", "wine", "Wine (Windows programs)"));
     rt::on_arg("tree.copy-path", |rel, _| ui::clipboard_set(&abs(rel).to_string_lossy()));
     rt::on_arg("tree.copy-rel", |rel, _| ui::clipboard_set(rel));
     rt::on_arg("tree.files", |rel, _| {

@@ -459,6 +459,12 @@ static struct {
 	struct ext_background_effect_manager_v1* effect_manager;
 	uint32_t effect_capabilities;
 	struct xdg_toplevel_icon_manager_v1* icon_manager;
+	/* xdg-activation: a token handed over by another process (Rwindow_set_activation_token), used by the next
+	 * Rwindow_focus; the request of a token of our own, with the window it is for */
+	struct xdg_activation_v1* activation;
+	char* activation_token;
+	struct xdg_activation_token_v1* activation_request;
+	rvn_pwindow_t* activation_window;
 	struct wl_data_device_manager* data_device_manager;
 	struct wl_data_device* data_device;
 	uint32_t compositor_version;
@@ -2261,6 +2267,8 @@ static void rvn_wl_registry_global(void* data, struct wl_registry* registry, uin
 		ext_background_effect_manager_v1_add_listener(g_wl.effect_manager, &g_wl_effect_listener, NULL);
 	} else if (strcmp(interface, "xdg_toplevel_icon_manager_v1") == 0) {
 		RVN_BIND(g_wl.icon_manager, xdg_toplevel_icon_manager_v1, 1);
+	} else if (strcmp(interface, "xdg_activation_v1") == 0) {
+		RVN_BIND(g_wl.activation, xdg_activation_v1, 1);
 	} else if (strcmp(interface, "wl_data_device_manager") == 0) {
 		RVN_BIND(g_wl.data_device_manager, wl_data_device_manager, 3);
 	} else if (strcmp(interface, "zwp_tablet_manager_v2") == 0) {
@@ -2345,6 +2353,12 @@ static void rvn_wl_disconnect(void) {
 	}
 	if (g_wl.data_device_manager) wl_data_device_manager_destroy(g_wl.data_device_manager);
 	if (g_wl.icon_manager) xdg_toplevel_icon_manager_v1_destroy(g_wl.icon_manager);
+	if (g_wl.activation_request) xdg_activation_token_v1_destroy(g_wl.activation_request);
+	g_wl.activation_request = NULL;
+	g_wl.activation_window = NULL;
+	if (g_wl.activation) xdg_activation_v1_destroy(g_wl.activation);
+	rvn_free(g_wl.activation_token);
+	g_wl.activation_token = NULL;
 	if (g_wl.effect_manager) ext_background_effect_manager_v1_destroy(g_wl.effect_manager);
 	if (g_wl.cursor_shape_manager) wp_cursor_shape_manager_v1_destroy(g_wl.cursor_shape_manager);
 	if (g_wl.fractional_manager) wp_fractional_scale_manager_v1_destroy(g_wl.fractional_manager);
@@ -2638,6 +2652,7 @@ static void rvn_wl_window_destroy(rvn_pwindow_t* window) {
 		g_wl.keyboard_window = NULL;
 		rvn_wl_repeat_arm(0);
 	}
+	if (g_wl.activation_window == window) g_wl.activation_window = NULL;
 	if (g_wl.drag_window == window) g_wl.drag_window = NULL;
 	if (!g_wl.failed) {
 		rvn_wl_frame_forget(window);
@@ -2726,6 +2741,65 @@ static void rvn_wl_window_show(rvn_pwindow_t* window, int visible) {
 	wl_surface_attach(window->surface, NULL, 0, 0);
 	wl_surface_commit(window->surface);
 	rvn_wl_drop_toplevel(window);
+	g_wlc.display_flush(g_wl.display);
+}
+
+/* ---------------------------------------------------------------------------
+ *  xdg-activation: Rwindow_focus
+ *
+ *  A Wayland compositor gives the keyboard to another application's window
+ *  only against a token (xdg-activation-v1). Two sources, in this order:
+ *  - a token another process handed over (Rwindow_set_activation_token): the
+ *    compositor gave it to the program the user started (a key bound to
+ *    `app --show` in niri, Hyprland, KDE...), which passed it on to the
+ *    running instance;
+ *  - a token of our own, asked with the serial of the last input event: the
+ *    compositor grants it when that input was the user's in our window (a
+ *    menu item that opens another window, a notification clicked).
+ *  Where there is no xdg-activation (or no token is granted), Rwindow_focus
+ *  is Rwindow_show, as before.
+ * ------------------------------------------------------------------------- */
+
+static void rvn_wl_activation_done(void* data, struct xdg_activation_token_v1* request, const char* token) {
+	RVN_UNUSED(data);
+	if (g_wl.activation_window && g_wl.activation_window->surface && token && token[0]) {
+		xdg_activation_v1_activate(g_wl.activation, token, g_wl.activation_window->surface);
+	}
+	xdg_activation_token_v1_destroy(request);
+	if (g_wl.activation_request == request) g_wl.activation_request = NULL;
+	g_wl.activation_window = NULL;
+	g_wlc.display_flush(g_wl.display);
+}
+
+static const struct xdg_activation_token_v1_listener g_wl_activation_listener = { rvn_wl_activation_done };
+
+static void rvn_wl_set_activation_token(const char* token) {
+	rvn_free(g_wl.activation_token);
+	g_wl.activation_token = token && token[0] ? rvn_strdup(token) : NULL;
+}
+
+static void rvn_wl_window_focus(rvn_pwindow_t* window) {
+	rvn_wl_window_show(window, R_TRUE);
+	if (g_wl.failed || window->is_child || !window->surface || !g_wl.activation) return;
+	if (g_wl.activation_token) {
+		/* (one use: the compositor refuses a token twice) */
+		xdg_activation_v1_activate(g_wl.activation, g_wl.activation_token, window->surface);
+		rvn_free(g_wl.activation_token);
+		g_wl.activation_token = NULL;
+		g_wlc.display_flush(g_wl.display);
+		return;
+	}
+	/* already the active window: nothing to ask */
+	if (g_wl.keyboard_window == window) return;
+	if (g_wl.activation_request) xdg_activation_token_v1_destroy(g_wl.activation_request);
+	g_wl.activation_request = xdg_activation_v1_get_activation_token(g_wl.activation);
+	xdg_activation_token_v1_add_listener(g_wl.activation_request, &g_wl_activation_listener, NULL);
+	g_wl.activation_window = window;
+	if (g_wl.seat && g_wl.input_serial) xdg_activation_token_v1_set_serial(g_wl.activation_request, g_wl.input_serial, g_wl.seat);
+	if (g_wl.app_id) xdg_activation_token_v1_set_app_id(g_wl.activation_request, g_wl.app_id);
+	/* (the surface that had the input of that serial, when it is ours) */
+	if (g_wl.keyboard_window && g_wl.keyboard_window->surface) xdg_activation_token_v1_set_surface(g_wl.activation_request, g_wl.keyboard_window->surface);
+	xdg_activation_token_v1_commit(g_wl.activation_request);
 	g_wlc.display_flush(g_wl.display);
 }
 
@@ -3083,6 +3157,8 @@ const rvn_platform_t* rvn_platform_wayland(void) {
 		.window_get_position = rvn_wl_window_get_position,
 		.window_get_scale = rvn_wl_window_get_scale,
 		.window_show = rvn_wl_window_show,
+		.window_focus = rvn_wl_window_focus,
+		.set_activation_token = rvn_wl_set_activation_token,
 		.window_set_state = rvn_wl_window_set_state,
 		.window_get_state = rvn_wl_window_get_state,
 		.window_begin_move = rvn_wl_window_begin_move,

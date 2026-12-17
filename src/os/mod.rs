@@ -12,6 +12,7 @@ pub mod dialog;
 pub mod fs;
 pub mod link;
 pub mod net;
+pub mod niri;
 pub mod process;
 pub mod replica;
 

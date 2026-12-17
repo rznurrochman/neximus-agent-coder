@@ -106,6 +106,7 @@
                 <Border Appear="FlyUp" Name="view.access" Padding="0"/>
                 <Border Appear="FlyUp" Name="view.vault" Padding="0"/>
                 <Border Appear="FlyUp" Name="view.tasks" Padding="0"/>
+                <Border Appear="FlyUp" Name="view.cleaner" Padding="0"/>
             </Switcher>
         </VBox>
     </HBox>

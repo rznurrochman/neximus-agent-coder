@@ -54,6 +54,7 @@ const TEXTS: &[(&str, &str, &str)] = &[
     ("dep.incomplete", "incomplete: platform-tools (adb) is missing", "belum lengkap: platform-tools (adb) belum ada"),
     ("dep.noavd", "installed, but no virtual device (AVD) yet", "terpasang, tetapi belum ada perangkat virtual (AVD)"),
     ("dep.nosdk", "the dotnet host is there, but no SDK", "host dotnet ada, tetapi belum ada SDK"),
+    ("dep.wine.incomplete", "Python for Windows is there, but PyInstaller or build-exe is missing", "Python untuk Windows ada, tetapi PyInstaller atau build-exe belum ada"),
     ("dep.select", "Tick it for “Install the selected”", "Centang untuk “Pasang yang dipilih”"),
     ("dep.script", "\u{f121}  Script", "\u{f121}  Skrip"),
     ("dep.script.hide", "\u{f121}  Hide the script", "\u{f121}  Sembunyikan skrip"),

@@ -83,6 +83,7 @@ pub fn brand(key: &str) -> u32 {
         "proxy" => 0x009639, // Nginx
         "sites" => 0x3B82F6,
         "monitor" => 0xF43F5E,
+        "cleaner" => 0x84CC16, // a broom
         "help" => 0x22D3EE,
         "theme" => 0xFBBF24,
         "settings" => 0x94A3B8,

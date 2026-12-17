@@ -235,6 +235,8 @@ typedef struct rvn_platform_t {
 	void  (*window_show)(rvn_pwindow_t* window, int visible);
 	/** Optional (may be NULL): in front, with the keyboard, the application activated. */
 	void  (*window_focus)(rvn_pwindow_t* window);
+	/** Optional (may be NULL): the activation token another process handed over, for the next window_focus. */
+	void  (*set_activation_token)(const char* token);
 	void  (*window_set_state)(rvn_pwindow_t* window, rvn_pwindow_state_t state);
 	rvn_pwindow_state_t (*window_get_state)(rvn_pwindow_t* window);
 	/**

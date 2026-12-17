@@ -421,6 +421,14 @@ extern "C" {
 	 * the same as Rwindow_show.
 	 */
 	RAVEN_API void Rwindow_focus(Rid window);
+	/**
+	 * @brief Wayland: an activation token (xdg-activation-v1) another process
+	 * handed over, such as the XDG_ACTIVATION_TOKEN the compositor gave a
+	 * second start of the application that passes its request to the running
+	 * one. The next Rwindow_focus uses it (once) so that the compositor gives
+	 * the window the keyboard. NULL or "" forgets it. Elsewhere, nothing.
+	 */
+	RAVEN_API void Rwindow_set_activation_token(const char* token);
 	RAVEN_API void Rwindow_maximize(Rid window);
 	RAVEN_API void Rwindow_minimize(Rid window);
 	RAVEN_API void Rwindow_restore(Rid window);

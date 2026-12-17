@@ -50,6 +50,76 @@ warn() { printf '%s!%s %s\n' "$c_warn" "$c_off" "$*"; }
 die() { printf '%sx%s %s\n' "$c_bad" "$c_off" "$*" >&2; exit 1; }
 run() { if [ "$DRY" = 1 ]; then printf '%s  (dry-run) %s%s\n' "$c_dim" "$*" "$c_off"; else "$@"; fi; }
 
+# niri: offers to bind the command palette (asked first). niri accepts one `binds` node per file, so the bind goes
+# into its own file, neximus.kdl beside config.kdl, with an `include "neximus.kdl"` line (niri 25.11+); an older niri
+# gets the line inside the `binds { }` of config.kdl. The first of Mod+N, Mod+Shift+N, Mod+Alt+N, Mod+Ctrl+N that no
+# config file binds is used (niri itself takes a key bound twice in two files without a word). The result is checked
+# with `niri validate` on a copy first; config.kdl is backed up beside it; niri reloads its config by itself.
+niri_hotkey() {
+  [ -n "${NIRI_SOCKET:-}" ] && command -v niri >/dev/null 2>&1 || return 0
+  local cfg dir exe key k ver yy mm tmp answer stamp mode
+  cfg="${NIRI_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl}"
+  dir=$(dirname "$cfg")
+  [ -f "$cfg" ] || return 0
+  if grep -RqsE -- 'spawn[^;]*neximus[^;]*"--palette"' "$dir"; then return 0; fi
+  exe="$BIN/neximus"
+  key=""
+  # (the first word of every line of every file: the keys niri binds, compared without case)
+  local bound
+  bound=$(grep -RhoE '^[[:space:]]*[A-Za-z0-9_+]+' "$dir" 2>/dev/null | tr -d ' \t' | tr '[:upper:]' '[:lower:]')
+  for k in Mod+N Mod+Shift+N Mod+Alt+N Mod+Ctrl+N; do
+    if ! printf '%s\n' "$bound" | grep -qxF -e "$(printf '%s' "$k" | tr '[:upper:]' '[:lower:]')" -e "$(printf '%s' "${k/Mod/Super}" | tr '[:upper:]' '[:lower:]')"; then key=$k; break; fi
+  done
+  if [ -z "$key" ]; then
+    printf '   global hotkey: add to your niri binds  %s<KEY> { spawn "%s" "--palette"; }%s\n' "$c_dim" "$exe" "$c_off"
+    return 0
+  fi
+  ver=$(niri --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n 1)
+  yy=${ver%%.*} mm=${ver#*.}
+  mode=insert
+  if [ -n "$ver" ] && { [ "${yy:-0}" -gt 25 ] || { [ "${yy:-0}" -eq 25 ] && [ "${mm#0}" -ge 11 ]; }; }; then mode=include; fi
+  if [ "$mode" = insert ] && ! grep -qE '^binds[[:space:]]*\{' "$cfg"; then
+    printf '   global hotkey: add to the binds of your niri config  %s%s { spawn "%s" "--palette"; }%s\n' "$c_dim" "$key" "$exe" "$c_off"
+    return 0
+  fi
+  if [ "$DRY" = 1 ]; then
+    printf '%s  (dry-run) niri: bind %s to %s --palette (%s)%s\n' "$c_dim" "$key" "$exe" "$( [ $mode = include ] && echo "$dir/neximus.kdl + include" || echo "in $cfg")" "$c_off"
+    return 0
+  fi
+  if ! { : </dev/tty; } 2>/dev/null; then
+    printf '   global hotkey: add to your niri binds  %s%s { spawn "%s" "--palette"; }%s\n' "$c_dim" "$key" "$exe" "$c_off"
+    return 0
+  fi
+  printf '   niri: bind %s to the command palette (%s)? [Y/n] ' "$key" "$( [ $mode = include ] && echo "writes $dir/neximus.kdl and one include line in config.kdl" || echo "adds one line to config.kdl" )"
+  read -r answer </dev/tty || answer=n
+  case "$answer" in ''|y|Y|yes|Yes|ya|Ya) ;; *) printf '   skipped: see Help > A global hotkey\n'; return 0 ;; esac
+  local line="    $key hotkey-overlay-title=\"Neximus: command palette\" { spawn \"$exe\" \"--palette\"; }"
+  tmp="$dir/.config.kdl.neximus-$$"
+  if [ "$mode" = include ]; then
+    printf '// Neximus Agent Coder: the command palette (written by its installer; delete this file and the include line\n// in config.kdl to remove it)\nbinds {\n%s\n}\n' "$line" > "$dir/.neximus.kdl.new-$$"
+    { cat "$cfg"; printf '\n// Neximus Agent Coder: the command palette hotkey\ninclude "neximus.kdl"\n'; } > "$tmp"
+    # (validated with the new file in place under its real name, the include resolves beside the copy)
+    [ -e "$dir/neximus.kdl" ] && mv "$dir/neximus.kdl" "$dir/.neximus.kdl.old-$$"
+    mv "$dir/.neximus.kdl.new-$$" "$dir/neximus.kdl"
+  else
+    awk -v l="$line" '{ print } !done && /^binds[[:space:]]*\{/ { print l; done=1 }' "$cfg" > "$tmp"
+  fi
+  if niri validate -c "$tmp" >/dev/null 2>&1; then
+    stamp=$(date +%Y%m%d-%H%M%S)
+    cp -p "$cfg" "$cfg.bak-neximus-$stamp"
+    cat "$tmp" > "$cfg"
+    rm -f "$tmp" "$dir/.neximus.kdl.old-$$"
+    printf '   niri: %s opens the command palette (config backup: %s)\n' "$key" "$cfg.bak-neximus-$stamp"
+  else
+    rm -f "$tmp"
+    if [ "$mode" = include ]; then
+      rm -f "$dir/neximus.kdl"
+      [ -e "$dir/.neximus.kdl.old-$$" ] && mv "$dir/.neximus.kdl.old-$$" "$dir/neximus.kdl"
+    fi
+    warn "niri: the config did not validate with the bind; nothing changed. Add it yourself: $key { spawn \"$exe\" \"--palette\"; }"
+  fi
+}
+
 # --- 1. the AppImage -------------------------------------------------------------------------------------------
 if [ -z "$SRC" ]; then
   SRC="$(ls -t "$ROOT"/dist/neximus-*-x86_64.AppImage 2>/dev/null | head -1 || true)"
@@ -59,7 +129,17 @@ SRC="$(readlink -f "$SRC")"
 [ -f "$SRC" ] || die "Not found: $SRC"
 [ "$SRC" != "$(readlink -f "$TARGET" 2>/dev/null || true)" ] || die "$SRC is already the installed file."
 head -c 4 "$SRC" | grep -q $'\x7fELF' || die "$SRC is not an AppImage (no ELF header)."
-[ -x "$SRC" ] || run chmod +x "$SRC"
+[ -x "$SRC" ] || chmod +x "$SRC" 2>/dev/null || true
+# a disk that keeps no file modes (NTFS, exFAT, some mounts: the project's dist/ on NTFS) leaves it not executable:
+# it is read from a copy on the Linux file system instead (it could not be extracted, and nothing said why)
+if [ ! -x "$SRC" ]; then
+  SRC_COPY="$(mktemp -d "${TMPDIR:-/tmp}/neximus-src.XXXXXX")"
+  cp "$SRC" "$SRC_COPY/neximus.AppImage"
+  chmod +x "$SRC_COPY/neximus.AppImage"
+  printf '   %s is on a disk without file modes: installing from a copy%s\n' "$SRC" ""
+  SRC="$SRC_COPY/neximus.AppImage"
+  trap 'rm -rf "$SRC_COPY"' EXIT
+fi
 
 # What an AppImage is, read from its files (it is never started for this: an old one would open a window):
 # prints "<kind> <version> <quit>", kind native (0.3+) or electron (0.2.x), quit 1 when it knows `--quit`.
@@ -155,7 +235,7 @@ if [ -d "$DATA" ]; then
   # on disk, not in /tmp (often RAM): the data can be hundreds of MB
   mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"
   SNAP="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/neximus-install.XXXXXX")"
-  trap 'rm -rf "$SNAP"' EXIT
+  trap 'rm -rf "$SNAP" ${SRC_COPY:+"$SRC_COPY"}' EXIT
   step "Taking a snapshot of $DATA ($(du -sh "$DATA" | cut -f1))"
   if [ "$DRY" = 0 ]; then
     mkdir -p "$SNAP/neximus"
@@ -261,6 +341,7 @@ esac
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && ! grep -rqs -- "neximus --palette" "$HOME/.config/hypr" 2>/dev/null; then
   printf '   global hotkey: add to your Hyprland config  %sbind = SUPER, N, exec, neximus --palette%s\n' "$c_dim" "$c_off"
 fi
+niri_hotkey
 
 # --- 7. open it again ------------------------------------------------------------------------------------------
 if [ "$LAUNCH" = 1 ] && [ "$DRY" = 0 ] && [ -z "${NEXIMUS_INSTALL_SKIP_PROCS:-}" ]; then

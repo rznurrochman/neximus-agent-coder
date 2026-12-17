@@ -824,7 +824,7 @@ fn wiz_update() {
     ui::set_text(
         w("access.wiz.os.hint"),
         match os {
-            target::Os::Linux => "Linux: the script finds the desktop itself (GNOME, KDE Plasma 6, Hyprland / Sway, X11, or none) and uses apt, dnf, pacman or zypper.",
+            target::Os::Linux => "Linux: the script finds the desktop itself (GNOME, KDE Plasma 6, Hyprland / Sway / niri, X11, or none) and uses apt, dnf, pacman or zypper.",
             target::Os::Windows => "Windows: run as Administrator. Remote Desktop (RDP) needs Windows Pro / Enterprise; on Windows Home pick VNC (TightVNC as a service).",
             target::Os::Mac => "macOS: Remote Login (SSH) and Screen Sharing (VNC). A few switches in System Settings must be clicked by hand: the tutorial lists them.",
             target::Os::Docker => "Docker: a docker-compose.yml with cloudflared and / or an OpenVPN client container (network_mode: host), for services that already run on that host.",
@@ -848,7 +848,7 @@ fn wiz_update() {
     let dh = match (os, wiz_desktop()) {
         (_, target::Desktop::None) => "",
         (target::Os::Docker, _) => "Docker forwards to the desktop server that already runs on the host.",
-        (target::Os::Linux, target::Desktop::Vnc) => "VNC: x11vnc / TigerVNC on X11, wayvnc on Hyprland / Sway (no VNC password there: it listens on localhost and is reached through SSH or the tunnel), a virtual XFCE desktop when nobody is logged in. VNC uses only the first 8 characters of the password.",
+        (target::Os::Linux, target::Desktop::Vnc) => "VNC: x11vnc / TigerVNC on X11, wayvnc on Hyprland / Sway / niri (no VNC password there: it listens on localhost and is reached through SSH or the tunnel), a virtual XFCE desktop when nobody is logged in. VNC uses only the first 8 characters of the password.",
         (target::Os::Linux, target::Desktop::Rdp) => "RDP: GNOME Remote Desktop (with the password above), KRDP on KDE Plasma 6 (finish in System Settings), xrdp on other X11 desktops. Opened with FreeRDP.",
         (target::Os::Windows, target::Desktop::Rdp) => "RDP with Network Level Authentication: you log in with the Windows account (no password needed here).",
         (target::Os::Windows, target::Desktop::Vnc) => "TightVNC as a service, with the password above (8 characters at most).",

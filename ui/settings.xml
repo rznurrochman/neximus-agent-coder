@@ -209,8 +209,22 @@
                     <VBox Spacing="4" Slot.Fill="1">
                         <Label Text="Window layout" TextSize="15"/>
                         <Label Class="muted" Wrap="true" Text="Neximus remembers the size of its window and the agents you popped out into their own windows, and restores them when it opens."/>
+                        <Checkbox Name="set.niri-max" Style="Switch" Text="Open maximized on niri" OnChanged="set.niri-max" Tooltip="niri tiles windows in columns: on, the main window opens over the whole screen (and comes back so from the tray); off, niri opens it as a column of its default width."/>
                     </VBox>
                     <Button Text="Reset layout" OnClicked="set.layout-reset" Slot.VAlign="Center"/>
+                </HBox>
+            </Border>
+
+            <Border Class="card" Padding="14">
+                <HBox Spacing="12">
+                    <VBox Spacing="4" Slot.Fill="1">
+                        <Label Text="Global hotkey" TextSize="15"/>
+                        <Label Name="set.hotkey-text" Class="muted" Wrap="true" Text=""/>
+                    </VBox>
+                    <VBox Spacing="6" Slot.VAlign="Center">
+                        <Button Name="set.hotkey" Text="Set up" Style="Primary" OnClicked="set.hotkey" Tooltip="Bind a key in your desktop to open the command palette from anywhere (asks first; the config file is backed up)"/>
+                        <Button Text="How it works" OnClicked="help.open:tutorial:hotkey"/>
+                    </VBox>
                 </HBox>
             </Border>
 

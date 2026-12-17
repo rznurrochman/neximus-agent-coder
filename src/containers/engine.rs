@@ -396,6 +396,14 @@ fn ping(dial: &Dialer, engine: &'static Engine) -> R<Info> {
     Ok(Info { version: s(&version, "Version"), api_version: s(&version, "ApiVersion"), os, arch: s(&version, "Arch"), name: s(&info, "Name") })
 }
 
+/// Connects to the engine API on the unix socket `path` (blocking; the Build cleaner's tests use a fake engine).
+#[allow(dead_code)]
+pub fn connect_unix(engine: &'static Engine, path: &str) -> R<Arc<Host>> {
+    let dial = unix_dialer(path.to_string(), engine);
+    let info = ping(&dial, engine)?;
+    Ok(Host::new(LOCAL, engine, dial, format!("unix://{path}"), info, Reach::Unix(path.to_string()), None, None))
+}
+
 /// Connects (blocking; off the UI thread). `server`: the saved server, None for this machine.
 pub fn connect(engine: &'static Engine, id: &str, server: Option<Server>, password: &str, trust: Option<&str>) -> Result<(Arc<Host>, Option<String>), ConnectErr> {
     let local_ssh_server = if id == LOCAL { local_ssh(engine) } else { None };

@@ -91,6 +91,8 @@ pub fn show(host: Rid) {
     motion_buttons();
     sudo_box();
     quit_text();
+    niri_switch();
+    hotkey_card();
     render_clis();
     refresh_clis();
     backup_summary();
@@ -205,6 +207,47 @@ fn build(host: Rid) {
             (true, true) => "Agents keep running when Neximus quits",
             (false, _) => "Quitting Neximus now stops the agents",
         });
+    });
+    rt::on("set.niri-max", || {
+        let on = unsafe { Rcheckbox_is_checked(w("set.niri-max")) != 0 };
+        app::with(|a| a.store.set_setting("niriMaximized", &json!(on)));
+        let win = app::window();
+        unsafe {
+            if on {
+                Rwindow_maximize(win);
+            } else if Rwindow_is_maximized(win) != 0 {
+                Rwindow_restore(win);
+            }
+        }
+    });
+    rt::on("set.hotkey", || {
+        use crate::hotkey::{self, Desktop};
+        let d = hotkey::desktop();
+        let exe = hotkey::exe();
+        let what = match d {
+            Desktop::Niri => "writes ~/.config/niri/neximus.kdl and one include line in config.kdl (or one line in its binds on an older niri), checked with `niri validate` first",
+            Desktop::Hyprland => "adds one bind line at the end of ~/.config/hypr/hyprland.conf and reloads Hyprland",
+            Desktop::Sway => "adds one bindsym line at the end of ~/.config/sway/config and reloads Sway",
+            Desktop::Gnome => "adds a custom shortcut in GNOME's keyboard settings",
+            Desktop::Kde | Desktop::Other => "",
+        };
+        if what.is_empty() {
+            ui::alert(app::window(), "Global hotkey", &format!("Neximus cannot bind a key in {} by itself. Bind this command in its keyboard settings:\n\n{exe} --palette\n\nHelp > A global hotkey shows the steps.", d.name()));
+            return;
+        }
+        let q = format!("Bind a key in {} to open the command palette?\n\nIt {what}; the first free key of Super+N, Super+Shift+N, Super+Alt+N... is used. A config file is backed up beside itself first.\n\nCommand: {exe} --palette", d.name());
+        if !ui::confirm(app::window(), "Global hotkey", &q) {
+            return;
+        }
+        match hotkey::setup(d) {
+            Ok(done) => {
+                let file = done.file.map(|f| format!(", in {}", f.display())).unwrap_or_default();
+                let backup = done.backup.map(|b| format!(" (backup: {})", b.display())).unwrap_or_default();
+                crate::views::toast(&format!("{} opens the command palette{file}{backup}", done.key));
+            }
+            Err(e) => ui::alert(app::window(), "Global hotkey", &format!("Not set up: {e}")),
+        }
+        hotkey_card();
     });
     rt::on("set.layout-reset", || {
         crate::views::popout::reset_layout();
@@ -507,6 +550,31 @@ fn save() {
 
 fn keep_agents() -> bool {
     setting("keepAgentsRunning").and_then(|v| v.as_bool()).unwrap_or(true)
+}
+
+/// The Global hotkey card: the desktop, and the key when one is bound.
+fn hotkey_card() {
+    use crate::hotkey::{self, Desktop};
+    let d = hotkey::desktop();
+    let bound = hotkey::bound(d);
+    let text = match (&bound, d) {
+        (Some(k), _) if !k.is_empty() => format!("{} opens the command palette from anywhere, even when Neximus is hidden ({}).", k, d.name()),
+        (Some(_), _) => format!("{} runs `neximus --palette` on a key: the command palette opens from anywhere.", d.name()),
+        (None, Desktop::Kde | Desktop::Other) => format!("Wayland gives apps no global shortcuts: bind `{} --palette` to a key in the keyboard settings of {} to open the command palette from anywhere.", hotkey::exe(), d.name()),
+        (None, _) => format!("Wayland gives apps no global shortcuts: Neximus can bind a key in {} that opens the command palette from anywhere, even when it is hidden.", d.name()),
+    };
+    ui::set_text(w("set.hotkey-text"), &text);
+    let can = bound.is_none() && !matches!(d, Desktop::Kde | Desktop::Other);
+    unsafe { Rwidget_set_visibility(w("set.hotkey"), if can { R_VISIBLE } else { R_COLLAPSED }) };
+}
+
+/// The niri switch of the Window layout card: shown only in a niri session.
+fn niri_switch() {
+    let niri = crate::os::niri::running();
+    unsafe {
+        Rwidget_set_visibility(w("set.niri-max"), if niri { R_VISIBLE } else { R_COLLAPSED });
+        Rcheckbox_set_checked(w("set.niri-max"), crate::views::popout::niri_maximized() as i32);
+    }
 }
 
 /// The Quit card: what quitting stops, as the "Keep agents running" switch says.

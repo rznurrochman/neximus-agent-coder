@@ -138,23 +138,59 @@ nx_php_enable() {{
     echo "$line" | sudo tee "/etc/php/conf.d/20-neximus-$m.ini" >/dev/null
   done
 }}
-# SDKMANAGER SDK: accepts every SDK license
-nx_sdk_accept() {{
-  if [ -n "$NX_DRY" ]; then nx_show "yes | sdkmanager --licenses"; return 0; fi
-  {{ yes 2>/dev/null || true; }} | "$1" --sdk_root="$2" --licenses >/dev/null
-  echo "SDK licenses accepted."
+# SDKMANAGER SDK: accepts every SDK license (command-line tools 24+ need none: their sdkmanager, a wrapper of
+# `android sdk`, only warns that --licenses is no longer needed)
+#
+# The SDK tool (TOOL below) is sdkmanager while the command-line tools ship one, else the Android CLI (`android sdk`)
+# that replaces it: command-line tools 24 already make sdkmanager a deprecated wrapper of it.
+# SDK: the path of sdkmanager, else of android, in the command-line tools of SDK (nothing when neither is there)
+nx_sdk_tool() {{
+  local t
+  for t in "$1/cmdline-tools/latest/bin/sdkmanager" "$1/cmdline-tools/latest/bin/android"; do
+    if [ -x "$t" ]; then printf '%s' "$t"; return 0; fi
+  done
 }}
-# SDKMANAGER SDK REGEX: the newest package path of `sdkmanager --list` that matches (the list is read once)
+# TOOL SDK PACKAGE...: installs (or updates) the packages
+nx_sdk_install() {{
+  local tool=$1 sdk=$2
+  shift 2
+  case "$(basename "$tool")" in
+    android) nx_run "$tool" --sdk="$sdk" sdk install $(printf '%s\n' "$@" | tr ';' '/') ;;
+    *) nx_run "$tool" --sdk_root="$sdk" --install "$@" ;;
+  esac
+}}
+nx_sdk_accept() {{
+  case "$(basename "$1")" in android) return 0 ;; esac
+  if [ -n "$NX_DRY" ]; then nx_show "yes | sdkmanager --licenses"; return 0; fi
+  if {{ yes 2>/dev/null || true; }} | "$1" --sdk_root="$2" --licenses >/dev/null 2>&1; then
+    echo "SDK licenses accepted."
+  else
+    echo "sdkmanager --licenses did not finish; the installs below say so if a license is still missing."
+  fi
+}}
+# TOOL SDK REGEX: the newest stable package path of `sdkmanager --list` (`android sdk list --all`) that matches (the
+# list is read once).
+# Two formats: the old sdkmanager prints `build-tools;36.0.0 | 36.0.0 | Description`, the one of command-line tools
+# 24+ (a wrapper of `android sdk`) `build-tools/36.0.0   36.0.0   Description`; a REGEX matches both with [;/]. The
+# path is kept as listed (each sdkmanager installs its own form); nx_sdk_semi gives avdmanager its `;` form. A
+# pre-release is left out by its version column too, since an NDK release candidate keeps a plain path
+# (ndk/30.0.16138531, version 30.0.16138531-rc.3; the old format: `27.0.11718014 rc1`).
 nx_sdk_pick() {{
   if [ ! -s "$NX_TMP/sdk-list" ] && [ -x "$1" ]; then
-    "$1" --sdk_root="$2" --list 2>/dev/null | awk -F'|' '{{gsub(/[ \t]/, "", $1); print $1}}' > "$NX_TMP/sdk-list" || true
+    {{ case "$(basename "$1")" in android) "$1" --sdk="$2" sdk list --all ;; *) "$1" --sdk_root="$2" --list ;; esac; }} 2>/dev/null | awk '
+      $1 !~ /^[a-z][a-z0-9_-]*([;\/][^ \t|]+)?$/ {{ next }}
+      {{ v = ($2 == "|") ? $3 " " $4 : $2 }}
+      tolower(v) ~ /(rc|alpha|beta|preview|canary)/ {{ next }}
+      {{ print $1 }}' > "$NX_TMP/sdk-list" || true
   fi
   if [ ! -s "$NX_TMP/sdk-list" ]; then
     if [ -n "$NX_DRY" ]; then printf '%s' "<newest $3>"; fi
     return 0
   fi
   grep -E "$3" "$NX_TMP/sdk-list" | sort -uV | tail -n 1 || true
-}}"#,
+}}
+# PACKAGE: its `;` form (system-images;android-36;google_apis;x86_64), the one avdmanager takes
+nx_sdk_semi() {{ printf '%s' "$1" | tr '/' ';'; }}"#,
         block = PROFILE_BLOCK,
         fish = FISH_FILE
     )
@@ -191,11 +227,11 @@ if [ -z "$NX_DRY" ]; then "$dir/current/bin/java" -version; fi"#,
 
 pub fn android_sdk(_: &Distro, _: &[String]) -> Option<(String, String)> {
     some(
-        "Android command-line tools, platform-tools, the latest build-tools, platform and NDK (sdkmanager) into ~/Android/Sdk, licenses accepted",
+        "Android command-line tools, platform-tools, the latest build-tools, platform and NDK (sdkmanager, or the Android CLI `android sdk` that replaces it) into ~/Android/Sdk, licenses accepted",
         r#"sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
-sm="$sdk/cmdline-tools/latest/bin/sdkmanager"
 if [ -z "$NX_DRY" ] && ! command -v java >/dev/null 2>&1; then echo "Java was not found: install the JDK (Temurin) first."; return 1; fi
-if [ ! -x "$sm" ]; then
+sm=$(nx_sdk_tool "$sdk")
+if [ -z "$sm" ]; then
   zip=$(nx_get https://dl.google.com/android/repository/repository2-3.xml | grep -o 'commandlinetools-linux-[0-9]*_latest\.zip' | sort -t- -k3 -n | tail -n 1 || true)
   if [ -z "$zip" ]; then zip=commandlinetools-linux-13114758_latest.zip; echo "Could not read the newest command-line tools from Google: using $zip."; fi
   nx_fetch "https://dl.google.com/android/repository/$zip" "$NX_TMP/cmdline-tools.zip"
@@ -203,36 +239,47 @@ if [ ! -x "$sm" ]; then
   nx_run mkdir -p "$sdk/cmdline-tools"
   nx_run unzip -q "$NX_TMP/cmdline-tools.zip" -d "$NX_TMP/ct"
   nx_run mv "$NX_TMP/ct/cmdline-tools" "$sdk/cmdline-tools/latest"
+  sm=$(nx_sdk_tool "$sdk")
+  # (a dry run unpacks nothing)
+  if [ -z "$sm" ]; then sm="$sdk/cmdline-tools/latest/bin/sdkmanager"; fi
+  if [ -z "$NX_DRY" ] && [ ! -x "$sm" ]; then echo "The command-line tools have neither sdkmanager nor android."; return 1; fi
 fi
+echo "SDK tool: $sm"
 nx_sdk_accept "$sm" "$sdk"
-bt=$(nx_sdk_pick "$sm" "$sdk" '^build-tools;[0-9]+\.[0-9]+\.[0-9]+$')
-pf=$(nx_sdk_pick "$sm" "$sdk" '^platforms;android-[0-9]+(\.[0-9]+)?$')
-ndk=$(nx_sdk_pick "$sm" "$sdk" '^ndk;[0-9]+\.[0-9]+\.[0-9]+$')
-if [ -z "$bt" ] || [ -z "$pf" ] || [ -z "$ndk" ]; then echo "Could not list the SDK packages (sdkmanager --list)."; return 1; fi
+bt=$(nx_sdk_pick "$sm" "$sdk" '^build-tools[;/][0-9]+\.[0-9]+\.[0-9]+$')
+pf=$(nx_sdk_pick "$sm" "$sdk" '^platforms[;/]android-[0-9]+(\.[0-9]+)?$')
+ndk=$(nx_sdk_pick "$sm" "$sdk" '^ndk[;/][0-9]+\.[0-9]+\.[0-9]+$')
+if [ -z "$bt" ] || [ -z "$pf" ] || [ -z "$ndk" ]; then echo "Could not list the SDK packages ($(basename "$sm") list)."; return 1; fi
 echo "Latest stable: $bt, $pf, $ndk"
-nx_run "$sm" --sdk_root="$sdk" --install platform-tools "$bt" "$pf" "$ndk"
+nx_sdk_install "$sm" "$sdk" platform-tools "$bt" "$pf" "$ndk"
 nx_profile"#,
     )
 }
 
 pub fn android_emulator(_: &Distro, _: &[String]) -> Option<(String, String)> {
     some(
-        "The Android emulator, the latest x86_64 Google APIs system image (sdkmanager) and one AVD (avdmanager)",
+        "The Android emulator, the latest x86_64 Google APIs system image (sdkmanager or `android sdk`) and one AVD (avdmanager, or `android emulator create`)",
         r#"sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
-sm="$sdk/cmdline-tools/latest/bin/sdkmanager"
+sm=$(nx_sdk_tool "$sdk")
 am="$sdk/cmdline-tools/latest/bin/avdmanager"
 if [ "$(uname -m)" != x86_64 ]; then echo "The system image chosen here is x86_64; this machine is $(uname -m)."; return 1; fi
-if [ -z "$NX_DRY" ] && [ ! -x "$sm" ]; then echo "The Android SDK command-line tools were not found in $sdk."; return 1; fi
-img=$(nx_sdk_pick "$sm" "$sdk" '^system-images;android-[0-9]+;google_apis;x86_64$')
+if [ -z "$NX_DRY" ] && [ -z "$sm" ]; then echo "The Android SDK command-line tools were not found in $sdk."; return 1; fi
+if [ -z "$sm" ]; then sm="$sdk/cmdline-tools/latest/bin/sdkmanager"; fi
+img=$(nx_sdk_pick "$sm" "$sdk" '^system-images[;/]android-[0-9]+[;/]google_apis[;/]x86_64$')
 if [ -z "$img" ]; then echo "No x86_64 Google APIs system image was listed."; return 1; fi
 nx_sdk_accept "$sm" "$sdk"
-nx_run "$sm" --sdk_root="$sdk" --install emulator "$img"
-api=$(printf '%s' "$img" | sed -n 's/^system-images;android-\([0-9]*\);.*/\1/p')
+nx_sdk_install "$sm" "$sdk" emulator "$img"
+img_semi=$(nx_sdk_semi "$img")
+api=$(printf '%s' "$img_semi" | sed -n 's/^system-images;android-\([0-9]*\);.*/\1/p')
 avd="neximus_api${api:-latest}"
 if [ -n "$NX_DRY" ]; then
-  nx_show "avdmanager create avd -n $avd -k '$img' -d pixel_7"
+  nx_show "avdmanager create avd -n $avd -k '$img_semi' -d pixel_7"
+elif [ -x "$am" ]; then
+  echo no | "$am" create avd -n "$avd" -k "$img_semi" -d pixel_7 --force || echo no | "$am" create avd -n "$avd" -k "$img_semi" --force
 else
-  echo no | "$am" create avd -n "$avd" -k "$img" -d pixel_7 --force || echo no | "$am" create avd -n "$avd" -k "$img" --force
+  # (command-line tools without avdmanager: the Android CLI picks the image of its phone profile and names the AVD)
+  "$sdk/cmdline-tools/latest/bin/android" --sdk="$sdk" emulator create phone
+  avd=$(ls "${ANDROID_AVD_HOME:-$HOME/.android/avd}" 2>/dev/null | sed -n 's/\.ini$//p' | tail -n 1)
 fi
 if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
   echo "KVM is usable: the emulator runs accelerated."
@@ -276,6 +323,167 @@ else
   "$dir/bin/flutter" doctor || echo "flutter doctor reported problems above (the Linux desktop toolchain is only needed for Linux apps)."
 fi"#,
     )
+}
+
+/// The Windows prefix that runs programs (WINEPREFIX's default) and the one that builds .exe files (kept apart: a
+/// build never changes the programs' prefix).
+pub const WINE_BUILD_PREFIX: &str = "~/.wine-build";
+/// The Python for Windows installed in the build prefix: the last 3.12 release with a Windows installer, which runs
+/// in Wine (PY_VERSION=3.x.y in the environment overrides it, in the installer and in build-exe).
+pub const WINE_PYTHON: &str = "3.12.10";
+
+/// The `build-exe` command (~/.local/bin/build-exe): a Python script to a Windows .exe with PyInstaller in Wine.
+const BUILD_EXE: &str = r#"#!/usr/bin/env bash
+# Build .exe Windows dari skrip Python memakai PyInstaller di dalam Wine (dipasang oleh Neximus: Help > Dependencies >
+# Build tools > Build .exe dari Python).
+#
+# Pakai:  build-exe skrip.py [opsi PyInstaller tambahan...]
+# Contoh: build-exe app.py
+#         build-exe app.py --noconsole --icon=ikon.ico --name=AplikasiSaya
+#         build-exe app.py --onedir          (folder, bukan satu file)
+#
+# - Kalau ada requirements.txt di folder skrip, dependensinya dipasang dulu (versi Windows) di dalam Wine.
+# - Hasil: <folder skrip>/dist-windows/<nama>.exe
+# Variabel: PY_VERSION (default @PY@), BUILD_PREFIX (default ~/.wine-build)
+set -euo pipefail
+
+PY_VERSION="${PY_VERSION:-@PY@}"
+export WINEPREFIX="${BUILD_PREFIX:-$HOME/.wine-build}"
+export WINEDEBUG=-all
+
+die() { printf '\033[1;31m ✗ %s\033[0m\n' "$*" >&2; exit 1; }
+
+[[ $# -ge 1 ]] || { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+SRC="$(realpath "$1")"; shift
+[[ -f "$SRC" && "$SRC" == *.py ]] || die "File .py tidak ditemukan: $SRC"
+
+PY_SHORT="$(echo "$PY_VERSION" | awk -F. '{print $1$2}')"
+PY="C:\\users\\$USER\\AppData\\Local\\Programs\\Python\\Python$PY_SHORT\\python.exe"
+[[ -f "$WINEPREFIX/drive_c/users/$USER/AppData/Local/Programs/Python/Python$PY_SHORT/python.exe" ]] \
+    || die "Python Windows belum terpasang di $WINEPREFIX. Pasang dari Neximus: Help > Dependencies > Build .exe dari Python."
+
+PROJ="$(dirname "$SRC")"
+cd "$PROJ"
+
+# Opsi default --onefile, kecuali user minta --onedir
+MODE=(--onefile)
+for a in "$@"; do [[ "$a" == "--onedir" || "$a" == "-D" ]] && MODE=(); done
+
+if [[ -f requirements.txt ]]; then
+    printf '\033[1;34m==>\033[0m Pasang requirements.txt (versi Windows)\n'
+    wine "$PY" -m pip install --disable-pip-version-check -r requirements.txt
+fi
+
+printf '\033[1;34m==>\033[0m Build %s\n' "$(basename "$SRC")"
+wine "$PY" -m PyInstaller --noconfirm --clean "${MODE[@]}" \
+    --distpath dist-windows --workpath build-windows/work --specpath build-windows \
+    "$(winepath -w "$SRC")" "$@"
+wineserver --wait
+
+printf '\n\033[1;32mSelesai.\033[0m Hasil di: %s/dist-windows/\n' "$PROJ"
+ls -lh dist-windows/
+"#;
+
+/// The text of build-exe, with the default Python version in place.
+pub fn build_exe_script() -> String {
+    BUILD_EXE.replace("@PY@", WINE_PYTHON)
+}
+
+/// Wine from the distro's packages (Arch: from [multilib], checked first), with Wine Mono (.NET), Wine Gecko (the
+/// HTML engine) and winetricks where the distro packages them; then the programs' prefix ~/.wine, and with the
+/// `corefonts` option the Microsoft core fonts in it.
+pub fn wine(d: &Distro, opts: &[String]) -> Option<(String, String)> {
+    use super::super::distro::Family;
+    let (shown, install) = match d.family {
+        Family::Arch => (
+            "wine, wine-mono, wine-gecko, winetricks (pacman, [multilib])",
+            r#"if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+  echo "Wine comes from the [multilib] repository, which is not enabled in /etc/pacman.conf."
+  echo "Uncomment the two lines [multilib] and Include = /etc/pacman.d/mirrorlist there, run 'sudo pacman -Sy', then install again."
+  return 1
+fi
+nx_run sudo pacman -S --needed --noconfirm wine wine-mono wine-gecko winetricks"#,
+        ),
+        Family::Debian => (
+            "wine, wine64, winetricks (apt; Wine Mono / Gecko are downloaded by Wine when a program needs them)",
+            r#"nx_apt_update
+nx_run sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wine wine64 winetricks"#,
+        ),
+        Family::Fedora => ("wine (with wine-mono and wine-gecko), winetricks (dnf)", "nx_run sudo dnf install -y wine winetricks"),
+        Family::Suse => ("wine, wine-mono, wine-gecko, winetricks (zypper)", "nx_run sudo zypper --non-interactive install wine wine-mono wine-gecko winetricks"),
+        Family::Unknown => return None,
+    };
+    let fonts = opts.iter().any(|o| o == "corefonts");
+    let mut body = format!(
+        r#"if [ "$(id -u)" = 0 ]; then echo "Run this as your own user, not as root: the Wine prefix belongs to you."; return 1; fi
+{install}
+export WINEDEBUG=-all
+prefix="${{WINEPREFIX:-$HOME/.wine}}"
+echo "The prefix for Windows programs: $prefix"
+nx_run env WINEPREFIX="$prefix" wineboot --init
+nx_run env WINEPREFIX="$prefix" wineserver --wait"#
+    );
+    if fonts {
+        body += r#"
+echo "Microsoft core fonts (corefonts) in $prefix"
+nx_run env WINEPREFIX="$prefix" winetricks -q corefonts"#;
+    }
+    body += r#"
+if [ -z "$NX_DRY" ]; then wine --version; fi
+echo "Run a Windows program: wine /path/to/program.exe   Settings: winecfg   Components: winetricks (e.g. winetricks vcrun2022)""#;
+    Some((format!("{shown}; the prefix ~/.wine{}", if fonts { " with the Microsoft core fonts" } else { "" }), body))
+}
+
+/// Python for Windows and PyInstaller in their own Wine prefix (~/.wine-build), and the `build-exe` command in
+/// ~/.local/bin. No sudo: everything is in the home folder.
+pub fn wine_pyinstaller(_: &Distro, _: &[String]) -> Option<(String, String)> {
+    let body = format!(
+        r#"if [ "$(id -u)" = 0 ]; then echo "Run this as your own user, not as root: the Wine prefix belongs to you."; return 1; fi
+if [ -z "$NX_DRY" ] && ! command -v wine >/dev/null 2>&1; then echo "Wine was not found: install Wine first."; return 1; fi
+export WINEDEBUG=-all
+py="${{PY_VERSION:-{py}}}"
+short=$(printf '%s' "$py" | awk -F. '{{print $1$2}}')
+prefix="${{BUILD_PREFIX:-$HOME/.wine-build}}"
+user="${{USER:-$(id -un)}}"
+py_win="C:\\users\\$user\\AppData\\Local\\Programs\\Python\\Python$short\\python.exe"
+py_unix="$prefix/drive_c/users/$user/AppData/Local/Programs/Python/Python$short/python.exe"
+echo "The build prefix: $prefix (Python $py for Windows)"
+nx_run env WINEPREFIX="$prefix" wineboot --init
+nx_run env WINEPREFIX="$prefix" wineserver --wait
+if [ -f "$py_unix" ]; then
+  echo "Python $py (Windows) is already in the prefix."
+else
+  cache="${{XDG_CACHE_HOME:-$HOME/.cache}}/neximus/wine"
+  installer="$cache/python-$py-amd64.exe"
+  nx_run mkdir -p "$cache"
+  if [ ! -f "$installer" ]; then
+    nx_fetch "https://www.python.org/ftp/python/$py/python-$py-amd64.exe" "$installer.part"
+    nx_run mv "$installer.part" "$installer"
+  fi
+  echo "Installing Python $py in Wine (quietly, a minute or two)"
+  nx_run env WINEPREFIX="$prefix" wine "$installer" /quiet InstallAllUsers=0 PrependPath=1 Include_test=0 Include_doc=0 Include_launcher=0 Shortcuts=0
+  nx_run env WINEPREFIX="$prefix" wineserver --wait
+  if [ -z "$NX_DRY" ] && [ ! -f "$py_unix" ]; then echo "Python did not install into $py_unix."; return 1; fi
+fi
+echo "pip and PyInstaller in Wine"
+nx_run env WINEPREFIX="$prefix" wine "$py_win" -m pip install --upgrade --disable-pip-version-check pip pyinstaller
+if [ -z "$NX_DRY" ]; then echo "PyInstaller $(WINEPREFIX="$prefix" wine "$py_win" -m PyInstaller --version 2>/dev/null | tr -d '\r')"; fi
+# build-exe: copied, not linked (a project on NTFS / exFAT keeps no execute bit)
+if [ -n "$NX_DRY" ]; then
+  nx_show "write ~/.local/bin/build-exe"
+else
+  mkdir -p "$HOME/.local/bin"
+  cat > "$HOME/.local/bin/build-exe.new" <<'NXBUILDEXE'
+{script}NXBUILDEXE
+  chmod 755 "$HOME/.local/bin/build-exe.new"
+  mv -f "$HOME/.local/bin/build-exe.new" "$HOME/.local/bin/build-exe"
+fi
+nx_profile
+echo "Build a Windows .exe: build-exe script.py [PyInstaller options]  (the .exe lands in dist-windows/ beside the script)""#,
+        py = WINE_PYTHON,
+        script = build_exe_script(),
+    );
+    Some((format!("Python {WINE_PYTHON} for Windows (python.org) and PyInstaller (pip) in the Wine prefix {WINE_BUILD_PREFIX}; the build-exe command in ~/.local/bin"), body))
 }
 
 pub fn dotnet(_: &Distro, _: &[String]) -> Option<(String, String)> {
