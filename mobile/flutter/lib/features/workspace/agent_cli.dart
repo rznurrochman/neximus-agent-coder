@@ -49,11 +49,8 @@ class AgentCliTabState extends State<AgentCliTab> with AutomaticKeepAliveClientM
   String outputText() {
     final s = _term.currentState;
     if (s == null) return '';
-    final sel = s.controller.selection;
-    if (sel != null) {
-      final t = s.terminal.buffer.getText(sel);
-      if (t.trim().isNotEmpty) return t;
-    }
+    final t = s.selectionText;
+    if (t != null) return t;
     return s.terminal.buffer.getText();
   }
 
@@ -70,14 +67,10 @@ class AgentCliTabState extends State<AgentCliTab> with AutomaticKeepAliveClientM
     if (ok == true) _prompt.clear();
   }
 
-  Future<void> _copy() async {
-    final s = _term.currentState;
-    final sel = s?.controller.selection;
-    if (s == null || sel == null) {
-      toast(context, 'Select some text in the CLI first (long-press and drag).');
-      return;
+  void _copy() {
+    if (_term.currentState?.copySelection() != true) {
+      toast(context, 'Select some text in the CLI first: long-press a word, then drag.');
     }
-    copyText(context, s.terminal.buffer.getText(sel));
   }
 
   /// Pastes the clipboard: its text, else its image.

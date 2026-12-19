@@ -20,6 +20,8 @@ and reopens after you confirm), Settings › *Check for updates* on the phone, a
 
 ## Build and install
 
+Step-by-step install, update, backup restore and uninstall with the scripts: [docs/install.md](docs/install.md) (Bahasa Indonesia: [docs/install.id.md](docs/install.id.md)).
+
 ```bash
 pip install --user cmake ninja        # or: sudo pacman -S cmake ninja
 bash scripts/build-raven.sh           # once: the Raven library (target/raven/libraven.a)
@@ -55,7 +57,11 @@ Needs a Vulkan driver at run time (Mesa, NVIDIA...). It opens native Wayland win
 - **Command palette** (`Ctrl+K`): every menu, every agent (open, start, stop, todos, VS Code, terminal, history,
   review), plugin actions.
 - **Global hotkey.** One Neximus runs per user; `neximus --palette` (or `--show`, `--open AGENT_ID`) talks to the
-  running one. Bind it in your desktop, e.g. Hyprland: `bind = SUPER, N, exec, ~/.local/bin/neximus.AppImage --palette`.
+  running one. Bind it in your desktop, e.g. Hyprland: `bind = SUPER, N, exec, ~/.local/bin/neximus.AppImage --palette`;
+  niri: `Mod+N { spawn "/home/<you>/.local/bin/neximus" "--palette"; }` (the installer offers to add it).
+- **Virtual pet.** An ape between two braces floats over the desktop (niri, Hyprland, Sway, KDE Plasma; inside the
+  window elsewhere) and shows how the agents do: it works, cheers when one finished its turn, and a click opens that
+  agent. Drag it anywhere; **Settings > Virtual pet** has its corner, size and monitor. The Android app has it too.
 - **History and recordings.** Every agent session is recorded (asciicast v2 in `<data>/recordings`, playable with
   asciinema too). *Search agent history* finds any line an agent printed; *Replay* plays a session from the start or
   from the line found (1×, 2×, 8×).

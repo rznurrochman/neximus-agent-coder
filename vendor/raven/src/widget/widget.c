@@ -795,6 +795,16 @@ void* Rwidget_get_user_handle(Rid id) {
 	return widget->user_handle;
 }
 
+void Rwidget_capture_mouse(Rid id) {
+	RVN_WIDGET_VOID(widget, id, 0);
+	rvn_widget_capture_mouse(widget);
+}
+
+void Rwidget_release_mouse(Rid id) {
+	RVN_WIDGET_VOID(widget, id, 0);
+	rvn_widget_release_mouse(widget);
+}
+
 void Rwidget_set_event_callback(Rid id, RWidgetEventCallback callback, void* user_data) {
 	RVN_WIDGET_VOID(widget, id, 0);
 	widget->event_callback = callback;

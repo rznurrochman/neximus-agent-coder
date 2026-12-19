@@ -19,6 +19,7 @@ import '../../offline/ssh/ssh_settings.dart';
 import '../../offline/sync.dart';
 import '../../offline/vault_offline.dart';
 import '../../pairing/pair_page.dart';
+import '../../pet/pet.dart';
 import 'common.dart';
 import 'server_update.dart';
 
@@ -201,6 +202,30 @@ class _PhoneTabState extends State<PhoneTab> with WidgetsBindingObserver {
           const Gap(8),
           const Hint('Applies right away, on this phone only. System follows the light / dark setting of the phone.'),
         ]),
+
+        // ---------- the pet
+        ValueListenableBuilder<PetPrefs>(
+          valueListenable: PetPrefs.current,
+          builder: (_, pet, _) => Section(title: 'Virtual pet', children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show the pet'),
+              subtitle: const Text('It shows how your agents do. Drag it anywhere; a tap opens the agent it tells about.'),
+              value: pet.on,
+              onChanged: (v) => PetPrefs.set(on: v),
+            ),
+            if (pet.on) ...[
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Walks around'), value: pet.walk, onChanged: (v) => PetPrefs.set(walk: v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Message bubbles'), value: pet.bubbles, onChanged: (v) => PetPrefs.set(bubbles: v)),
+              SegmentedButton<int>(
+                segments: [for (final s in PetPrefs.sizes.entries) ButtonSegment(value: s.key, label: Text(s.value))],
+                selected: {pet.size},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => PetPrefs.set(size: v.first),
+              ),
+            ],
+          ]),
+        ),
 
         // ---------- notifications
         Section(title: 'Notifications', children: [

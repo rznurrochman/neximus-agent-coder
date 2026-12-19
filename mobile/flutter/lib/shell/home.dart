@@ -14,6 +14,7 @@ import '../core/responsive.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../offline/offline_widgets.dart';
+import '../pet/pet.dart';
 import 'menus.dart';
 
 /// The bottom bar's / rail's own destinations; everything else is in the Menu.
@@ -145,8 +146,11 @@ class _ShellState extends State<Shell> {
     return true;
   }
 
+  /// The frame, with the pet over every menu (lib/pet/).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PetLayer(child: _frame(context));
+
+  Widget _frame(BuildContext context) {
     final bp = Breakpoint.of(context);
     final destIndex = _menuGrid ? 3 : (_primary.contains(_current) ? _primary.indexOf(_current) : 3);
     Widget content = OfflineFrame(child: _body());

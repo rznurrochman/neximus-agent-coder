@@ -235,6 +235,15 @@ typedef struct rvn_platform_t {
 	void  (*window_show)(rvn_pwindow_t* window, int visible);
 	/** Optional (may be NULL): in front, with the keyboard, the application activated. */
 	void  (*window_focus)(rvn_pwindow_t* window);
+	/** Optional (may be NULL): the activation token another process handed over, for the next window_focus. */
+	void  (*set_activation_token)(const char* token);
+	/** Optional (may be NULL): windows created with R_WINDOW_OVERLAY (see raven_window.h). */
+	int   (*overlay_supported)(void);
+	int   (*overlay_monitor_count)(void);
+	const char* (*overlay_monitor_name)(int index);
+	void  (*overlay_set_monitor)(rvn_pwindow_t* window, const char* name);
+	int   (*overlay_monitor_size)(rvn_pwindow_t* window, int* width, int* height);
+	void  (*overlay_set_input_rect)(rvn_pwindow_t* window, int x, int y, int width, int height);
 	void  (*window_set_state)(rvn_pwindow_t* window, rvn_pwindow_state_t state);
 	rvn_pwindow_state_t (*window_get_state)(rvn_pwindow_t* window);
 	/**

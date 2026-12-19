@@ -2236,6 +2236,10 @@ Rid Rwindow_create(const char* title, int width, int height, Ruint flags) {
 		flags |= R_WINDOW_BORDERLESS | R_WINDOW_NO_RESIZE;
 		flags &= ~(Ruint)(R_WINDOW_MAXIMIZED | R_WINDOW_CUSTOM_HEADER);
 	}
+	if (flags & R_WINDOW_OVERLAY) {
+		flags |= R_WINDOW_BORDERLESS | R_WINDOW_NO_RESIZE;
+		flags &= ~(Ruint)(R_WINDOW_MAXIMIZED | R_WINDOW_CUSTOM_HEADER);
+	}
 	desc.title = window->title;
 	desc.width = (int)((float)width * g_rvn.ui_scale + 0.5f);
 	desc.height = (int)((float)height * g_rvn.ui_scale + 0.5f);
@@ -2671,6 +2675,45 @@ void Rwindow_focus(Rid id) {
 	RVN_WINDOW_VOID(window, id);
 	if (!window->visible) Rwindow_show(id);
 	if (g_rvn.platform->window_focus) g_rvn.platform->window_focus(window->platform);
+}
+
+void Rwindow_set_activation_token(const char* token) {
+	if (g_rvn.platform && g_rvn.platform->set_activation_token) g_rvn.platform->set_activation_token(token);
+}
+
+int Roverlay_supported(void) {
+	return g_rvn.platform && g_rvn.platform->overlay_supported && g_rvn.platform->overlay_supported();
+}
+
+int Roverlay_get_monitor_count(void) {
+	return g_rvn.platform && g_rvn.platform->overlay_monitor_count ? g_rvn.platform->overlay_monitor_count() : 0;
+}
+
+const char* Roverlay_get_monitor_name(int index) {
+	return g_rvn.platform && g_rvn.platform->overlay_monitor_name ? g_rvn.platform->overlay_monitor_name(index) : "";
+}
+
+void Roverlay_set_monitor(Rid id, const char* name) {
+	RVN_WINDOW_VOID(window, id);
+	if (!g_rvn.platform->overlay_set_monitor) return;
+	/* the surface is made again: no frame of the old one may come after */
+	rvn_renderer_sync();
+	g_rvn.platform->overlay_set_monitor(window->platform, name ? name : "");
+	window->needs_paint = R_TRUE;
+}
+
+int Roverlay_get_monitor_size(Rid id, int* width, int* height) {
+	int w = 0, h = 0, known;
+	RVN_WINDOW(window, id, R_FALSE);
+	known = g_rvn.platform->overlay_monitor_size && g_rvn.platform->overlay_monitor_size(window->platform, &w, &h);
+	if (width) *width = w;
+	if (height) *height = h;
+	return known;
+}
+
+void Roverlay_set_input_rect(Rid id, int x, int y, int width, int height) {
+	RVN_WINDOW_VOID(window, id);
+	if (g_rvn.platform->overlay_set_input_rect) g_rvn.platform->overlay_set_input_rect(window->platform, x, y, width, height);
 }
 
 void Rwindow_hide(Rid id) {

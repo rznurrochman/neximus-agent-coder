@@ -15,6 +15,12 @@ const NOVERSION: &[&str] = &[];
 const NONE: [&str; 2] = ["", ""];
 /// The fields most items leave empty (`..BASE`).
 const BASE: Dep = Dep { key: "", group: "", label: "", check: Check::Bin(&[]), version: &[], uses: NONE, menus: &[], install: Install::Cmd(""), post: NONE, requires: &[], presets: &[], options: None, lts: NONE };
+/// Wine's choices: the Microsoft core fonts in the programs' prefix.
+const WINE_OPTIONS: super::Options = super::Options {
+    key: "wine",
+    label: ["Extras", "Tambahan"],
+    items: &[("corefonts", "Microsoft core fonts (Arial, Times New Roman, Courier...) in ~/.wine, with winetricks", false)],
+};
 /// The note of items whose distro package is current enough.
 const DISTRO: [&str; 2] = ["The distro's package (current enough)", "Paket dari distro (sudah cukup baru)"];
 
@@ -447,6 +453,103 @@ pub const DEPS: &[Dep] = &[
         requires: &["curl"],
         presets: &["dotnet"],
         lts: ["The LTS SDK and the latest STS SDK side by side, via the official dotnet-install script into ~/.dotnet (no sudo)", "SDK LTS dan SDK STS terbaru berdampingan, lewat skrip resmi dotnet-install ke ~/.dotnet (tanpa sudo)"],
+        ..BASE
+    },
+    // ---------- build tools (native code: C / C++, CMake projects, Raven) ----------
+    Dep {
+        key: "cc-toolchain",
+        group: "build",
+        label: "C / C++ compiler and make (gcc, g++, make)",
+        check: Check::Bin(&["gcc", "cc"]),
+        version: V,
+        uses: ["Builds C and C++: native modules of npm and pip packages, Rust crates with C code (linker), CMake projects, Raven.", "Membangun C dan C++: modul native paket npm dan pip, crate Rust berkode C (linker), proyek CMake, Raven."],
+        menus: &["code", "debug"],
+        install: p("base-devel", "build-essential", "gcc gcc-c++ make", "gcc gcc-c++ make"),
+        presets: &["build-tools"],
+        lts: DISTRO,
+        ..BASE
+    },
+    Dep {
+        key: "cmake",
+        group: "build",
+        label: "CMake",
+        check: Check::Bin(&["cmake"]),
+        version: V,
+        uses: ["Configures C / C++ projects (scripts/build-raven.sh, Flutter's Linux desktop builds, many libraries).", "Mengonfigurasi proyek C / C++ (scripts/build-raven.sh, build desktop Linux Flutter, banyak library)."],
+        menus: &["code"],
+        install: p("cmake", "cmake", "cmake", "cmake"),
+        requires: &["cc-toolchain"],
+        presets: &["build-tools", "android-flutter"],
+        lts: DISTRO,
+        ..BASE
+    },
+    Dep {
+        key: "ninja",
+        group: "build",
+        label: "Ninja",
+        check: Check::Bin(&["ninja", "ninja-build"]),
+        version: V,
+        uses: ["The fast build runner CMake uses with -G Ninja (scripts/build-raven.sh, Flutter's Linux desktop builds).", "Penjalan build cepat yang dipakai CMake dengan -G Ninja (scripts/build-raven.sh, build desktop Linux Flutter)."],
+        menus: &["code"],
+        install: p("ninja", "ninja-build", "ninja-build", "ninja"),
+        presets: &["build-tools", "android-flutter"],
+        lts: DISTRO,
+        ..BASE
+    },
+    Dep {
+        key: "pkg-config",
+        group: "build",
+        label: "pkg-config (pkgconf)",
+        check: Check::Bin(&["pkg-config", "pkgconf"]),
+        version: V,
+        uses: ["Finds the headers and libraries of the system for builds (GTK, OpenSSL, Wayland...): CMake, Meson, Rust crates.", "Menemukan header dan library sistem untuk build (GTK, OpenSSL, Wayland...): CMake, Meson, crate Rust."],
+        menus: &["code"],
+        install: p("pkgconf", "pkg-config", "pkgconf-pkg-config", "pkgconf-pkg-config"),
+        presets: &["build-tools", "android-flutter"],
+        lts: DISTRO,
+        ..BASE
+    },
+    Dep {
+        key: "clang",
+        group: "build",
+        label: "Clang (C / C++ compiler)",
+        check: Check::Bin(&["clang"]),
+        version: V,
+        uses: ["The compiler Flutter's Linux desktop builds use; an alternative to gcc for C / C++ (and the lld linker on some distros).", "Compiler yang dipakai build desktop Linux Flutter; alternatif gcc untuk C / C++ (dan linker lld di sebagian distro)."],
+        menus: &["code"],
+        install: p("clang", "clang", "clang", "clang"),
+        presets: &["build-tools", "android-flutter"],
+        lts: DISTRO,
+        ..BASE
+    },
+    Dep {
+        key: "wine",
+        group: "build",
+        label: "Wine (Windows programs) + winetricks",
+        check: Check::Bin(&["wine"]),
+        version: V,
+        uses: ["Runs Windows programs and installers on Linux (wine setup.exe); the base of the Windows .exe builds below. Wine Mono, Wine Gecko and winetricks come with it where the distro packages them.", "Menjalankan program dan installer Windows di Linux (wine setup.exe); dasar build .exe Windows di bawah. Wine Mono, Wine Gecko dan winetricks ikut dipasang bila distro menyediakannya."],
+        menus: &["code"],
+        install: Install::Script(scripts::wine),
+        post: ["Run a program: `wine /path/to/program.exe`. Settings: `winecfg`. Components: `winetricks` (e.g. `winetricks vcrun2022`). On Arch, Wine needs the [multilib] repository enabled in /etc/pacman.conf.", "Menjalankan program: `wine /path/ke/program.exe`. Pengaturan: `winecfg`. Komponen: `winetricks` (mis. `winetricks vcrun2022`). Di Arch, Wine butuh repo [multilib] aktif di /etc/pacman.conf."],
+        presets: &["windows-exe"],
+        options: Some(&WINE_OPTIONS),
+        lts: DISTRO,
+        ..BASE
+    },
+    Dep {
+        key: "wine-pyinstaller",
+        group: "build",
+        label: "Windows .exe from Python (PyInstaller in Wine, build-exe)",
+        check: Check::Custom(&["build-exe"], super::policy::check_wine_build),
+        version: &[],
+        uses: ["Builds a Windows .exe from a Python script on Linux: `build-exe app.py` runs PyInstaller with Python for Windows in its own Wine prefix (~/.wine-build); the .exe lands in dist-windows/ beside the script, with the packages of its requirements.txt.", "Membangun .exe Windows dari skrip Python di Linux: `build-exe app.py` menjalankan PyInstaller dengan Python untuk Windows di prefix Wine sendiri (~/.wine-build); .exe ada di dist-windows/ di samping skrip, beserta paket dari requirements.txt-nya."],
+        menus: &["code"],
+        install: Install::Script(scripts::wine_pyinstaller),
+        post: ["`build-exe app.py` (one file), `build-exe app.py --noconsole --icon=icon.ico --name=MyApp`, `build-exe app.py --onedir` (a folder). PY_VERSION and BUILD_PREFIX change the Python version and the prefix.", "`build-exe app.py` (satu file), `build-exe app.py --noconsole --icon=ikon.ico --name=AplikasiSaya`, `build-exe app.py --onedir` (folder). PY_VERSION dan BUILD_PREFIX mengganti versi Python dan prefix-nya."],
+        requires: &["wine", "curl"],
+        presets: &["windows-exe"],
+        lts: ["Python 3.12.10 for Windows (python.org: the last 3.12 with a Windows installer, which runs in Wine) and the latest PyInstaller (pip)", "Python 3.12.10 untuk Windows (python.org: 3.12 terakhir yang punya installer Windows, berjalan di Wine) dan PyInstaller terbaru (pip)"],
         ..BASE
     },
     // ---------- mobile ----------
@@ -1120,7 +1223,7 @@ pub const DEPS: &[Dep] = &[
         label: "wayvnc (optional)",
         check: Check::Bin(&["wayvnc"]),
         version: V,
-        uses: ["Only when this machine is a Remote Access target on Hyprland / Sway (wlroots): VNC on localhost, reached through SSH or the tunnel.", "Hanya bila mesin ini target Remote Access di Hyprland / Sway (wlroots): VNC di localhost, dicapai lewat SSH atau tunnel."],
+        uses: ["Only when this machine is a Remote Access target on Hyprland / Sway / niri (wlroots screencopy): VNC on localhost, reached through SSH or the tunnel.", "Hanya bila mesin ini target Remote Access di Hyprland / Sway / niri (wlroots screencopy): VNC di localhost, dicapai lewat SSH atau tunnel."],
         menus: &["access"],
         install: p("wayvnc", "wayvnc", "wayvnc", "wayvnc"),
         post: NONE,

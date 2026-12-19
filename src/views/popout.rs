@@ -128,17 +128,28 @@ pub fn reset_layout() {
     save_layout();
 }
 
-/// Restores the layout saved last time.
+/// On niri: whether the main window opens maximized (Settings > Window layout; on unless switched off).
+pub fn niri_maximized() -> bool {
+    crate::os::niri::running() && app::with(|a| a.store.setting("niriMaximized")).and_then(|v| v.as_bool()).unwrap_or(true)
+}
+
+/// Restores the layout saved last time. On niri the main window opens maximized (the full width and height of the
+/// output; Settings can switch it off): a tiled column of the default width is too narrow for the rail, the agents and
+/// their terminals.
 pub fn restore_layout() {
-    let Some(l) = app::with(|a| a.store.setting("nativeLayout")) else { return };
     let w = app::window();
+    // (niri sizes its windows itself; a saved size set after the maximize drew the window at that size again)
+    let niri = crate::os::niri::running();
+    let l = app::with(|a| a.store.setting("nativeLayout")).unwrap_or_default();
     let win = &l["window"];
-    if let (Some(width), Some(height)) = (win["width"].as_i64(), win["height"].as_i64()) {
-        if width > 300 && height > 200 {
-            unsafe { Rwindow_set_size(w, width as i32, height as i32) };
+    if !niri {
+        if let (Some(width), Some(height)) = (win["width"].as_i64(), win["height"].as_i64()) {
+            if width > 300 && height > 200 {
+                unsafe { Rwindow_set_size(w, width as i32, height as i32) };
+            }
         }
     }
-    if win["maximized"].as_bool() == Some(true) {
+    if (niri && niri_maximized()) || win["maximized"].as_bool() == Some(true) {
         unsafe { Rwindow_maximize(w) };
     }
     for id in l["popped"].as_array().into_iter().flatten().filter_map(|v| v.as_str()) {

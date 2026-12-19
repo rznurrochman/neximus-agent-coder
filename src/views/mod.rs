@@ -4,6 +4,7 @@ use crate::os::NxPath;
 pub mod accounts;
 pub mod agent_dialog;
 pub mod bulk;
+pub mod cleaner;
 pub mod cron;
 pub mod docker;
 pub mod editor_cmds;
@@ -22,6 +23,7 @@ pub mod konsole;
 pub mod monitor;
 pub mod notes;
 pub mod palette;
+pub mod pet;
 pub mod phone;
 pub mod plugins;
 pub mod podman;
@@ -279,6 +281,7 @@ pub fn show_menu(key: &str) {
         "access" => access::show(host),
         "vault" => vault::show(host),
         "tasks" => tasks::show(host),
+        "cleaner" => cleaner::show(host),
         _ => {}
     }
     // the cards of the menu arrive one after the other
@@ -321,6 +324,7 @@ pub fn menu_action(key: &str) {
         "access" => access::action(),
         "vault" => vault::action(),
         "tasks" => tasks::action(),
+        "cleaner" => cleaner::action(),
         _ => {}
     }
 }

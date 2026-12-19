@@ -69,6 +69,10 @@ struct zwp_pointer_gestures_v1;
 struct zwp_pointer_gesture_swipe_v1;
 struct zwp_pointer_gesture_pinch_v1;
 struct zwp_pointer_gesture_hold_v1;
+struct xdg_activation_v1;
+struct xdg_activation_token_v1;
+struct zwlr_layer_shell_v1;
+struct zwlr_layer_surface_v1;
 
 static const struct wl_interface rvn_wl_display_interface;
 static const struct wl_interface rvn_wl_registry_interface;
@@ -123,6 +127,10 @@ static const struct wl_interface rvn_zwp_pointer_gestures_v1_interface;
 static const struct wl_interface rvn_zwp_pointer_gesture_swipe_v1_interface;
 static const struct wl_interface rvn_zwp_pointer_gesture_pinch_v1_interface;
 static const struct wl_interface rvn_zwp_pointer_gesture_hold_v1_interface;
+static const struct wl_interface rvn_xdg_activation_v1_interface;
+static const struct wl_interface rvn_xdg_activation_token_v1_interface;
+static const struct wl_interface rvn_zwlr_layer_shell_v1_interface;
+static const struct wl_interface rvn_zwlr_layer_surface_v1_interface;
 
 static const struct wl_interface* rvn_types_wl_display_r_sync[] = { &rvn_wl_callback_interface };
 static const struct wl_interface* rvn_types_wl_display_r_get_registry[] = { &rvn_wl_registry_interface };
@@ -1120,6 +1128,82 @@ static const struct wl_interface rvn_zwp_pointer_gesture_hold_v1_interface = {
 	2, rvn_zwp_pointer_gesture_hold_v1_events
 };
 
+static const struct wl_interface* rvn_types_xdg_activation_v1_r_get_activation_token[] = { &rvn_xdg_activation_token_v1_interface };
+static const struct wl_interface* rvn_types_xdg_activation_v1_r_activate[] = { NULL, &rvn_wl_surface_interface };
+static const struct wl_message rvn_xdg_activation_v1_requests[] = {
+	{ "destroy", "", NULL },
+	{ "get_activation_token", "n", rvn_types_xdg_activation_v1_r_get_activation_token },
+	{ "activate", "so", rvn_types_xdg_activation_v1_r_activate },
+};
+static const struct wl_interface rvn_xdg_activation_v1_interface = {
+	"xdg_activation_v1", 1,
+	3, rvn_xdg_activation_v1_requests,
+	0, NULL
+};
+
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_r_set_serial[] = { NULL, &rvn_wl_seat_interface };
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_r_set_app_id[] = { NULL };
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_r_set_surface[] = { &rvn_wl_surface_interface };
+static const struct wl_message rvn_xdg_activation_token_v1_requests[] = {
+	{ "set_serial", "uo", rvn_types_xdg_activation_token_v1_r_set_serial },
+	{ "set_app_id", "s", rvn_types_xdg_activation_token_v1_r_set_app_id },
+	{ "set_surface", "o", rvn_types_xdg_activation_token_v1_r_set_surface },
+	{ "commit", "", NULL },
+	{ "destroy", "", NULL },
+};
+static const struct wl_interface* rvn_types_xdg_activation_token_v1_e_done[] = { NULL };
+static const struct wl_message rvn_xdg_activation_token_v1_events[] = {
+	{ "done", "s", rvn_types_xdg_activation_token_v1_e_done },
+};
+static const struct wl_interface rvn_xdg_activation_token_v1_interface = {
+	"xdg_activation_token_v1", 1,
+	5, rvn_xdg_activation_token_v1_requests,
+	1, rvn_xdg_activation_token_v1_events
+};
+
+static const struct wl_interface* rvn_types_zwlr_layer_shell_v1_r_get_layer_surface[] = { &rvn_zwlr_layer_surface_v1_interface, &rvn_wl_surface_interface, &rvn_wl_output_interface, NULL, NULL };
+static const struct wl_message rvn_zwlr_layer_shell_v1_requests[] = {
+	{ "get_layer_surface", "no?ous", rvn_types_zwlr_layer_shell_v1_r_get_layer_surface },
+	{ "destroy", "3", NULL },
+};
+static const struct wl_interface rvn_zwlr_layer_shell_v1_interface = {
+	"zwlr_layer_shell_v1", 5,
+	2, rvn_zwlr_layer_shell_v1_requests,
+	0, NULL
+};
+
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_set_size[] = { NULL, NULL };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_set_anchor[] = { NULL };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_set_exclusive_zone[] = { NULL };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_set_margin[] = { NULL, NULL, NULL, NULL };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_set_keyboard_interactivity[] = { NULL };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_get_popup[] = { &rvn_xdg_popup_interface };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_ack_configure[] = { NULL };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_set_layer[] = { NULL };
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_r_set_exclusive_edge[] = { NULL };
+static const struct wl_message rvn_zwlr_layer_surface_v1_requests[] = {
+	{ "set_size", "uu", rvn_types_zwlr_layer_surface_v1_r_set_size },
+	{ "set_anchor", "u", rvn_types_zwlr_layer_surface_v1_r_set_anchor },
+	{ "set_exclusive_zone", "i", rvn_types_zwlr_layer_surface_v1_r_set_exclusive_zone },
+	{ "set_margin", "iiii", rvn_types_zwlr_layer_surface_v1_r_set_margin },
+	{ "set_keyboard_interactivity", "u", rvn_types_zwlr_layer_surface_v1_r_set_keyboard_interactivity },
+	{ "get_popup", "o", rvn_types_zwlr_layer_surface_v1_r_get_popup },
+	{ "ack_configure", "u", rvn_types_zwlr_layer_surface_v1_r_ack_configure },
+	{ "destroy", "", NULL },
+	{ "set_layer", "2u", rvn_types_zwlr_layer_surface_v1_r_set_layer },
+	{ "set_exclusive_edge", "5u", rvn_types_zwlr_layer_surface_v1_r_set_exclusive_edge },
+};
+static const struct wl_interface* rvn_types_zwlr_layer_surface_v1_e_configure[] = { NULL, NULL, NULL };
+static const struct wl_message rvn_zwlr_layer_surface_v1_events[] = {
+	{ "configure", "uuu", rvn_types_zwlr_layer_surface_v1_e_configure },
+	{ "closed", "", NULL },
+};
+static const struct wl_interface rvn_zwlr_layer_surface_v1_interface = {
+	"zwlr_layer_surface_v1", 5,
+	10, rvn_zwlr_layer_surface_v1_requests,
+	2, rvn_zwlr_layer_surface_v1_events
+};
+
 enum wl_display_error {
 	WL_DISPLAY_ERROR_INVALID_OBJECT = 0,
 	WL_DISPLAY_ERROR_INVALID_METHOD = 1,
@@ -1616,6 +1700,38 @@ enum zwp_tablet_pad_v2_button_state {
 	ZWP_TABLET_PAD_V2_BUTTON_STATE_RELEASED = 0,
 	ZWP_TABLET_PAD_V2_BUTTON_STATE_PRESSED = 1,
 };
+enum xdg_activation_token_v1_error {
+	XDG_ACTIVATION_TOKEN_V1_ERROR_ALREADY_USED = 0,
+};
+enum zwlr_layer_shell_v1_error {
+	ZWLR_LAYER_SHELL_V1_ERROR_ROLE = 0,
+	ZWLR_LAYER_SHELL_V1_ERROR_INVALID_LAYER = 1,
+	ZWLR_LAYER_SHELL_V1_ERROR_ALREADY_CONSTRUCTED = 2,
+};
+enum zwlr_layer_shell_v1_layer {
+	ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND = 0,
+	ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM = 1,
+	ZWLR_LAYER_SHELL_V1_LAYER_TOP = 2,
+	ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY = 3,
+};
+enum zwlr_layer_surface_v1_keyboard_interactivity {
+	ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE = 0,
+	ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE = 1,
+	ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND = 2,
+};
+enum zwlr_layer_surface_v1_error {
+	ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_SURFACE_STATE = 0,
+	ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_SIZE = 1,
+	ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_ANCHOR = 2,
+	ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_KEYBOARD_INTERACTIVITY = 3,
+	ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_EXCLUSIVE_EDGE = 4,
+};
+enum zwlr_layer_surface_v1_anchor {
+	ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP = 1,
+	ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM = 2,
+	ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT = 4,
+	ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT = 8,
+};
 
 struct wl_registry_listener {
 	void (*global)(void* data, struct wl_registry* wl_registry, uint32_t name, const char* interface_, uint32_t version);
@@ -1916,6 +2032,19 @@ struct zwp_pointer_gesture_hold_v1_listener {
 };
 static int zwp_pointer_gesture_hold_v1_add_listener(struct zwp_pointer_gesture_hold_v1* zwp_pointer_gesture_hold_v1, const struct zwp_pointer_gesture_hold_v1_listener* listener, void* data) {
 	return RVN_WL_ADD_LISTENER((struct wl_proxy*)zwp_pointer_gesture_hold_v1, (void (**)(void))listener, data);
+}
+struct xdg_activation_token_v1_listener {
+	void (*done)(void* data, struct xdg_activation_token_v1* xdg_activation_token_v1, const char* token);
+};
+static int xdg_activation_token_v1_add_listener(struct xdg_activation_token_v1* xdg_activation_token_v1, const struct xdg_activation_token_v1_listener* listener, void* data) {
+	return RVN_WL_ADD_LISTENER((struct wl_proxy*)xdg_activation_token_v1, (void (**)(void))listener, data);
+}
+struct zwlr_layer_surface_v1_listener {
+	void (*configure)(void* data, struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, uint32_t serial, uint32_t width, uint32_t height);
+	void (*closed)(void* data, struct zwlr_layer_surface_v1* zwlr_layer_surface_v1);
+};
+static int zwlr_layer_surface_v1_add_listener(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, const struct zwlr_layer_surface_v1_listener* listener, void* data) {
+	return RVN_WL_ADD_LISTENER((struct wl_proxy*)zwlr_layer_surface_v1, (void (**)(void))listener, data);
 }
 
 static void wl_display_set_user_data(struct wl_display* wl_display, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)wl_display, data); }
@@ -2616,6 +2745,82 @@ static void* zwp_pointer_gesture_hold_v1_get_user_data(struct zwp_pointer_gestur
 static uint32_t zwp_pointer_gesture_hold_v1_get_version(struct zwp_pointer_gesture_hold_v1* zwp_pointer_gesture_hold_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)zwp_pointer_gesture_hold_v1); }
 static void zwp_pointer_gesture_hold_v1_destroy(struct zwp_pointer_gesture_hold_v1* zwp_pointer_gesture_hold_v1) {
 	RVN_WL_MARSHAL((struct wl_proxy*)zwp_pointer_gesture_hold_v1, 0, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwp_pointer_gesture_hold_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
+}
+
+static void xdg_activation_v1_set_user_data(struct xdg_activation_v1* xdg_activation_v1, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)xdg_activation_v1, data); }
+static void* xdg_activation_v1_get_user_data(struct xdg_activation_v1* xdg_activation_v1) { return RVN_WL_GET_USER_DATA((struct wl_proxy*)xdg_activation_v1); }
+static uint32_t xdg_activation_v1_get_version(struct xdg_activation_v1* xdg_activation_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1); }
+static void xdg_activation_v1_destroy(struct xdg_activation_v1* xdg_activation_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_v1, 0, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
+}
+static struct xdg_activation_token_v1* xdg_activation_v1_get_activation_token(struct xdg_activation_v1* xdg_activation_v1) {
+	return (struct xdg_activation_token_v1*)RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_v1, 1, &rvn_xdg_activation_token_v1_interface, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1), 0, NULL);
+}
+static void xdg_activation_v1_activate(struct xdg_activation_v1* xdg_activation_v1, const char* token, struct wl_surface* surface) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_v1, 2, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_v1), 0, token, surface);
+}
+
+static void xdg_activation_token_v1_set_user_data(struct xdg_activation_token_v1* xdg_activation_token_v1, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)xdg_activation_token_v1, data); }
+static void* xdg_activation_token_v1_get_user_data(struct xdg_activation_token_v1* xdg_activation_token_v1) { return RVN_WL_GET_USER_DATA((struct wl_proxy*)xdg_activation_token_v1); }
+static uint32_t xdg_activation_token_v1_get_version(struct xdg_activation_token_v1* xdg_activation_token_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1); }
+static void xdg_activation_token_v1_set_serial(struct xdg_activation_token_v1* xdg_activation_token_v1, uint32_t serial, struct wl_seat* seat) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 0, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0, serial, seat);
+}
+static void xdg_activation_token_v1_set_app_id(struct xdg_activation_token_v1* xdg_activation_token_v1, const char* app_id) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 1, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0, app_id);
+}
+static void xdg_activation_token_v1_set_surface(struct xdg_activation_token_v1* xdg_activation_token_v1, struct wl_surface* surface) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 2, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0, surface);
+}
+static void xdg_activation_token_v1_commit(struct xdg_activation_token_v1* xdg_activation_token_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 3, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), 0);
+}
+static void xdg_activation_token_v1_destroy(struct xdg_activation_token_v1* xdg_activation_token_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)xdg_activation_token_v1, 4, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)xdg_activation_token_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
+}
+
+static void zwlr_layer_shell_v1_set_user_data(struct zwlr_layer_shell_v1* zwlr_layer_shell_v1, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)zwlr_layer_shell_v1, data); }
+static void* zwlr_layer_shell_v1_get_user_data(struct zwlr_layer_shell_v1* zwlr_layer_shell_v1) { return RVN_WL_GET_USER_DATA((struct wl_proxy*)zwlr_layer_shell_v1); }
+static uint32_t zwlr_layer_shell_v1_get_version(struct zwlr_layer_shell_v1* zwlr_layer_shell_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_shell_v1); }
+static struct zwlr_layer_surface_v1* zwlr_layer_shell_v1_get_layer_surface(struct zwlr_layer_shell_v1* zwlr_layer_shell_v1, struct wl_surface* surface, struct wl_output* output, uint32_t layer, const char* namespace) {
+	return (struct zwlr_layer_surface_v1*)RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_shell_v1, 0, &rvn_zwlr_layer_surface_v1_interface, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_shell_v1), 0, NULL, surface, output, layer, namespace);
+}
+static void zwlr_layer_shell_v1_destroy(struct zwlr_layer_shell_v1* zwlr_layer_shell_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_shell_v1, 1, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_shell_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
+}
+
+static void zwlr_layer_surface_v1_set_user_data(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, void* data) { RVN_WL_SET_USER_DATA((struct wl_proxy*)zwlr_layer_surface_v1, data); }
+static void* zwlr_layer_surface_v1_get_user_data(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1) { return RVN_WL_GET_USER_DATA((struct wl_proxy*)zwlr_layer_surface_v1); }
+static uint32_t zwlr_layer_surface_v1_get_version(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1) { return RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1); }
+static void zwlr_layer_surface_v1_set_size(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, uint32_t width, uint32_t height) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 0, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, width, height);
+}
+static void zwlr_layer_surface_v1_set_anchor(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, uint32_t anchor) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 1, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, anchor);
+}
+static void zwlr_layer_surface_v1_set_exclusive_zone(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, int32_t zone) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 2, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, zone);
+}
+static void zwlr_layer_surface_v1_set_margin(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, int32_t top, int32_t right, int32_t bottom, int32_t left) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 3, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, top, right, bottom, left);
+}
+static void zwlr_layer_surface_v1_set_keyboard_interactivity(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, uint32_t keyboard_interactivity) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 4, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, keyboard_interactivity);
+}
+static void zwlr_layer_surface_v1_get_popup(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, struct xdg_popup* popup) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 5, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, popup);
+}
+static void zwlr_layer_surface_v1_ack_configure(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, uint32_t serial) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 6, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, serial);
+}
+static void zwlr_layer_surface_v1_destroy(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 7, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), RVN_WL_MARSHAL_FLAG_DESTROY);
+}
+static void zwlr_layer_surface_v1_set_layer(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, uint32_t layer) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 8, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, layer);
+}
+static void zwlr_layer_surface_v1_set_exclusive_edge(struct zwlr_layer_surface_v1* zwlr_layer_surface_v1, uint32_t edge) {
+	RVN_WL_MARSHAL((struct wl_proxy*)zwlr_layer_surface_v1, 9, NULL, RVN_WL_GET_VERSION((struct wl_proxy*)zwlr_layer_surface_v1), 0, edge);
 }
 
 #if defined(__GNUC__)

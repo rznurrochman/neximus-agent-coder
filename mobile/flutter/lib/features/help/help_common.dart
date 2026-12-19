@@ -78,6 +78,7 @@ const helpTopics = <(String, String)>[
   ('tray', 'agents'),
   ('palette', 'agents'),
   ('hotkey', 'agents'),
+  ('pet', 'agents'),
   ('konsole', 'menus'),
   ('ssh', 'menus'),
   ('files', 'menus'),

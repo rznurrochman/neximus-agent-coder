@@ -52,6 +52,9 @@ CODE=$(sed -n 's/^version: *\([0-9][0-9.]*\)+\([0-9]*\).*/\2/p' "$APP/pubspec.ya
 rm -rf "$APP/assets/help"
 mkdir -p "$APP/assets/help"
 cp -r "$ROOT/ui/help/en" "$ROOT/ui/help/id" "$APP/assets/help/"
+# the pet's drawing, the same as on the desktop
+mkdir -p "$APP/assets/pet"
+cp "$ROOT/ui/pet/pet.json" "$APP/assets/pet/"
 
 cd "$APP"
 flutter pub get

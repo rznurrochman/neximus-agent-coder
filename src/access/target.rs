@@ -381,7 +381,7 @@ setup_wayvnc() {
   [ -n "$RUN_AS" ] && chown -R "$RUN_AS" "$TARGET_HOME/.config/wayvnc"
   user_unit neximus-wayvnc "$(command -v wayvnc)"
   echo "  If your compositor does not start graphical-session.target, add to its config:"
-  echo "    Hyprland: exec-once = wayvnc      Sway: exec wayvnc"
+  echo "    Hyprland: exec-once = wayvnc      Sway: exec wayvnc      niri: spawn-at-startup \"wayvnc\""
 }
 setup_x11vnc() {
   if pkg x11vnc x11vnc x11vnc x11vnc && command -v x11vnc >/dev/null 2>&1; then
@@ -421,7 +421,7 @@ EOF
 case "$SESSION_TYPE:$DESKTOP" in
   *:*gnome*) setup_gnome ;;
   wayland:*kde*|wayland:*plasma*) setup_krdp ;;
-  wayland:*hyprland*|wayland:*sway*|wayland:*river*|wayland:*wlroots*|wayland:*labwc*|wayland:*wayfire*)
+  wayland:*hyprland*|wayland:*sway*|wayland:*river*|wayland:*wlroots*|wayland:*labwc*|wayland:*wayfire*|wayland:*niri*)
     if [ "$WANT" = rdp ]; then fail "RDP is not available on this Wayland compositor" "pick VNC in Neximus (wayvnc)"; else setup_wayvnc; fi ;;
   x11:*) if [ "$WANT" = rdp ]; then setup_xrdp; else setup_x11vnc; fi ;;
   wayland:*) fail "unknown Wayland desktop ($DESKTOP)" "log in to an X11 session, or use GNOME / Plasma 6 for RDP"; setup_headless ;;
@@ -889,7 +889,7 @@ fn steps(spec: &Spec) -> Vec<TStep> {
         }));
     }
     match (os, spec.desktop()) {
-        (Os::Linux, Desktop::Vnc | Desktop::Rdp) => v.push(t("Remote desktop", "The script looks at your desktop: GNOME uses GNOME Remote Desktop, KDE Plasma 6 (Wayland) KRDP, Hyprland / Sway wayvnc, an X11 desktop x11vnc (or TigerVNC x0vncserver), and a PC without a desktop session gets a virtual XFCE desktop (TigerVNC Xvnc) that runs without a login.", "OK: … runs, with a `systemctl --user status …` hint.", "KDE: finish in System Settings › Remote Desktop (add a user). GNOME: Settings › System › Remote Desktop. wayvnc listens only on 127.0.0.1: reach it through SSH or the tunnel.")),
+        (Os::Linux, Desktop::Vnc | Desktop::Rdp) => v.push(t("Remote desktop", "The script looks at your desktop: GNOME uses GNOME Remote Desktop, KDE Plasma 6 (Wayland) KRDP, Hyprland / Sway / niri wayvnc, an X11 desktop x11vnc (or TigerVNC x0vncserver), and a PC without a desktop session gets a virtual XFCE desktop (TigerVNC Xvnc) that runs without a login.", "OK: … runs, with a `systemctl --user status …` hint.", "KDE: finish in System Settings › Remote Desktop (add a user). GNOME: Settings › System › Remote Desktop. wayvnc listens only on 127.0.0.1: reach it through SSH or the tunnel.")),
         (Os::Windows, Desktop::Rdp) => v.push(t("Remote Desktop", "The script turns on Remote Desktop with Network Level Authentication and its firewall rules.", "OK: Remote Desktop is on. You log in with your Windows account.", "Windows Home has no Remote Desktop server: set the PC to VNC in Neximus and generate again.")),
         (Os::Windows, Desktop::Vnc) => v.push(t("VNC (TightVNC)", "The script installs TightVNC as a service with your VNC password (winget).", "OK: TightVNC runs as a service (port 5900).", "Install TightVNC or UltraVNC by hand as a service, with a password. VNC passwords are at most 8 characters.")),
         (Os::Mac, Desktop::Vnc) => v.push(t("Screen Sharing", "The script asks macOS to start Screen Sharing with the VNC password. Then click: System Settings › General › Sharing › Remote Management (or Screen Sharing): On, tick \"VNC viewers may control screen with password\"; Privacy & Security › Screen Recording and Accessibility: allow Screen Sharing / Remote Management.", "Screen Sharing shows On in System Settings.", "Since macOS 12.1 the script cannot switch everything on by itself: the clicks above are required.")),

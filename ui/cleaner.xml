@@ -1,0 +1,87 @@
+<!-- The Build cleaner menu (src/views/cleaner.rs fills it): the presets bar, the settings of the preset (folders,
+     days, kinds, extras) with Scan, then what the scan found: the totals of what is ticked with the bar of the shared
+     bulk selection (Select all, Delete: typed HAPUS), the filters, and the lists (cl.list) by project or by kind,
+     the global caches, Docker, system logs and what was skipped. One column at every width. -->
+<Border Name="cl.root" Class="panel" Padding="0">
+    <VBox Spacing="0">
+        <Border Padding="14,12,14,8">
+            <VBox Spacing="10">
+                <WrapBox Spacing="10">
+                    <Label Text="&#xf00e2;" TextSize="18" Class="title" Slot.VAlign="Center"/>
+                    <Label Text="Build cleaner" TextSize="17" Slot.VAlign="Center"/>
+                    <Label Name="cl.status" Class="muted" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+                <WrapBox Spacing="8">
+                    <ComboBox Name="cl.preset" Width="200" Tooltip="Saved presets (the last one used opens next time)"/>
+                    <Button Text="&#xf0c7;  Save" Tooltip="Save the settings below into this preset" OnClicked="cl.save"/>
+                    <Button Text="Save as…" Tooltip="Save the settings below as a new preset" OnClicked="cl.saveas"/>
+                    <Button Text="&#xf017;  Schedule…" Tooltip="Run this preset on a schedule (a systemd --user timer)" OnClicked="cl.schedule"/>
+                    <Button Text="&#xf1f8;" Style="Flat" Tooltip="Delete this preset (and its schedule)" OnClicked="cl.delpreset"/>
+                    <Label Name="cl.sched" Class="muted" Text="" Slot.VAlign="Center"/>
+                </WrapBox>
+            </VBox>
+        </Border>
+        <ScrollBox Name="cl.scroll" Slot.Fill="1">
+            <VBox Spacing="12" Slot.Padding="14,2,14,16">
+                <Expander Name="cl.settings" Title="Settings" Expanded="true">
+                    <Border Class="card" Padding="12" Slot.Padding="0,6,0,0">
+                        <VBox Spacing="10">
+                            <Label Class="dim" Text="Folders: each folder in them is a project"/>
+                            <VBox Name="cl.roots" Spacing="4"/>
+                            <WrapBox Spacing="8">
+                                <TextInput Name="cl.rootin" Placeholder="Type a folder path…" Width="300"/>
+                                <Button Text="Add" OnClicked="cl.addroot"/>
+                                <Button Text="&#xf07c;  Browse…" OnClicked="cl.browse"/>
+                            </WrapBox>
+                            <WrapBox Spacing="8">
+                                <Label Text="Skip projects changed in the last" Slot.VAlign="Center"/>
+                                <HBox Spacing="8"><TextInput Name="cl.days" Text="0" Width="56" Tooltip="Files or build output changed in the last N days: the project is left alone (0: no project is skipped for its age)"/><Label Text="days" Slot.VAlign="Center"/></HBox>
+                            </WrapBox>
+                            <HBox Spacing="4"><Checkbox Name="cl.incr" Text="" Tooltip="The next build takes a bit longer, not from zero. Works together with days (more than 0)." MinHeight="32"/><Label Text="For Rust projects skipped by the days: still delete target/*/incremental" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                            <Label Class="dim" Text="Kinds"/>
+                            <VBox Name="cl.kinds"/>
+                            <Label Class="dim" Text="Extras (not under the folders, ticked one by one)"/>
+                            <VBox Spacing="2">
+                                <HBox Spacing="4"><Checkbox Name="cl.caches" Text="" Tooltip="Each is rebuilt automatically when needed" MinHeight="32"/><Label Text="Global caches: Cargo, npm, pnpm, Yarn, pip, uv, Gradle, Go build" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4"><Checkbox Name="cl.docker" Text="" MinHeight="32"/><Label Text="Docker / Podman: dangling images and build cache" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4" Slot.Padding="24,0,0,0"><Checkbox Name="cl.dunused" Text="" Tooltip="Tagged images that no container (running or stopped) uses: pulled again when needed" MinHeight="32"/><Label Text="and images no container uses" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4"><Checkbox Name="cl.logs" Text="" Tooltip="The systemd journal and the rotated files of /var/log (*.gz, *.1, *.old…)" MinHeight="32"/><Label Text="System logs: the journal and old files of /var/log (needs the sudo password)" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <WrapBox Spacing="8" Slot.Padding="24,0,0,0">
+                                    <ComboBox Name="cl.jmode" Items="journal: keep the newest|journal: keep the last" Selected="0" Width="190"/>
+                                    <TextInput Name="cl.jval" Text="500M" Width="80" Tooltip="A size (500M, 1G) or an age (2weeks, 30d)"/>
+                                </WrapBox>
+                            </VBox>
+                            <Label Class="dim" Text="Temp files &amp; caches"/>
+                            <VBox Spacing="2">
+                                <HBox Spacing="4"><Checkbox Name="cl.t.tmp" Text="" Tooltip="Files no running process has open" MinHeight="32"/><Label Text="Your temp files in /tmp and /var/tmp that no process has open, older than:" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="8" Slot.Padding="24,0,0,0"><TextInput Name="cl.t.days" Text="7" Width="56"/><Label Text="days" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4"><Checkbox Name="cl.t.root" Text="" MinHeight="32"/><Label Text="and root's old temp files (needs the sudo password)" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4"><Checkbox Name="cl.t.app" Text="" MinHeight="32"/><Label Text="Application caches in ~/.cache (thumbnails, browsers, fonts, shaders…)" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4"><Checkbox Name="cl.t.trash" Text="" MinHeight="32"/><Label Text="Trash (also on mounted drives)" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4"><Checkbox Name="cl.t.pkg" Text="" MinHeight="32"/><Label Text="Package caches: pacman, apt, dnf (needs the sudo password)" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                                <HBox Spacing="4"><Checkbox Name="cl.t.dev" Text="" MinHeight="32"/><Label Text="Developer tools: VS Code, JetBrains, Flutter / Dart pub, Android emulator, ccache, sccache" Wrap="true" Slot.Fill="1" Slot.VAlign="Center"/></HBox>
+                            </VBox>
+                            <WrapBox Spacing="8">
+                                <Button Name="cl.scanbtn" Text="&#xf002;  Scan" Style="Primary" OnClicked="cl.scan"/>
+                                <Button Name="cl.stop" Text="Stop" OnClicked="cl.stop" Visibility="Collapsed"/>
+                                <ProgressBar Name="cl.bar" Indeterminate="true" Width="140" Height="4" Visibility="Collapsed" Slot.VAlign="Center"/>
+                                <Label Name="cl.progress" Class="dim" Text="" Slot.VAlign="Center"/>
+                            </WrapBox>
+                        </VBox>
+                    </Border>
+                </Expander>
+                <VBox Name="cl.summary" Spacing="8" Visibility="Collapsed">
+                    <Label Name="cl.totals" Text="" TextSize="15" Wrap="true"/>
+                    <VBox Name="cl.bulkbar"/>
+                    <WrapBox Spacing="8">
+                        <TextInput Name="cl.q" Placeholder="&#xf002;  Filter path, project, kind…" Width="240"/>
+                        <ComboBox Name="cl.kindf" Width="150" Tooltip="Show one kind"/>
+                        <ComboBox Name="cl.sort" Items="Largest first|By name" Selected="0" Width="130" Tooltip="Order of the groups and rows"/>
+                        <ComboBox Name="cl.group" Items="By project|By kind" Selected="0" Width="120" Tooltip="Group the folders"/>
+                    </WrapBox>
+                </VBox>
+                <VBox Name="cl.list" Spacing="10"/>
+            </VBox>
+        </ScrollBox>
+    </VBox>
+</Border>

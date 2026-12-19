@@ -148,7 +148,7 @@ fn bash_n(script: &str, what: &str) {
 #[test]
 fn groups_have_items_and_new_groups_are_by_function() {
     let gk: Vec<&str> = GROUPS.iter().map(|g| g.0).collect();
-    assert_eq!(gk, ["base", "agents", "editors", "langs", "mobile", "lsp", "quality", "containers", "virt", "remote", "shell"]);
+    assert_eq!(gk, ["base", "agents", "editors", "langs", "build", "mobile", "lsp", "quality", "containers", "virt", "remote", "shell"]);
     for (g, en, id) in GROUPS {
         assert!(!en.is_empty() && !id.is_empty());
         assert!(DEPS.iter().any(|d| d.group == *g), "group {g} is empty");
@@ -162,6 +162,9 @@ fn groups_have_items_and_new_groups_are_by_function() {
     assert_eq!(group("gh"), "quality");
     assert_eq!(group("kubectl"), "containers");
     assert_eq!(group("ripgrep"), "base");
+    assert_eq!(group("cmake"), "build");
+    assert_eq!(group("wine"), "build");
+    assert_eq!(group("wine-pyinstaller"), "build");
 }
 
 #[test]
@@ -215,7 +218,9 @@ fn presets() {
         }
     }
     assert_eq!(preset_keys("web-php"), ["node", "php", "composer", "intelephense"]);
-    assert_eq!(preset_keys("android-flutter"), ["java", "android-sdk", "android-emulator", "flutter", "kvm"]);
+    assert_eq!(preset_keys("android-flutter"), ["java", "cmake", "ninja", "pkg-config", "clang", "android-sdk", "android-emulator", "flutter", "kvm"]);
+    assert_eq!(preset_keys("build-tools"), ["cc-toolchain", "cmake", "ninja", "pkg-config", "clang"]);
+    assert_eq!(preset_keys("windows-exe"), ["wine", "wine-pyinstaller"]);
     assert_eq!(preset_keys("dotnet"), ["dotnet", "csharp-ls", "netcoredbg"]);
     assert_eq!(preset_keys("agent-basics"), ["git", "ssh", "curl", "unzip", "ripgrep", "claude", "codex", "gemini", "node", "python", "gh"]);
     assert!(preset_keys("missing").is_empty());
@@ -472,7 +477,7 @@ fn dry_run_prints_downloads_and_writes_nothing() {
     for s in [
         "[dry run] download https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse",
         "[dry run] download https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip",
-        "<newest ^build-tools;",
+        "<newest ^build-tools[;/]",
         "[dry run] download https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.99.0-stable.tar.xz",
         "dotnet-sdk-linux-x64.tar.gz (--channel LTS",
         "dotnet-sdk-linux-x64.tar.gz (--channel STS",
@@ -614,4 +619,106 @@ fn write_container_plans() {
         let p = plan(&DEPS.iter().map(|d| d.key).collect::<Vec<_>>(), &no_opts(), &Distro::of(f), &all_missing());
         crate::os::fs::write(Path::new(&out).join(format!("all-{f:?}.sh").to_lowercase()), &p.script).unwrap();
     }
+}
+
+/// `sdkmanager --list` in both formats: the old one (`a;b | version | description`) and the one of command-line tools
+/// 24+ (`a/b   version   description`, a wrapper of `android sdk`). The newest stable path is picked, release
+/// candidates are left out by their version column, and avdmanager gets the `;` form.
+#[test]
+fn sdk_pick_reads_both_sdkmanager_formats() {
+    let old = "Installed packages:\n  Path | Version | Description | Location\n  ------- | ------- | ------- | -------\n  cmdline-tools;latest | 13.0 | Tools | cmdline-tools/latest\n\nAvailable Packages:\n  build-tools;35.0.0 | 35.0.0 | BT 35\n  build-tools;36.0.0-rc1 | 36.0.0 rc1 | BT 36 rc\n  ndk;26.3.11579264 | 26.3.11579264 | NDK\n  ndk;27.0.11718014 | 27.0.11718014 rc1 | NDK\n  platforms;android-35 | 2 | Platform 35\n  system-images;android-35;google_apis;x86_64 | 9 | Image\n";
+    let new = "WARNING: The SDK Manager CLI tool (sdkmanager) is deprecated. Android CLI will be used instead.\n\nInstalled packages:\n  cmdline-tools/latest      unknown  ->  24.0.0  Android SDK Command-line Tools (latest)\nAvailable packages:\n  build-tools/37.0.0        37.0.0                Android SDK Build-Tools 37\n  build-tools/38.0.0-rc1    38.0.0-rc.1           Android SDK Build-Tools 38-rc1\n  ndk/30.0.16138531         30.0.16138531-rc.3    NDK (Side by side)\n  ndk/30.0.16248370         30.0.16248370         NDK (Side by side)\n  platforms/android-37.2    2.0.0                 Android SDK Platform 37.2\n  platforms/android-38.0-beta1 1.0.0              Android SDK Platform 38 beta\n  system-images/android-36/google_apis/x86_64 7.0.0 Google APIs Intel x86_64 Atom System Image\n";
+    for (name, tool, list, want) in [
+        ("old", "sdkmanager", old, "build-tools;35.0.0|ndk;26.3.11579264|platforms;android-35|system-images;android-35;google_apis;x86_64|system-images;android-35;google_apis;x86_64"),
+        ("new", "sdkmanager", new, "build-tools/37.0.0|ndk/30.0.16248370|platforms/android-37.2|system-images/android-36/google_apis/x86_64|system-images;android-36;google_apis;x86_64"),
+        // the Android CLI: `android --sdk=SDK sdk list --all`, the same columns (any other arguments: no list)
+        ("cli", "android", new, "build-tools/37.0.0|ndk/30.0.16248370|platforms/android-37.2|system-images/android-36/google_apis/x86_64|system-images;android-36;google_apis;x86_64"),
+    ] {
+        let dir = scratch(&format!("sdkpick-{name}"));
+        let sm = dir.join(tool);
+        let guard = if tool == "android" { "[ \"$2 $3 $4\" = \"sdk list --all\" ] || exit 2\n" } else { "[ \"$2\" = --list ] || exit 2\n" };
+        crate::os::fs::write(&sm, format!("#!/bin/sh\n{guard}cat <<'LIST'\n{list}LIST\n")).unwrap();
+        crate::os::fs::set_permissions(&sm, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let body = format!(
+            r#"sm='{}'
+bt=$(nx_sdk_pick "$sm" x '^build-tools[;/][0-9]+\.[0-9]+\.[0-9]+$')
+ndk=$(nx_sdk_pick "$sm" x '^ndk[;/][0-9]+\.[0-9]+\.[0-9]+$')
+pf=$(nx_sdk_pick "$sm" x '^platforms[;/]android-[0-9]+(\.[0-9]+)?$')
+img=$(nx_sdk_pick "$sm" x '^system-images[;/]android-[0-9]+[;/]google_apis[;/]x86_64$')
+echo "RESULT $bt|$ndk|$pf|$img|$(nx_sdk_semi "$img")""#,
+            sm.display()
+        );
+        let (ok, out) = run_bash(&dir, &scripts::standalone(&body), None, &[]);
+        assert!(ok, "{name}: {out}");
+        assert!(out.contains(&format!("RESULT {want}")), "{name}: {out}");
+        let _ = crate::os::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Wine and the Windows .exe builds, in a dry run: Wine first (its prefix, the fonts when ticked), then Python for
+/// Windows from python.org, PyInstaller and build-exe; nothing written.
+#[test]
+fn wine_and_exe_builds_dry_run() {
+    let dir = scratch("wine");
+    let mut d = Distro::of(Fam::Debian);
+    d.pretty = "Debian test".into();
+    let mut opts = no_opts();
+    opts.insert("wine".into(), vec!["corefonts".into()]);
+    let p = plan(&["wine-pyinstaller"], &opts, &d, &statuses(&["wine", "wine-pyinstaller"]));
+    assert_eq!(keys(&p), ["wine", "wine-pyinstaller"]);
+    assert!(p.needs_sudo);
+    assert!(!p.steps[1].needs_sudo, "the build prefix needs no sudo");
+    let script = p.script.replace("if ! sudo -v; then", "if false; then").replace("  ( while kill -0 \"$$\" 2>/dev/null; do sudo -n -v 2>/dev/null; sleep 50; done ) &\n", "");
+    let (ok, out) = run_bash(&dir, &script, None, &[("NEXIMUS_DEPS_DRY_RUN", "1")]);
+    assert!(ok, "{out}");
+    for s in [
+        "[dry run] sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wine wine64 winetricks",
+        "wineboot --init",
+        "winetricks -q corefonts",
+        "[dry run] download https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe",
+        "-m pip install --upgrade --disable-pip-version-check pip pyinstaller",
+        "[dry run] write ~/.local/bin/build-exe",
+        "2 ok, 0 failed, 0 skipped",
+    ] {
+        assert!(out.contains(s), "missing {s:?} in:\n{out}");
+    }
+    assert_eq!(crate::os::fs::read_dir(dir.join("home")).unwrap().count(), 0, "the dry run wrote into HOME");
+    // without the option: no fonts; Arch checks [multilib] before pacman
+    let mut a = Distro::of(Fam::Arch);
+    a.pretty = "Arch test".into();
+    let p = plan(&["wine"], &no_opts(), &a, &statuses(&["wine"]));
+    assert!(!p.script.contains("corefonts"));
+    assert!(p.script.contains("'^\\[multilib\\]' /etc/pacman.conf") && p.script.contains("sudo pacman -S --needed --noconfirm wine wine-mono wine-gecko winetricks"));
+    // build-exe is the user's tool, with the default Python version in place
+    let b = scripts::build_exe_script();
+    assert!(b.starts_with("#!/usr/bin/env bash") && b.contains("PY_VERSION=\"${PY_VERSION:-3.12.10}\"") && !b.contains("@PY@"));
+    let _ = crate::os::fs::remove_dir_all(&dir);
+}
+
+/// Command-line tools without sdkmanager: the Android CLI installs (`android --sdk=SDK sdk install`, packages in the
+/// `/` form) and needs no license step.
+#[test]
+fn sdk_install_through_the_android_cli() {
+    let dir = scratch("sdkcli");
+    let sdk = dir.join("sdk");
+    let bin = sdk.join("cmdline-tools/latest/bin");
+    crate::os::fs::create_dir_all(&bin).unwrap();
+    let log = dir.join("calls.log");
+    let android = bin.join("android");
+    crate::os::fs::write(&android, format!("#!/bin/sh\necho \"$*\" >> '{}'\n", log.display())).unwrap();
+    crate::os::fs::set_permissions(&android, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let body = format!(
+        r#"sdk='{}'
+sm=$(nx_sdk_tool "$sdk")
+echo "TOOL $(basename "$sm")"
+nx_sdk_accept "$sm" "$sdk"
+nx_sdk_install "$sm" "$sdk" platform-tools 'build-tools;37.0.0' ndk/30.0.16248370"#,
+        sdk.display()
+    );
+    let (ok, out) = run_bash(&dir, &scripts::standalone(&body), None, &[]);
+    assert!(ok, "{out}");
+    assert!(out.contains("TOOL android"), "{out}");
+    let calls = crate::os::fs::read_to_string(&log).unwrap();
+    assert_eq!(calls.trim(), format!("--sdk={} sdk install platform-tools build-tools/37.0.0 ndk/30.0.16248370", sdk.display()));
+    let _ = crate::os::fs::remove_dir_all(&dir);
 }

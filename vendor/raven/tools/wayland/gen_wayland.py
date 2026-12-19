@@ -37,6 +37,8 @@ FILES = [
     "xdg-toplevel-icon-v1.xml",
     "tablet-v2.xml",
     "pointer-gestures-unstable-v1.xml",
+    "xdg-activation-v1.xml",
+    "wlr-layer-shell-unstable-v1.xml",
 ]
 
 C_TYPES = {

@@ -370,6 +370,13 @@ extern "C" {
 	 */
 	typedef int (*RWidgetEventCallback)(Rid widget, const REvent* event, void* user_data);
 	RAVEN_API void Rwidget_set_event_callback(Rid widget, RWidgetEventCallback callback, void* user_data);
+	/**
+	 * @brief From a mouse-down handler: every mouse event goes to this
+	 * widget, wherever the pointer is, until the buttons are released or
+	 * Rwidget_release_mouse is called.
+	 */
+	RAVEN_API void Rwidget_capture_mouse(Rid widget);
+	RAVEN_API void Rwidget_release_mouse(Rid widget);
 
 	/**
 	 * @brief Name of the action fired by the main event of the widget: button

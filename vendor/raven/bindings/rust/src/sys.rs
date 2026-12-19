@@ -77,6 +77,14 @@ pub const R_WINDOW_TRANSPARENT: RWindowFlags = 0x0020;
 /// there. The application destroys it once its main window is ready
 /// (creating the main window first keeps Ris_running true).
 pub const R_WINDOW_SPLASH_SCREEN: RWindowFlags = 0x0040;
+/// A small surface that floats over the desktop, above the windows (a
+/// widget, a companion): no frame, never the keyboard, placed by the
+/// application with Rwindow_set_position, in logical units from the top
+/// left corner of its monitor (Rwindow_get_position is where it is for
+/// the pointer event being handled: add them to follow a drag). Wayland with wlr-layer-shell only (niri,
+/// Hyprland, Sway, KDE): ask Roverlay_supported first. Elsewhere it is a
+/// window without frame.
+pub const R_WINDOW_OVERLAY: RWindowFlags = 0x0080;
 
 /// Where a window in picture in picture goes (Rwindow_set_picture_in_picture_layout).
 pub type RPictureInPictureCorner = c_int;
@@ -2158,6 +2166,24 @@ extern "C" {
     /// card opened from a tray icon). Where the system has no such request,
     /// the same as Rwindow_show.
     pub fn Rwindow_focus(window: Rid);
+    /// Wayland: an activation token (xdg-activation-v1) another process
+    /// handed over, such as the XDG_ACTIVATION_TOKEN the compositor gave a
+    /// second start of the application that passes its request to the running
+    /// one. The next Rwindow_focus uses it (once) so that the compositor gives
+    /// the window the keyboard. NULL or "" forgets it. Elsewhere, nothing.
+    pub fn Rwindow_set_activation_token(token: *const c_char);
+    /// Returns: R_TRUE when windows created with R_WINDOW_OVERLAY float over the desktop.
+    pub fn Roverlay_supported() -> c_int;
+    /// The monitors an overlay can be on.
+    pub fn Roverlay_get_monitor_count() -> c_int;
+    /// Returns: The connector of a monitor ("DP-1"), or "" (valid until the monitors change).
+    pub fn Roverlay_get_monitor_name(index: c_int) -> *const c_char;
+    /// Moves an overlay to a monitor by its connector; NULL or "" lets the compositor choose.
+    pub fn Roverlay_set_monitor(window: Rid, name: *const c_char);
+    /// Size in logical units of the monitor the overlay is on. Returns: R_FALSE while it is not known.
+    pub fn Roverlay_get_monitor_size(window: Rid, width: *mut c_int, height: *mut c_int) -> c_int;
+    /// The part of an overlay that takes the mouse (logical units); clicks elsewhere go to what is under it.
+    pub fn Roverlay_set_input_rect(window: Rid, x: c_int, y: c_int, width: c_int, height: c_int);
     pub fn Rwindow_maximize(window: Rid);
     pub fn Rwindow_minimize(window: Rid);
     pub fn Rwindow_restore(window: Rid);
@@ -2685,6 +2711,11 @@ extern "C" {
     pub fn Rwidget_get_user_handle(widget: Rid) -> *mut c_void;
     pub fn Rwidget_set_destroy_callback(widget: Rid, callback: RWidgetDestroyCallback, user_data: *mut c_void);
     pub fn Rwidget_set_event_callback(widget: Rid, callback: RWidgetEventCallback, user_data: *mut c_void);
+    /// From a mouse-down handler: every mouse event goes to this
+    /// widget, wherever the pointer is, until the buttons are released or
+    /// Rwidget_release_mouse is called.
+    pub fn Rwidget_capture_mouse(widget: Rid);
+    pub fn Rwidget_release_mouse(widget: Rid);
     /// Name of the action fired by the main event of the widget: button
     /// click, value change, text commit, item activation (see Raction_bind).
     pub fn Rwidget_set_action(widget: Rid, action: *const c_char);

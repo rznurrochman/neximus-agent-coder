@@ -19,6 +19,22 @@ berfungsi kalau Neximus sudah berjalan: kalau belum, Neximus hanya dijalankan.
 Wayland tidak memberi aplikasi pintasan global sendiri, jadi tombolnya dipasang di desktop Anda, yang lalu menjalankan
 perintah tersebut.
 
+## Dari Settings
+
+**Settings > Global hotkey > Set up** memasang tombolnya untuk Anda di niri, Hyprland, Sway dan GNOME. Neximus
+bertanya dulu, memakai tombol pertama yang masih bebas dari Super+N, Super+Shift+N, Super+Alt+N (dan Super+Ctrl+N),
+dan mem-backup file config yang diubah di sebelahnya (`.bak-neximus-<waktu>`):
+
+| Desktop | Yang berubah |
+|---|---|
+| niri | `~/.config/niri/neximus.kdl` dan satu baris `include "neximus.kdl"` di `config.kdl` (niri 25.11 ke atas; versi lama: satu baris di `binds`-nya), dicek dengan `niri validate` lebih dulu |
+| Hyprland | satu baris `bind = ...` di akhir `~/.config/hypr/hyprland.conf`, lalu `hyprctl reload` |
+| Sway | satu baris `bindsym ...` di akhir `~/.config/sway/config`, lalu `swaymsg reload` |
+| GNOME | sebuah custom shortcut (Settings > Keyboard > Custom Shortcuts) |
+
+Di KDE Plasma dan desktop lain, pasang sendiri perintah yang tampil di kartu itu (langkahnya di bawah). Setelah tombol
+terpasang, kartu itu menampilkannya.
+
 > Pakai path lengkap di pengaturan desktop: `/home/<anda>/.local/bin/neximus.AppImage`. Sebagian desktop tidak
 > mengerti `~`.
 
@@ -43,6 +59,48 @@ Pemasangan lain, misalnya satu agen di `Super+Shift+N` (ganti `AGENT_ID` dengan 
 
 ```ini
 bind = SUPER SHIFT, N, exec, ~/.local/bin/neximus.AppImage --open AGENT_ID
+```
+
+## niri
+
+`scripts/install.sh` menawarkan ini bila dijalankan di dalam niri (ia bertanya dulu, memilih tombol pertama yang
+masih kosong dari `Mod+N`, `Mod+Shift+N`, `Mod+Alt+N`, `Mod+Ctrl+N`, membackup `config.kdl` dan memeriksa hasilnya
+dengan `niri validate`). Secara manual:
+
+1. Buat file `~/.config/niri/neximus.kdl`:
+
+   ```kdl
+   binds {
+       Mod+N hotkey-overlay-title="Neximus: command palette" { spawn "/home/<anda>/.local/bin/neximus" "--palette"; }
+   }
+   ```
+
+2. Tambahkan di akhir `~/.config/niri/config.kdl`:
+
+   ```kdl
+   include "neximus.kdl"
+   ```
+
+   (niri 25.11 atau lebih baru. Di niri yang lebih lama, taruh baris `Mod+N ...` di dalam `binds { }` milik
+   `config.kdl`: niri hanya menerima satu `binds` per file.)
+3. Simpan. niri memuat ulang config-nya sendiri; `niri validate` menunjukkan kesalahan.
+4. Tekan `Mod+N`.
+
+*Yang terlihat:* jendela Neximus dengan command palette terbuka, mendapat fokus, workspace-nya ikut ditampilkan.
+
+*Kalau gagal:* `Mod+N` mungkin sudah dipasang di file lain config Anda (niri lalu memakai salah satunya tanpa
+pemberitahuan): cari dengan `grep -rn "Mod+N" ~/.config/niri` dan pilih tombol lain. `spawn` butuh path lengkap,
+bukan `~`.
+
+Di niri Neximus terbuka dalam keadaan maximize (seluruh layar; tombol niri di config Anda, seperti `Mod+F`, bisa
+mengembalikannya jadi kolom biasa; **Settings > Window layout > Open maximized on niri** mematikannya) dan tidak punya title bar sendiri, sama seperti aplikasi lain di sana: pakai tombol
+niri untuk memindah dan mengubah ukurannya. Supaya terbuka melayang (floating), tambahkan window rule:
+
+```kdl
+window-rule {
+    match app-id="^neximus$"
+    open-floating true
+}
 ```
 
 ## KDE Plasma 6

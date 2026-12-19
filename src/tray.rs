@@ -34,12 +34,47 @@ fn icon() -> Vec<u8> {
     px
 }
 
+thread_local! {
+    /// The activation token a later start handed over (src/instance.rs), for the next show_window.
+    static TOKEN: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// The window was closed into the tray: on Wayland it is unmapped, and showing it makes a new toplevel.
+    static HIDDEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The token for the next show_window (None: the request came without one).
+pub fn set_activation_token(token: Option<&str>) {
+    TOKEN.with(|t| *t.borrow_mut() = token.map(String::from));
+}
+
 pub fn show_window() {
     let w = app::window();
+    let token = TOKEN.with(|t| t.borrow_mut().take());
+    let was_hidden = HIDDEN.with(|h| h.replace(false));
     unsafe {
+        if let Some(t) = &token {
+            let c = std::ffi::CString::new(t.as_str()).unwrap_or_default();
+            Rwindow_set_activation_token(c.as_ptr());
+        }
         Rwindow_show(w);
-        Rwindow_restore(w);
+        // (only a minimized window: on Wayland restore is unset_maximized, which made a maximized window small)
+        if Rwindow_is_minimized(w) != 0 {
+            Rwindow_restore(w);
+        }
+        // niri: the window back from the tray is a new toplevel, which niri opens as a column: full size again, as
+        // at the start (views::popout::restore_layout)
+        if was_hidden && crate::views::popout::niri_maximized() {
+            Rwindow_maximize(w);
+        }
         Rwindow_focus(w);
+    }
+    // niri: without a token (the tray icon, a notification) xdg-activation is refused; ask niri over its socket to
+    // focus our window once it is mapped
+    if token.is_none() && crate::os::niri::running() {
+        rt::later(0.15, move || {
+            if unsafe { Rwindow_is_active(w) } == 0 {
+                std::thread::spawn(crate::os::niri::focus_own_window);
+            }
+        });
     }
 }
 
@@ -55,6 +90,7 @@ unsafe extern "C" fn on_close(window: Rid, _d: *mut c_void) -> c_int {
     let tray = TRAY.with(|t| t.borrow().0);
     if tray != R_INVALID_ID {
         Rwindow_hide(window);
+        HIDDEN.with(|h| h.set(true));
         crate::views::toast("Neximus keeps running in the tray");
         return 0;
     }

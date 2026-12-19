@@ -155,6 +155,8 @@ mod tests {
             .env("GIT_COMMITTER_NAME", "t")
             .env("GIT_COMMITTER_EMAIL", "t@t")
             .env_remove("APPIMAGE")
+            // (in a terminal of Neximus NEXIMUS_BIN is the real app, which the hook would prefer to the test's fake)
+            .env_remove("NEXIMUS_BIN")
             .output()
             .unwrap()
     }

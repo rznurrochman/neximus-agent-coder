@@ -41,6 +41,7 @@ pub const GROUPS: &[(&str, &str, &str)] = &[
     ("agents", "Agent CLIs", "CLI agen"),
     ("editors", "Editors", "Editor"),
     ("langs", "Languages & runtimes", "Bahasa & runtime"),
+    ("build", "Build tools", "Alat build"),
     ("mobile", "Mobile", "Mobile"),
     ("lsp", "Language servers & debuggers", "Language server & debugger"),
     ("quality", "Quality & security", "Kualitas & keamanan"),
@@ -58,6 +59,8 @@ pub const PRESETS: &[(&str, &str, &str)] = &[
     ("web-php", "Web PHP", "Web PHP"),
     ("android-flutter", "Android + Flutter", "Android + Flutter"),
     ("dotnet", ".NET", ".NET"),
+    ("build-tools", "Build tools (C / C++, CMake, Ninja)", "Alat build (C / C++, CMake, Ninja)"),
+    ("windows-exe", "Windows .exe from Python (Wine)", "Windows .exe dari Python (Wine)"),
     ("missing", "Everything missing", "Semua yang belum ada"),
 ];
 
