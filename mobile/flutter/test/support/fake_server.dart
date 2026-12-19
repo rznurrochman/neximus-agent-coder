@@ -53,6 +53,8 @@ class FakeServer {
 
   /// Called with every other WebSocket that opens (a terminal: the test sends its output).
   void Function(String path, Uri uri, WebSocket ws)? onSocket;
+  /// What the app sent over its WebSockets (a terminal's `{t:"in"}`, `{t:"resize"}`), in order.
+  final List<String> wsIn = [];
 
   String get url => 'http://127.0.0.1:$_port';
 
@@ -106,7 +108,7 @@ class FakeServer {
         } else {
           onSocket?.call(path, req.uri, ws);
         }
-        ws.listen((_) {}, onError: (_) {}, onDone: () => _sockets.remove(ws));
+        ws.listen((m) => wsIn.add('$m'), onError: (_) {}, onDone: () => _sockets.remove(ws));
       } catch (_) {}
       return;
     }

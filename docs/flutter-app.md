@@ -159,6 +159,11 @@ widget / tile / shortcuts):**
   while it is sent; `PUT …/files/upload?parents=1` makes its subfolders) run in the background in the same list and
   notification, Keep / Replace for files already there, Resume from the first file not sent. CLI paths wrapped onto
   the next terminal row are read whole.
+- **Touch in a terminal** (lib/core/terminal.dart): a drag scrolls the scrollback; in a full-screen program that asked
+  for the mouse (Claude Code 2.1) it is its wheel, reported as buttons 64 / 65 (`TermMouse`: xterm 4.0.0 reports
+  68 / 69, which such programs ignore). A tap is a whole click, sent from the app (xterm's own press had no release
+  when the touch became a long press or a scroll). A long press selects a word, a drag from it extends the selection
+  to the finger, and a bar offers Copy / Select all / unselect. Tests: test/core/terminal_touch_test.dart.
 - **Launcher:** a home-screen widget (agents with their state, Vault requests waiting, refresh), a Quick Settings tile
   ("2 agents running · 1 Vault"), shortcuts Konsole / Vault / Downloads and the last agent opened (AgentsStatus.kt,
   AgentsWidget.kt, StatusTile.kt, ShortcutActivity.kt: a trampoline so a shortcut keeps the running app).

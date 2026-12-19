@@ -1,6 +1,10 @@
 // A terminal of the server over a WebSocket (agents, Konsole, SSH, shells, K8s, VM consoles, Tools...), drawn by
 // xterm, with a row of keys a phone keyboard lacks (Esc, Tab, Ctrl, Alt, arrows, | ~ / -).
 //
+// Touch: a drag scrolls (the scrollback; in a full-screen program that asked for the mouse, e.g. Claude Code, as its
+// mouse wheel: `TermMouse`), a tap is a click for such a program, a long press selects the word under it and a drag
+// from there extends the selection; a bar then offers Copy / Select all. Pinch changes the text size.
+//
 // The server's terminal sockets (src/server/ws.rs `terminal`) speak JSON: out `{t:"replay"|"out", d}`, in
 // `{t:"in", d}` and `{t:"resize", cols, rows}`; close code 4404: no such terminal. `TermProtocol` can be swapped for a
 // socket that speaks otherwise.
@@ -23,6 +27,36 @@ import 'api.dart';
 import 'app_state.dart';
 import 'offline_hooks.dart';
 import 'theme.dart';
+import 'widgets.dart';
+
+/// The mouse as terminals report it. xterm 4.0.0 reports the wheel as buttons 68 / 69 (a wheel with Shift held), which
+/// full-screen programs do not scroll on: a wheel is 64 (up), 65 (down), 66 / 67 (left, right).
+class TermMouse implements TerminalMouseHandler {
+  const TermMouse();
+
+  @override
+  String? call(TerminalMouseEvent e) {
+    if (!e.button.isWheel) return defaultMouseHandler(e);
+    final mode = e.state.mouseMode;
+    if (mode == MouseMode.none || mode == MouseMode.clickOnly || e.buttonState == TerminalMouseButtonState.up) return null;
+    final id = 64 + (e.button.id & 3);
+    final x = e.position.x + 1, y = e.position.y + 1;
+    switch (e.state.mouseReportMode) {
+      case MouseReportMode.sgr:
+        return '\x1b[<$id;$x;${y}M';
+      case MouseReportMode.urxvt:
+        return '\x1b[${32 + id};$x;${y}M';
+      case MouseReportMode.normal:
+      case MouseReportMode.utf:
+        final far = e.state.mouseReportMode == MouseReportMode.normal ? 223 : 2015;
+        String at(int v) => v > far ? '\x00' : String.fromCharCode(32 + v);
+        return '\x1b[M${String.fromCharCode(32 + id)}${at(x)}${at(y)}';
+    }
+  }
+}
+
+/// The text of a selection as copied: without the blanks the screen has after each line's end.
+String termCopyText(String text) => text.split('\n').map((l) => l.trimRight()).join('\n').trimRight();
 
 /// The server's WebSocket as a TermLink (the shape LocalRoutes.ws gives too).
 class WebSocketLink implements TermLink {
@@ -81,10 +115,13 @@ class ServerTerminal extends StatefulWidget {
 }
 
 class ServerTerminalState extends State<ServerTerminal> {
-  final terminal = Terminal(maxLines: 5000);
+  final terminal = Terminal(maxLines: 5000, mouseHandler: const TermMouse());
   // (the keyboard comes up once the terminal is connected, not for one that is not running)
   final _focus = FocusNode();
-  final controller = TerminalController();
+  // (xterm would send a tap's press at once and no release when the touch becomes a long press or a scroll: a tap is
+  // sent whole from here, `_tap`)
+  final controller = TerminalController(pointerInputs: const PointerInputs.none());
+  final _view = GlobalKey<TerminalViewState>();
   TermLink? _socket;
   String _status = 'Connecting…';
   /// the status is the offline one (the last output shown read-only, or none)
@@ -99,7 +136,10 @@ class ServerTerminalState extends State<ServerTerminal> {
   bool _ctrl = false, _alt = false;
   bool _wasForeground = true;
   double _fontSize = 13;
-  (Offset, DateTime, int)? _press;
+  // the touch that is down: where, when, its pointer, what was selected then
+  (Offset, DateTime, int, BufferRange?)? _press;
+  // a long press that then moved: the word it selected (the drag extends the selection from it)
+  BufferRange? _dragFrom;
 
   @override
   void initState() {
@@ -219,6 +259,60 @@ class ServerTerminalState extends State<ServerTerminal> {
   /// Types text into the terminal (e.g. a command from a button).
   void type(String text) => _socket?.add(widget.protocol.input(text));
 
+  /// The selected text (null: none).
+  String? get selectionText {
+    final sel = controller.selection;
+    if (sel == null) return null;
+    final t = termCopyText(terminal.buffer.getText(sel));
+    return t.isEmpty ? null : t;
+  }
+
+  /// Copies the selection (and unselects); false: nothing is selected.
+  bool copySelection() {
+    final t = selectionText;
+    if (t == null) return false;
+    copyText(context, t);
+    controller.clearSelection();
+    return true;
+  }
+
+  /// Selects everything: the scrollback and the screen (of a full-screen program: its screen).
+  void selectAll() {
+    final b = terminal.buffer;
+    if (b.lines.length == 0) return;
+    final last = b.lines.length - 1;
+    controller.setSelection(b.createAnchorFromOffset(const CellOffset(0, 0)), b.createAnchorFromOffset(CellOffset(terminal.viewWidth, last)), mode: SelectionMode.line);
+  }
+
+  CellOffset? _cellAt(Offset global) {
+    final view = _view.currentState;
+    if (view == null) return null;
+    final r = view.renderTerminal;
+    return r.getCellOffset(r.globalToLocal(global));
+  }
+
+  /// A tap: a click (press and release) for a program that asked for the mouse.
+  void _tap(Offset global) {
+    final cell = _cellAt(global);
+    if (cell == null || _socket == null) return;
+    final at = CellOffset(cell.x, cell.y - (terminal.buffer.lines.length - terminal.viewHeight).clamp(0, cell.y));
+    if (terminal.mouseInput(TerminalMouseButton.left, TerminalMouseButtonState.down, at)) {
+      terminal.mouseInput(TerminalMouseButton.left, TerminalMouseButtonState.up, at);
+    }
+  }
+
+  /// A long press that moves: the selection is from the word it selected to the cell under the finger (xterm extends
+  /// it by words, and not at all over blanks).
+  void _dragTo(Offset global) {
+    final from = _dragFrom, cell = _cellAt(global);
+    if (from == null || cell == null) return;
+    final b = terminal.buffer;
+    if (from.end.y >= b.lines.length) return;
+    final begin = cell.isBefore(from.begin) ? cell : from.begin;
+    final end = cell.isAfterOrSame(from.end) ? CellOffset(cell.x + 1, cell.y) : from.end;
+    controller.setSelection(b.createAnchorFromOffset(begin), b.createAnchorFromOffset(end), mode: SelectionMode.line);
+  }
+
   Future<void> _connect() async {
     final api = AppState.instance.api;
     if (api == null) return;
@@ -300,47 +394,106 @@ class ServerTerminalState extends State<ServerTerminal> {
           ),
         ),
       Expanded(
-        child: Listener(
-          // a long press held still (not a drag that selects text): told after the terminal selected the word
-          onPointerDown: (e) {
-            _press = (e.position, DateTime.now(), e.pointer);
-          },
-          onPointerMove: (e) {
-            final p = _press;
-            if (p != null && p.$3 == e.pointer && (e.position - p.$1).distance > 14) _press = null;
-          },
-          onPointerUp: (e) {
-            final p = _press;
-            _press = null;
-            if (p != null && p.$3 == e.pointer && DateTime.now().difference(p.$2).inMilliseconds >= 450) {
-              WidgetsBinding.instance.addPostFrameCallback((_) => widget.onLongPress?.call());
-            }
-          },
-          onPointerCancel: (_) => _press = null,
-          child: GestureDetector(
-          // pinch to change the text size
-          onScaleUpdate: (d) {
-            if (d.pointerCount < 2) return;
-            final s = (_fontSize * (d.scale > 1 ? 1.01 : 0.99)).clamp(8.0, 24.0);
-            if ((s - _fontSize).abs() > 0.05) setState(() => _fontSize = s);
-          },
-          child: TerminalView(
-            terminal,
-            controller: controller,
-            focusNode: _focus,
-            autofocus: false,
-            backgroundOpacity: 1,
-            textStyle: TerminalStyle(fontFamily: 'JetBrainsMono', fontSize: _fontSize),
-            theme: widget.theme ?? _theme(nx),
-            padding: const EdgeInsets.all(6),
-            keyboardType: TextInputType.visiblePassword,
-            deleteDetection: true,
+        child: Stack(children: [
+          Positioned.fill(
+            child: Listener(
+              onPointerDown: (e) {
+                _press = (e.position, DateTime.now(), e.pointer, controller.selection?.normalized);
+                _dragFrom = null;
+              },
+              onPointerMove: (e) {
+                final p = _press;
+                if (p == null || p.$3 != e.pointer) return;
+                if (_dragFrom == null) {
+                  if ((e.position - p.$1).distance <= 14) return;
+                  // held still first (the terminal selected the word under it): the drag selects; else it scrolls
+                  final sel = controller.selection?.normalized, was = p.$4;
+                  if (sel == null || (was != null && was.begin == sel.begin && was.end == sel.end)) {
+                    _press = null;
+                    return;
+                  }
+                  _dragFrom = sel;
+                }
+                _dragTo(e.position);
+              },
+              onPointerUp: (e) {
+                final p = _press;
+                final dragged = _dragFrom != null;
+                _press = null;
+                _dragFrom = null;
+                if (p == null || p.$3 != e.pointer || dragged) return;
+                if (DateTime.now().difference(p.$2).inMilliseconds >= 450) {
+                  // a long press held still (not a drag that selects text): told after the terminal selected the word
+                  WidgetsBinding.instance.addPostFrameCallback((_) => widget.onLongPress?.call());
+                } else if (p.$4 == null && controller.selection == null) {
+                  // (a tap with text selected only unselects)
+                  _tap(e.position);
+                }
+              },
+              onPointerCancel: (_) {
+                _press = null;
+                _dragFrom = null;
+              },
+              child: GestureDetector(
+                // pinch to change the text size
+                onScaleUpdate: (d) {
+                  if (d.pointerCount < 2) return;
+                  final s = (_fontSize * (d.scale > 1 ? 1.01 : 0.99)).clamp(8.0, 24.0);
+                  if ((s - _fontSize).abs() > 0.05) setState(() => _fontSize = s);
+                },
+                child: TerminalView(
+                  terminal,
+                  key: _view,
+                  controller: controller,
+                  focusNode: _focus,
+                  autofocus: false,
+                  backgroundOpacity: 1,
+                  textStyle: TerminalStyle(fontFamily: 'JetBrainsMono', fontSize: _fontSize),
+                  theme: widget.theme ?? _theme(nx),
+                  padding: const EdgeInsets.all(6),
+                  keyboardType: TextInputType.visiblePassword,
+                  deleteDetection: true,
+                ),
+              ),
+            ),
           ),
-        ),
-        ),
+          // text is selected: what to do with it
+          Positioned(
+            top: 6,
+            right: 6,
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => controller.selection == null ? const SizedBox.shrink() : _selectionBar(nx),
+            ),
+          ),
+        ]),
       ),
       if (widget.keyBar) _keyBar(nx),
     ]);
+  }
+
+  Widget _selectionBar(Nx nx) {
+    Widget btn(IconData icon, String label, VoidCallback onTap) => InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 17, color: nx.text),
+              if (label.isNotEmpty) ...[const SizedBox(width: 6), Text(label, style: TextStyle(color: nx.text, fontSize: 13))],
+            ]),
+          ),
+        );
+    return Material(
+      color: nx.panel2,
+      elevation: 4,
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        btn(Icons.copy, 'Copy', copySelection),
+        btn(Icons.select_all, 'Select all', selectAll),
+        Tooltip(message: 'Unselect', child: btn(Icons.close, '', controller.clearSelection)),
+      ]),
+    );
   }
 
   Widget _keyBar(Nx nx) {

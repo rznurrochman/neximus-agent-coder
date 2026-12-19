@@ -1,7 +1,7 @@
 name: neximus
 description: "Neximus for Android: the phone app of a Neximus server (paired by QR)."
 publish_to: 'none'
-version: 0.5.8+5008
+version: 0.5.9+5009
 
 environment:
   sdk: ^3.10.0
